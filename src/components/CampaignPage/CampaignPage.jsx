@@ -6,6 +6,7 @@ import MaterialList from '../shared/MaterialList/MaterialList';
 import SegmentComparison from '../shared/SegmentComparison/SegmentComparison';
 import SocialIcon from '../shared/SocialIcon/SocialIcon';
 import Icon from '../shared/Icon/Icon';
+import CoverImage from '../shared/CoverImage/CoverImage';
 import Skeleton, { SkeletonText } from '../shared/Skeleton/Skeleton';
 import { budgetProgress, campaignAvailability } from '../shared/CampaignCard/CampaignCard';
 import { formatRubles, formatViews } from '../../shared/money';
@@ -325,10 +326,11 @@ const CampaignPage = () => {
           <span className={styles.heroKicker}>{customer} / оффер</span>
           <h2 className={styles.heroTitle}>
             {hasContentRates(campaign)
-              ? `${campaignRateLabel(campaign)} за 1 000 просмотров`
+              ? campaignRateLabel(campaign)
               : snapshot && fullRate(rates) > rates.base
-              ? `До ${formatRubles(fullRate(rates))} за 1 000 просмотров`
-              : `${formatRubles(campaign.ratePerThousandKopecks)} за 1 000 просмотров`}
+              ? `До ${formatRubles(fullRate(rates))}`
+              : formatRubles(campaign.ratePerThousandKopecks)}
+            <span className={styles.heroTitleUnit}>за 1&nbsp;000 просмотров</span>
           </h2>
           <p className={styles.heroText}>
             {availability.open
@@ -338,7 +340,7 @@ const CampaignPage = () => {
         </div>
         {campaign.photoUrl && (
           <div className={styles.heroMedia}>
-            <img src={campaign.photoUrl} alt={campaign.title} />
+            <CoverImage src={campaign.photoUrl} alt={campaign.title} />
           </div>
         )}
       </section>
@@ -464,6 +466,12 @@ const CampaignPage = () => {
               <div className={ui.kv}>
                 <span className={ui.kvKey}>Оплата от</span>
                 <span className={ui.kvValue}>{formatViews(campaign.minPaidViews)} просмотров</span>
+              </div>
+            ) : null}
+            {campaign.maxPaidViews ? (
+              <div className={ui.kv}>
+                <span className={ui.kvKey}>Оплата до</span>
+                <span className={ui.kvValue}>{formatViews(campaign.maxPaidViews)} просмотров за ролик</span>
               </div>
             ) : null}
             {campaign.maxVideosPerCreator ? (

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../../apiClient';
 import Icon from '../shared/Icon/Icon';
+import CoverImage from '../shared/CoverImage/CoverImage';
 import { errorMessage } from '../../shared/auth';
 import { formatRubles } from '../../shared/money';
 import { formatDate } from '../../shared/dictionaries';
@@ -46,7 +47,7 @@ const ResumeChoice = ({ draft, othersCount, restarting, error, onContinue, onRes
       <div className={styles.resume}>
         {draft.photoUrl && (
           <div className={styles.photoPreview}>
-            <img src={draft.photoUrl} alt="" />
+            <CoverImage src={draft.photoUrl} />
           </div>
         )}
         <div className={styles.resumeBody}>

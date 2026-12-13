@@ -27,7 +27,8 @@ export const emptyForm = {
   platforms: [],
   viewRegion: DEFAULT_VIEW_REGION,
   minVideoSeconds: '',
-  minPaidRub: '',
+  minPaidViews: '',
+  maxPaidViews: '',
   maxVideosPerCreator: '',
   startsOn: '',
   endsOn: '',
@@ -78,7 +79,7 @@ export const CAMPAIGN_STEPS = [
     id: 'budget',
     title: 'Бюджет',
     heading: 'Сколько платите',
-    fields: ['rateRub', 'budgetRub', 'minPayoutRub', 'minPaidRub', 'paymentModel', ...SNAPSHOT_FIELDS],
+    fields: ['rateRub', 'budgetRub', 'minPayoutRub', 'minPaidViews', 'maxPaidViews', 'paymentModel', ...SNAPSHOT_FIELDS],
   },
   {
     id: 'launch',
@@ -159,7 +160,8 @@ const OPTIONAL_LABELS = {
   endsOn: 'окончание приёма',
   minVideoSeconds: 'длина ролика',
   maxVideosPerCreator: 'лимит роликов',
-  minPaidRub: 'порог оплаты',
+  minPaidViews: 'порог оплаты',
+  maxPaidViews: 'потолок просмотров',
   paymentModel: 'способ оплаты',
   contentRates: 'ставки по тематикам',
   promoBenefit: 'выгода промокода',
@@ -215,11 +217,14 @@ const formatError = (form, field, { budgetError, maxPayoutPercent }) => {
       return payoutError(form, maxPayoutPercent);
     case 'minVideoSeconds':
       return positiveOrEmpty(parseIntInput(form.minVideoSeconds), 'Длина ролика — целое число секунд');
-    case 'minPaidRub': {
-      const minPaid = rubToKopecks(form.minPaidRub);
-      if (minPaid == null) return '';
-      if (minPaid <= 0) return 'Порог оплаты должен быть больше нуля';
-      return moneyFilled(form.rateRub) ? '' : 'Сначала укажите ставку';
+    case 'minPaidViews':
+      return positiveOrEmpty(parseIntInput(form.minPaidViews), 'Порог оплаты должен быть больше нуля');
+    case 'maxPaidViews': {
+      const max = parseIntInput(form.maxPaidViews);
+      const min = parseIntInput(form.minPaidViews);
+      if (max == null) return '';
+      if (max <= 0) return 'Потолок должен быть больше нуля';
+      return min != null && max < min ? 'Потолок меньше порога оплаты' : '';
     }
     case 'maxVideosPerCreator':
       return positiveOrEmpty(
@@ -354,17 +359,6 @@ export const toggleTopic = (form, topic, current) => {
   return withTopicRates(form, [topicRateRow(current, form.rateRub), topicRateRow(topic)]);
 };
 
-export const minPaidViewsFor = (minPaidRub, rateRub) => {
-  const minPaid = rubToKopecks(minPaidRub);
-  const rate = rubToKopecks(rateRub);
-  if (!minPaid || !rate || minPaid <= 0 || rate <= 0) return null;
-  return Math.ceil((minPaid * 1000) / rate);
-};
-
-// Порог оплаты показываем с точностью до цента: ставки в долларах — доли доллара за 1 000 просмотров
-const minPaidRubInput = (views, rateKopecks) =>
-  views && rateKopecks ? kopecksToInput(Math.round((views * rateKopecks) / 1000)) : '';
-
 const intToInput = (value) => (value == null ? '' : formatIntInput(String(value)));
 
 const materialFromDto = (material) => ({
@@ -406,7 +400,8 @@ export const formFromCampaign = (campaign) => ({
   platforms: Array.isArray(campaign.platforms) ? campaign.platforms : [],
   viewRegion: campaign.viewRegion || DEFAULT_VIEW_REGION,
   minVideoSeconds: intToInput(campaign.minVideoSeconds),
-  minPaidRub: minPaidRubInput(campaign.minPaidViews, campaign.ratePerThousandKopecks),
+  minPaidViews: intToInput(campaign.minPaidViews),
+  maxPaidViews: intToInput(campaign.maxPaidViews),
   maxVideosPerCreator: intToInput(campaign.maxVideosPerCreator),
   startsOn: dateInputValue(campaign.startsAt),
   endsOn: dateInputValue(campaign.endsAt),
@@ -438,7 +433,8 @@ export const formToRequest = (form) => ({
   platforms: form.platforms,
   viewRegion: form.viewRegion,
   minVideoSeconds: parseIntInput(form.minVideoSeconds),
-  minPaidViews: minPaidViewsFor(form.minPaidRub, form.rateRub),
+  minPaidViews: parseIntInput(form.minPaidViews),
+  maxPaidViews: parseIntInput(form.maxPaidViews),
   maxVideosPerCreator: parseIntInput(form.maxVideosPerCreator),
   startsAt: startOfDayIso(form.startsOn),
   endsAt: endOfDayIso(form.endsOn),

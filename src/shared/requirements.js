@@ -55,6 +55,16 @@ export const campaignRequirements = (campaign) => {
       hint: 'ролик, набравший меньше, не оплачивается; после порога оплачиваются все просмотры',
     });
   }
+  if (campaign.maxPaidViews) {
+    const views = `до ${formatViews(campaign.maxPaidViews)} просмотров`;
+    rows.push({
+      key: 'maxViews',
+      label: 'оплата за ролик',
+      value: views,
+      short: `оплата ${views} за ролик`,
+      hint: 'просмотры сверх потолка не оплачиваются',
+    });
+  }
   if (campaign.maxVideosPerCreator) {
     const limit = campaign.maxVideosPerCreator;
     const videos = `до ${limit} ${pluralize(limit, ['ролика', 'роликов', 'роликов'])}`;

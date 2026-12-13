@@ -74,7 +74,8 @@ const reviewRows = (form, topic) => ({
       : ['Ставка за 1 000 просмотров', moneyOrDash(form.rateRub)],
     ['Общий бюджет', moneyOrDash(form.budgetRub)],
     ['Порог вывода', moneyOrDash(form.minPayoutRub)],
-    ['Оплата', form.minPaidRub ? `от ${form.minPaidRub} $ за ролик` : 'с первого просмотра'],
+    ['Оплата', form.minPaidViews ? `от ${form.minPaidViews} просмотров` : 'с первого просмотра'],
+    ['Потолок за ролик', form.maxPaidViews ? `${form.maxPaidViews} просмотров` : 'без потолка'],
   ],
 });
 
