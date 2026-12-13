@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../apiClient';
 import BudgetBar from '../shared/BudgetBar/BudgetBar';
+import CoverImage from '../shared/CoverImage/CoverImage';
 import PlatformList from '../shared/PlatformList/PlatformList';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import { formatRubles, formatViews } from '../../shared/money';
@@ -158,7 +159,7 @@ const CustomerCampaigns = () => {
               <Link to={`/app/campaigns/${campaign.id}`} className={`${ui.card} ${styles.row}`}>
                 <div className={styles.media}>
                   {campaign.photoUrl ? (
-                    <img src={campaign.photoUrl} alt="" />
+                    <CoverImage src={campaign.photoUrl} />
                   ) : (
                     <span className={styles.mediaEmpty}>
                       {(campaign.title || '·').trim().charAt(0).toUpperCase()}

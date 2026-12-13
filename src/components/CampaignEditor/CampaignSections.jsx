@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import CoverImage from '../shared/CoverImage/CoverImage';
 import FieldError from '../shared/FieldError/FieldError';
 import MaterialList from '../shared/MaterialList/MaterialList';
 import SocialIcon from '../shared/SocialIcon/SocialIcon';
@@ -31,7 +32,6 @@ import {
   recommendedRateInput,
   isRequired,
   maxMinPayoutKopecks,
-  minPaidViewsFor,
   missingFields,
 } from './campaignForm';
 import useTopicSearch from './useTopicSearch';
@@ -447,7 +447,7 @@ export const BriefFields = ({ editor }) => {
               uploadProgress !== null ? styles.photoDropBusy : ''
             }`}
           >
-            {photoPreview && <img src={photoPreview} alt="Обложка кампании" />}
+            {photoPreview && <CoverImage src={photoPreview} alt="Обложка кампании" />}
             {uploadProgress !== null ? (
               <span className={styles.photoBadge}>Загрузка {uploadProgress}%</span>
             ) : photoPreview ? (
@@ -664,7 +664,6 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
     topic,
   } = editor;
   const launched = campaign.status !== 'DRAFT';
-  const minPaidViews = minPaidViewsFor(form.minPaidRub, form.rateRub);
   const maxPayoutPercent = benchmarks?.maxPayoutBudgetPercent;
   const maxPayoutKopecks = maxMinPayoutKopecks(form.budgetRub, maxPayoutPercent);
 
@@ -799,16 +798,24 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
         </span>
       </div>
       <div className={styles.field}>
-        <FieldLabel field="minPaidRub" htmlFor="campaign-min-paid">
-          Оплата от
+        <FieldLabel field="minPaidViews" htmlFor="campaign-min-paid">
+          Оплата от, просмотров
         </FieldLabel>
-        <MoneyInput editor={editor} id="campaign-min-paid" name="minPaidRub" />
-        <FieldError>{errors.minPaidRub}</FieldError>
+        <IntInput editor={editor} id="campaign-min-paid" name="minPaidViews" />
+        <FieldError>{errors.minPaidViews}</FieldError>
         <span className={ui.hint}>
-          {minPaidViews
-            ? `≈ ${formatViews(minPaidViews)} ${pluralize(minPaidViews, ['просмотр', 'просмотра', 'просмотров'])} по вашей ставке. `
-            : ''}
-          Ролик, заработавший меньше, не оплачивается. Пусто — платите за все.
+          Ролик, набравший меньше, не оплачивается. После порога оплачиваются все просмотры. Пусто —
+          платите с первого просмотра.
+        </span>
+      </div>
+      <div className={styles.field}>
+        <FieldLabel field="maxPaidViews" htmlFor="campaign-max-paid">
+          Оплата до, просмотров за ролик
+        </FieldLabel>
+        <IntInput editor={editor} id="campaign-max-paid" name="maxPaidViews" />
+        <FieldError>{errors.maxPaidViews}</FieldError>
+        <span className={ui.hint}>
+          Просмотры одного ролика сверх этого числа не оплачиваются. Пусто — без потолка.
         </span>
       </div>
     </div>
