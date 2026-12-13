@@ -61,7 +61,6 @@ const reviewRows = (form, topic) => ({
       describePeriod(startOfDayIso(form.startsOn), endOfDayIso(form.endsOn)) || 'сразу, без срока',
     ],
     ['Длина ролика', form.minVideoSeconds ? `от ${form.minVideoSeconds} сек` : 'любая'],
-    ['Роликов от креатора', form.maxVideosPerCreator || 'без ограничения'],
   ],
   budget: [
     form.contentRates.length > 0
@@ -73,7 +72,6 @@ const reviewRows = (form, topic) => ({
         ]
       : ['Ставка за 1 000 просмотров', moneyOrDash(form.rateRub)],
     ['Общий бюджет', moneyOrDash(form.budgetRub)],
-    ['Порог вывода', moneyOrDash(form.minPayoutRub)],
     ['Оплата', form.minPaidViews ? `от ${form.minPaidViews} просмотров` : 'с первого просмотра'],
     ['Потолок за ролик', form.maxPaidViews ? `${form.maxPaidViews} просмотров` : 'без потолка'],
   ],

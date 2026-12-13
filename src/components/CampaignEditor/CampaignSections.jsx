@@ -31,7 +31,6 @@ import {
   findTopic,
   recommendedRateInput,
   isRequired,
-  maxMinPayoutKopecks,
   missingFields,
 } from './campaignForm';
 import useTopicSearch from './useTopicSearch';
@@ -634,14 +633,6 @@ export const TermsFields = ({ editor }) => {
           <FieldError>{errors.minVideoSeconds}</FieldError>
           <span className={ui.hint}>Проверяете вручную.</span>
         </div>
-        <div className={styles.field}>
-          <FieldLabel field="maxVideosPerCreator" htmlFor="campaign-max-videos">
-            Роликов от одного креатора
-          </FieldLabel>
-          <IntInput editor={editor} id="campaign-max-videos" name="maxVideosPerCreator" />
-          <FieldError>{errors.maxVideosPerCreator}</FieldError>
-          <span className={ui.hint}>Пусто — без ограничения.</span>
-        </div>
       </div>
     </>
   );
@@ -664,8 +655,6 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
     topic,
   } = editor;
   const launched = campaign.status !== 'DRAFT';
-  const maxPayoutPercent = benchmarks?.maxPayoutBudgetPercent;
-  const maxPayoutKopecks = maxMinPayoutKopecks(form.budgetRub, maxPayoutPercent);
 
   useEffect(() => {
     prefillRate();
@@ -783,19 +772,6 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
             </Link>
           </span>
         )}
-      </div>
-      <div className={styles.field}>
-        <FieldLabel field="minPayoutRub" htmlFor="campaign-min-payout">
-          Порог вывода для креатора
-        </FieldLabel>
-        <MoneyInput editor={editor} id="campaign-min-payout" name="minPayoutRub" />
-        <FieldError>{errors.minPayoutRub}</FieldError>
-        <span className={ui.hint}>
-          Заработанное по кампании уходит в кошелёк креатора, когда накопится эта сумма.
-          {maxPayoutPercent ? ` Не больше ${maxPayoutPercent}% бюджета` : ''}
-          {maxPayoutKopecks != null ? ` — до ${formatRubles(maxPayoutKopecks)}` : ''}
-          {maxPayoutPercent ? '.' : ''}
-        </span>
       </div>
       <div className={styles.field}>
         <FieldLabel field="minPaidViews" htmlFor="campaign-min-paid">

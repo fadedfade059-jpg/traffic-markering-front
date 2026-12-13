@@ -21,6 +21,10 @@ import Skeleton from '../shared/Skeleton/Skeleton';
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorEarnings.module.css';
 
+/** Минимум вывода из кошелька; пока бэк его не отдаёт — 10 $ */
+const DEFAULT_MIN_PAYOUT_KOPECKS = 10_00;
+const minPayoutOf = (wallet) => wallet?.minPayoutKopecks ?? DEFAULT_MIN_PAYOUT_KOPECKS;
+
 const TRON_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 
 const FILTERS = [
@@ -86,11 +90,14 @@ const CreatorEarnings = () => {
     const amountKopecks = rubToKopecks(amountRub);
     const tronAddress = address.trim();
     const max = wallet?.balanceKopecks ?? 0;
+    const min = minPayoutOf(wallet);
     const nextErrors = {
       amountRub:
         amountKopecks == null || amountKopecks <= 0
           ? 'Сумма в долларах, больше нуля'
-          : amountKopecks > max
+          : amountKopecks < min
+            ? `Вывод — от ${formatRubles(min)}`
+            : amountKopecks > max
             ? `Доступно только ${formatRubles(max)}`
             : '',
       address: TRON_RE.test(tronAddress)
@@ -124,7 +131,8 @@ const CreatorEarnings = () => {
   const balance = wallet?.balanceKopecks ?? 0;
   const commissionPercent = Number(wallet?.commissionPercent) || 0;
   const payoutKopecks = rubToKopecks(amountRub);
-  const canPayout = Boolean(wallet?.payoutAvailable) && balance > 0;
+  const minPayoutKopecks = minPayoutOf(wallet);
+  const canPayout = Boolean(wallet?.payoutAvailable) && balance >= minPayoutKopecks;
   const activeFilter = FILTERS.find((item) => item.value === filter) || FILTERS[0];
   const visibleRows = activeFilter.match ? rows.filter(activeFilter.match) : rows;
   const confirmedPayouts = rows.filter(
@@ -171,7 +179,7 @@ const CreatorEarnings = () => {
               ) : canPayout ? (
                 'Вывод в USDT на кошелёк TRON (TRC-20)'
               ) : (
-                'Пока нечего выводить: деньги появятся, когда заработанное по офферу дойдёт до его порога'
+                `Вывод — от ${formatRubles(minPayoutKopecks)}: станет доступен, когда в кошельке наберётся эта сумма`
               )}
             </span>
             {canPayout && (
@@ -226,7 +234,9 @@ const CreatorEarnings = () => {
                   disabled={saving}
                 />
                 <FieldError>{errors.amountRub}</FieldError>
-                <span className={ui.hint}>До {formatRubles(balance)}.</span>
+                <span className={ui.hint}>
+                  От {formatRubles(minPayoutKopecks)} до {formatRubles(balance)}.
+                </span>
                 {payoutKopecks > 0 && (
                   <>
                     <CommissionSummary
