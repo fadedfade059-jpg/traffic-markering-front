@@ -21,7 +21,7 @@ import Skeleton from '../shared/Skeleton/Skeleton';
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorEarnings.module.css';
 
-/** Минимум вывода из кошелька; пока бэк его не отдаёт — 10 $ */
+/** Минимум вывода из кошелька приходит с бэка (EARNINGS_MIN_PAYOUT_USD); 10 $ — пока кошелёк не загрузился */
 const DEFAULT_MIN_PAYOUT_KOPECKS = 10_00;
 const minPayoutOf = (wallet) => wallet?.minPayoutKopecks ?? DEFAULT_MIN_PAYOUT_KOPECKS;
 
@@ -179,7 +179,9 @@ const CreatorEarnings = () => {
               ) : canPayout ? (
                 'Вывод в USDT на кошелёк TRON (TRC-20)'
               ) : (
-                `Вывод — от ${formatRubles(minPayoutKopecks)}: станет доступен, когда в кошельке наберётся эта сумма`
+                balance < minPayoutKopecks
+                  ? `Вывод — от ${formatRubles(minPayoutKopecks)}: станет доступен, когда в кошельке наберётся эта сумма`
+                  : 'Вывод временно недоступен, напишите в поддержку'
               )}
             </span>
             {canPayout && (

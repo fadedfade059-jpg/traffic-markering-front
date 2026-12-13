@@ -10,6 +10,86 @@
  * ---------------------------------------------------------------
  */
 
+/** Список менеджеров модерации целиком: кого нет в списке — заявки ему больше не приходят */
+export interface ModeratorsUpdateRequestDTO {
+  /**
+   * Ники Telegram, можно с @; в одной строке — несколько через пробел или запятую
+   * @maxItems 500
+   * @minItems 0
+   * @example ["@ivan_moder","@maria_check"]
+   */
+  usernames: string[];
+}
+
+/** Менеджер модерации в Telegram */
+export interface ModeratorDTO {
+  /** Ник Telegram без @ */
+  username?: string;
+  /** false — убран из списка, остался ради истории */
+  enabled?: boolean;
+  /** Уже заходил в бота */
+  linked?: boolean;
+  /** Имя в Telegram */
+  displayName?: string;
+  /** Часы приёма, например «10:00–19:00 (UTC+3)» */
+  schedule?: string;
+  /** Активен: получает заявки в свои часы. Неактивен — выключился сам, выключил админ или пропустил заявки подряд */
+  active?: boolean;
+  /** Прямо сейчас может получать заявки */
+  available?: boolean;
+  /** Номер ролика, который сейчас у менеджера */
+  activeApplication?: string;
+  /**
+   * До когда заявка у менеджера, ISO-8601
+   * @format date-time
+   */
+  activeUntil?: string;
+  /**
+   * Принято за всё время
+   * @format int64
+   */
+  approved?: number;
+  /**
+   * Отклонено за всё время
+   * @format int64
+   */
+  rejected?: number;
+  /**
+   * Пропущено (время вышло) за всё время
+   * @format int64
+   */
+  missed?: number;
+  /**
+   * Решено за последние сутки
+   * @format int64
+   */
+  decidedLastDay?: number;
+  /**
+   * Последний раз писал боту или решал заявку
+   * @format date-time
+   */
+  lastSeenAt?: string;
+}
+
+/** Менеджеры модерации и состояние очереди */
+export interface ModeratorsDTO {
+  /** Бот модерации настроен (есть токен) */
+  botEnabled?: boolean;
+  /** Ник бота без @, куда заходят менеджеры */
+  botUsername?: string;
+  /**
+   * Сколько минут заявка висит у менеджера
+   * @format int32
+   */
+  holdMinutes?: number;
+  /**
+   * Роликов на модерации, которые ни у кого сейчас не висят
+   * @format int64
+   */
+  waiting?: number;
+  moderators?: ModeratorDTO[];
+}
+
 export interface StudioSettings {
   mode?: string;
   place?: string;
@@ -199,7 +279,31 @@ export interface AvatarDTO {
   avatarUrl?: string;
 }
 
-/** Создание/обновление объявления. Черновик можно сохранять частично: пустые поля остаются незаполненными. Запустить объявление можно, только когда заполнены заголовок, описание, фотография, тематика, площадки, ставка, бюджет и порог вывода */
+/** Тематика ролика со своей ставкой */
+export interface CampaignContentRateDTO {
+  /**
+   * Тематика ролика, как её назвал заказчик
+   * @minLength 0
+   * @maxLength 64
+   * @example "CS и Dota 2"
+   */
+  name: string;
+  /**
+   * Ставка за 1000 просмотров, в центах
+   * @format int64
+   * @example 11500
+   */
+  ratePerThousandKopecks: number;
+  /**
+   * Код тематики из /api/campaigns/topics; если задан, название берётся из справочника. null — тематика названа от руки
+   * @minLength 0
+   * @maxLength 32
+   * @example "GAMING"
+   */
+  topicCode?: string;
+}
+
+/** Создание/обновление объявления. Черновик можно сохранять частично: пустые поля остаются незаполненными. Запустить объявление можно, только когда заполнены заголовок, описание, фотография, тематика, площадки, ставка и бюджет */
 export interface CampaignCreateUpdateRequestDTO {
   /**
    * Заголовок объявления; обязателен для запуска
@@ -217,7 +321,7 @@ export interface CampaignCreateUpdateRequestDTO {
    */
   photoKey?: string;
   /**
-   * Код тематики из /api/campaigns/topics; обязательна для запуска
+   * Код основной тематики из /api/campaigns/topics; обязательна для запуска. Если тематик несколько, это первая из contentRates
    * @example "TECH"
    */
   topic?: string;
@@ -228,17 +332,17 @@ export interface CampaignCreateUpdateRequestDTO {
    */
   ratePerThousandKopecks?: number;
   /**
+   * Несколько тематик со своими ставками: креатор при подаче выбирает тематику, ролик считается по её ставке. Пусто или null — одна ставка ratePerThousandKopecks на все ролики; если задано, ratePerThousandKopecks становится наибольшей из ставок
+   * @maxItems 20
+   * @minItems 0
+   */
+  contentRates?: CampaignContentRateDTO[];
+  /**
    * Выделенный бюджет, в центах; обязателен для запуска
    * @format int64
    * @example 5000000
    */
   budgetKopecks?: number;
-  /**
-   * С какой накопленной по объявлению суммы креатор может выводить заработанное, в центах; обязателен для запуска
-   * @format int64
-   * @example 300000
-   */
-  minPayoutKopecks?: number;
   /**
    * Площадки, с которых заказчик принимает ролики: INSTAGRAM, TIKTOK, YOUTUBE_SHORTS; для запуска нужна хотя бы одна
    * @uniqueItems true
@@ -287,7 +391,7 @@ export interface CampaignCreateUpdateRequestDTO {
    */
   endsAt?: string;
   /**
-   * Как платить за просмотры: CONTINUOUS — по мере роста (по умолчанию), SNAPSHOT — «ссылка и промокод»: по снимку при подаче, база ставки плюс надбавки
+   * Как платить за просмотры: CONTINUOUS — за просмотры на момент подачи ролика (по умолчанию), SNAPSHOT — «ссылка и промокод»: по снимку при подаче, база ставки плюс надбавки
    * @example "SNAPSHOT"
    */
   paymentModel?: "CONTINUOUS" | "SNAPSHOT";
@@ -418,10 +522,12 @@ export interface CampaignDTO {
    */
   topicAverageRatePerThousandKopecks?: number;
   /**
-   * Ставка за 1000 просмотров, в центах
+   * Ставка за 1000 просмотров, в центах; при ставках по тематикам — наибольшая из них
    * @format int64
    */
   ratePerThousandKopecks?: number;
+  /** Ставки по тематикам роликов; пусто — одна ставка на все ролики */
+  contentRates?: CampaignContentRateDTO[];
   /**
    * Выделенный бюджет, в центах
    * @format int64
@@ -437,15 +543,10 @@ export interface CampaignDTO {
    * @format int64
    */
   remainingKopecks?: number;
-  /**
-   * С какой накопленной по объявлению суммы креатор может выводить заработанное, в центах
-   * @format int64
-   */
-  minPayoutKopecks?: number;
   /** Статус: DRAFT, ACTIVE, PAUSED, COMPLETED */
   status?: string;
   /**
-   * Человекочитаемый статус
+   * Человекочитаемый статус; пауза без бюджета — «На паузе — ждёт бюджета»
    * @example "Активно"
    */
   statusDescription?: string;
@@ -486,7 +587,7 @@ export interface CampaignDTO {
   acceptingApplications?: boolean;
   /** Материалы для креатора в порядке показа */
   materials?: CampaignMaterialDTO[];
-  /** Как платит объявление: CONTINUOUS — по мере роста просмотров, SNAPSHOT — «ссылка и промокод» */
+  /** Как платит объявление: CONTINUOUS — за просмотры на момент подачи ролика, SNAPSHOT — «ссылка и промокод» */
   paymentModel?: string;
   /** Человекочитаемый способ оплаты */
   paymentModelDescription?: string;
@@ -571,6 +672,13 @@ export interface ApplicationVideoRequestDTO {
   videoUrl: string;
   /** Комментарий заказчику: что сняли и почему так */
   comment?: string;
+  /**
+   * Тематика ролика из contentRates объявления; обязательна, если заказчик задал ставки по тематикам
+   * @minLength 0
+   * @maxLength 64
+   * @example "CS и Dota 2"
+   */
+  contentTopic?: string;
 }
 
 /** Отклик креатора: и в списке заказчика, и в списке креатора */
@@ -587,15 +695,12 @@ export interface ApplicationDTO {
   /** Когда объявление перестаёт принимать отклики и ролики, ISO-8601; null — бессрочно */
   campaignEndsAt?: string;
   /**
-   * Ставка объявления за 1000 просмотров, в центах
+   * Ставка ролика за 1000 просмотров, в центах: по выбранной тематике или общая ставка объявления
    * @format int64
    */
   ratePerThousandKopecks?: number;
-  /**
-   * Порог вывода объявления: с какой накопленной по нему суммы креатор может выводить, в центах
-   * @format int64
-   */
-  minPayoutKopecks?: number;
+  /** Тематика ролика, выбранная при подаче; null — объявление без ставок по тематикам */
+  contentTopic?: string;
   /** Регион просмотров объявления: CIS, WORLD */
   campaignViewRegion?: string;
   /**
@@ -673,6 +778,8 @@ export interface ApplicationDTO {
   creatorTrustLevelDescription?: string;
   /** Когда отклик прошёл модерацию, ISO-8601; null — ещё не проверен */
   moderatedAt?: string;
+  /** Кто решил ролик: менеджер из Telegram-бота («@ivan_moder (Иван)») или пользователь сайта; только для админов, креатору и заказчику — null */
+  moderatedByName?: string;
   /** Причина отказа; есть только у REJECTED */
   rejectionReason?: string;
   /** Как платит объявление: CONTINUOUS или SNAPSHOT («ссылка и промокод») */
@@ -886,7 +993,7 @@ export interface ProofDTO {
 export interface TransferDTO {
   /** Адрес кошелька TRON, куда ушли USDT; null для пополнения */
   tronAddress?: string;
-  /** Курс USDT/USD, зафиксированный при создании заявки (всегда 1); null у заявок, созданных до фиксации курса */
+  /** Курс USDT/USD, зафиксированный при создании заявки (1); null у заявок, созданных до фиксации курса */
   usdtRate?: number;
   /**
    * Комиссия платформы, в центах: у пополнения платится сверху, у выводов удерживается из суммы
@@ -1409,7 +1516,7 @@ export interface CampaignTopicCreateRequestDTO {
   name: string;
 }
 
-/** Тематика объявления со средней ставкой по ней */
+/** Тематика объявления со средней ставкой по ней и рекомендованной ставкой */
 export interface CampaignTopicDTO {
   /**
    * Код тематики; его передают в topic при сохранении объявления
@@ -1422,11 +1529,23 @@ export interface CampaignTopicDTO {
    */
   description?: string;
   /**
-   * Средняя ставка за 1000 просмотров по тематике, в центах; null — неизвестна: тематику добавил заказчик
+   * Средняя ставка за 1000 просмотров по тематике, в центах: по ставкам других заказчиков, если их хотя бы три, иначе — оценка рынка из справочника. null — неизвестна
    * @format int64
    * @example 20000
    */
   averageRatePerThousandKopecks?: number;
+  /**
+   * Сколько объявлений легли в среднюю; 0 — средняя взята из справочника
+   * @format int64
+   * @example 12
+   */
+  ratedCampaigns?: number;
+  /**
+   * Рекомендованная ставка: средняя + 5%, округлённая до цента, в центах; null — средней нет
+   * @format int64
+   * @example 21000
+   */
+  recommendedRatePerThousandKopecks?: number;
 }
 
 /** Обмен кода из письма на JWT */
@@ -1603,6 +1722,13 @@ export interface ApplicationCreateRequestDTO {
   withLink?: boolean;
   /** Объявление «ссылка и промокод»: беру надбавку за промокод в закреплённом комментарии */
   withPromo?: boolean;
+  /**
+   * Тематика ролика из contentRates объявления; обязательна, если заказчик задал ставки по тематикам
+   * @minLength 0
+   * @maxLength 64
+   * @example "CS и Dota 2"
+   */
+  contentTopic?: string;
 }
 
 /** Подтверждение расчёта и подача работы «ссылка и промокод» */
@@ -1647,6 +1773,13 @@ export interface SnapshotQuoteRequestDTO {
    * @example "https://www.tiktok.com/@demo/video/123"
    */
   videoUrl: string;
+  /**
+   * Тематика ролика из contentRates объявления; обязательна, если заказчик задал ставки по тематикам
+   * @minLength 0
+   * @maxLength 64
+   * @example "CS и Dota 2"
+   */
+  contentTopic?: string;
 }
 
 /** Предварительный расчёт работы «ссылка и промокод» по свежему снимку просмотров. Подтверждается подачей с тем же snapshotId, пока не истёк expiresAt */
@@ -1700,6 +1833,18 @@ export interface SnapshotQuoteDTO {
   minPaidViews?: number;
   /** Ролик не дотянул до порога оплаты: сумма 0 */
   belowMinPaidViews?: boolean;
+  /**
+   * Потолок оплачиваемых просмотров за ролик; null — без потолка
+   * @format int64
+   */
+  maxPaidViews?: number;
+  /**
+   * Просмотры, за которые платят: оплачиваемые, срезанные потолком объявления
+   * @format int64
+   */
+  paidViews?: number;
+  /** Просмотры урезаны потолком объявления за ролик */
+  cappedByMaxPaidViews?: boolean;
   /**
    * Ставка за 1000 просмотров, в центах: база
    * @format int64
@@ -1879,6 +2024,12 @@ export interface ViewsUpdateRequestDTO {
   countryViews?: Record<string, number>;
 }
 
+/** Статус менеджера модерации */
+export interface ModeratorActiveRequestDTO {
+  /** true — активен, получает заявки; false — неактивен */
+  active?: boolean;
+}
+
 /** Смена статуса объявления */
 export interface CampaignStatusUpdateRequestDTO {
   /**
@@ -2042,6 +2193,41 @@ export interface OperationRowDTO {
   createdAt?: string;
 }
 
+/** Решение менеджера по ролику в боте модерации */
+export interface ModerationDecisionDTO {
+  /** @format int64 */
+  id?: number;
+  /**
+   * id отклика; null — креатор его потом удалил
+   * @format uuid
+   */
+  applicationId?: string;
+  applicationPublicId?: string;
+  campaignTitle?: string;
+  creatorName?: string;
+  videoUrl?: string;
+  /** Текущий статус отклика: решение могли потом поменять на сайте */
+  applicationStatus?: string;
+  /** Ник менеджера без @ */
+  moderatorUsername?: string;
+  /** «@ivan_moder (Иван)» */
+  moderatorLabel?: string;
+  /** APPROVED или REJECTED */
+  decision?: string;
+  /** Причина отказа */
+  reason?: string;
+  /**
+   * Когда заявка пришла менеджеру
+   * @format date-time
+   */
+  assignedAt?: string;
+  /**
+   * Когда менеджер нажал кнопку
+   * @format date-time
+   */
+  decidedAt?: string;
+}
+
 export interface Telegram {
   botEnabled?: boolean;
   botUsername?: string;
@@ -2097,19 +2283,128 @@ export interface SocialModeDTO {
   available?: boolean;
 }
 
-/** Курс USDT/USD: фиксированный, 1 USDT = 1 $ */
+/** Страница рейтинга креаторов */
+export interface CreatorRatingPageDTO {
+  items?: CreatorRatingRowDTO[];
+  /**
+   * Номер страницы, с нуля
+   * @format int32
+   */
+  page?: number;
+  /**
+   * Размер страницы
+   * @format int32
+   */
+  size?: number;
+  /**
+   * Креаторов в рейтинге всего
+   * @format int32
+   */
+  totalItems?: number;
+  /**
+   * Страниц всего
+   * @format int32
+   */
+  totalPages?: number;
+  /** Когда рейтинг пересчитан, ISO-8601 */
+  updatedAt?: string;
+}
+
+/** Строка рейтинга креаторов */
+export interface CreatorRatingRowDTO {
+  /**
+   * Место, с единицы
+   * @format int32
+   */
+  place?: number;
+  /**
+   * ID пользователя-креатора: ведёт на его страницу в рейтинге
+   * @format int64
+   */
+  userId?: number;
+  /** Отображаемое имя из профиля, иначе имя учётной записи */
+  name?: string;
+  /**
+   * Заработано за просмотры всего, центы
+   * @format int64
+   */
+  earnedKopecks?: number;
+  /**
+   * По скольким объявлениям были начисления
+   * @format int32
+   */
+  campaignsCount?: number;
+}
+
+/** Верх рейтинга для плашки на главной */
+export interface CreatorRatingTopDTO {
+  creators?: CreatorRatingRowDTO[];
+  /**
+   * Сколько креаторов в рейтинге всего
+   * @format int32
+   */
+  totalCreators?: number;
+  /** Когда рейтинг пересчитан, ISO-8601 */
+  updatedAt?: string;
+}
+
+/** Сколько креатор заработал на одном объявлении */
+export interface CreatorCampaignEarningDTO {
+  /** Публичный номер объявления; null — объявление удалено */
+  campaignPublicId?: string;
+  campaignTitle?: string;
+  /**
+   * Заработано по объявлению, центы
+   * @format int64
+   */
+  earnedKopecks?: number;
+  /**
+   * Сколько было начислений
+   * @format int32
+   */
+  accruals?: number;
+  /** Последнее начисление, ISO-8601 */
+  lastEarningAt?: string;
+}
+
+/** Креатор в рейтинге: место и заработок по объявлениям */
+export interface CreatorRatingDetailDTO {
+  /** @format int32 */
+  place?: number;
+  /** @format int64 */
+  userId?: number;
+  name?: string;
+  /**
+   * Заработано за просмотры всего, центы
+   * @format int64
+   */
+  earnedKopecks?: number;
+  /**
+   * Креаторов в рейтинге всего
+   * @format int32
+   */
+  totalCreators?: number;
+  /** Последнее начисление, ISO-8601 */
+  lastEarningAt?: string;
+  /** Заработок по объявлениям, больший сверху */
+  campaigns?: CreatorCampaignEarningDTO[];
+  /** Когда рейтинг пересчитан, ISO-8601 */
+  updatedAt?: string;
+}
+
+/** Курс USDT/USD: сколько долларов стоит 1 USDT; суммы платформы в долларах, USDT идёт по номиналу */
 export interface UsdtRateDTO {
   /**
-   * Цена покупки 1 USDT в долларах (всегда 1)
+   * Цена покупки 1 USDT в долларах
    * @example 1
    */
   askPrice?: number;
   /**
-   * Цена продажи 1 USDT в долларах (всегда 1)
+   * Цена продажи 1 USDT в долларах
    * @example 1
    */
   bidPrice?: number;
-  /** Когда курс получен, ISO-8601 */
+  /** Когда курс получен с биржи, ISO-8601 */
   fetchedAt?: string;
   /**
    * Источник курса
@@ -2141,10 +2436,12 @@ export interface CampaignBoardDTO {
   /** Временная ссылка на фотографию; null — фото не загружено */
   photoUrl?: string;
   /**
-   * Ставка за 1000 просмотров, в центах
+   * Ставка за 1000 просмотров, в центах; при ставках по тематикам — наибольшая из них
    * @format int64
    */
   ratePerThousandKopecks?: number;
+  /** Ставки по тематикам роликов; пусто — одна ставка на все ролики */
+  contentRates?: CampaignContentRateDTO[];
   /**
    * Выделенный бюджет, в центах
    * @format int64
@@ -2160,11 +2457,6 @@ export interface CampaignBoardDTO {
    * @format int64
    */
   remainingKopecks?: number;
-  /**
-   * С какой накопленной по объявлению суммы креатор может выводить заработанное, в центах
-   * @format int64
-   */
-  minPayoutKopecks?: number;
   /** Площадки, с которых принимаются ролики: INSTAGRAM, TIKTOK, YOUTUBE_SHORTS */
   platforms?: string[];
   /** Регион, просмотры из которого оплачиваются: CIS, WORLD */
@@ -2323,12 +2615,18 @@ export interface CreatorWalletDTO {
    */
   earnedKopecks?: number;
   /**
-   * Начислено по откликам, но ещё не в кошельке: ждёт порога вывода объявления или ночного зачисления, в центах
+   * Начислено по откликам, но ещё не в кошельке: ждёт окна удержания или ночного зачисления, в центах
    * @format int64
    */
   pendingKopecks?: number;
-  /** Есть ли доступные деньги на заявку */
+  /** Хватает ли денег на заявку: доступно не меньше минимальной суммы вывода */
   payoutAvailable?: boolean;
+  /**
+   * Минимальная сумма заявки на вывод, в центах
+   * @format int64
+   * @example 1000
+   */
+  minPayoutKopecks?: number;
   /**
    * Комиссия платформы с вывода, %: удерживается из суммы заявки
    * @example 10
@@ -2357,12 +2655,6 @@ export interface CampaignBenchmarkDTO {
    * @example 1000000
    */
   minBudgetKopecks?: number;
-  /**
-   * Порог вывода объявления — не больше этого процента от его бюджета
-   * @format int32
-   * @example 10
-   */
-  maxPayoutBudgetPercent?: number;
   /** Самые популярные тематики, до 10, со средними ставками за 1000 просмотров, в порядке показа; остальные — поиском в /api/campaigns/topics */
   topics?: CampaignTopicDTO[];
 }
@@ -2466,7 +2758,7 @@ export class HttpClient<SecurityDataType = unknown> {
   }: ApiConfig<SecurityDataType> = {}) {
     this.instance = axios.create({
       ...axiosConfig,
-      baseURL: axiosConfig.baseURL || "http://localhost:8090",
+      baseURL: axiosConfig.baseURL || "https://dev.getoffer.now",
     });
     this.secure = secure;
     this.format = format;
@@ -2580,7 +2872,7 @@ export class HttpClient<SecurityDataType = unknown> {
 /**
  * @title traffic markering
  * @version 1.0.0
- * @baseUrl http://localhost:8090
+ * @baseUrl https://dev.getoffer.now
  *
  * Документация API
  */
@@ -2588,6 +2880,42 @@ export class Api<
   SecurityDataType extends unknown,
 > extends HttpClient<SecurityDataType> {
   api = {
+    /**
+     * @description Список, часы приёма, текущая заявка и счётчики решений; плюс сколько роликов ждёт в очереди
+     *
+     * @tags SuperAdminModerators
+     * @name List
+     * @summary Менеджеры модерации
+     * @request GET:/api/superadmin/moderators
+     * @secure
+     */
+    list: (params: RequestParams = {}) =>
+      this.request<ModeratorsDTO, any>({
+        path: `/api/superadmin/moderators`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Список ников целиком. Новых бот пустит по нику, убранным заявки больше не приходят, а их текущая заявка возвращается в очередь
+     *
+     * @tags SuperAdminModerators
+     * @name Replace
+     * @summary Задать список менеджеров
+     * @request PUT:/api/superadmin/moderators
+     * @secure
+     */
+    replace: (data: ModeratorsUpdateRequestDTO, params: RequestParams = {}) =>
+      this.request<ModeratorsDTO, any>({
+        path: `/api/superadmin/moderators`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
     /**
      * No description
      *
@@ -3977,6 +4305,29 @@ export class Api<
       }),
 
     /**
+     * @description Неактивному заявки не приходят (текущую он ещё может решить); менеджеру приходит сообщение в бота
+     *
+     * @tags SuperAdminModerators
+     * @name SetActive1
+     * @summary Сделать менеджера активным или неактивным
+     * @request PATCH:/api/superadmin/moderators/{username}
+     * @secure
+     */
+    setActive1: (
+      username: string,
+      data: ModeratorActiveRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<ModeratorsDTO, any>({
+        path: `/api/superadmin/moderators/${username}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
      * @description На публичной доске показываются только объявления в статусе ACTIVE; из черновика можно выйти, только когда объявление заполнено, а вернуться в него нельзя
      *
      * @tags Campaign
@@ -4167,6 +4518,34 @@ export class Api<
       }),
 
     /**
+     * @description Кто какой ролик принял или отклонил, свежие сверху — для выборочной перепроверки
+     *
+     * @tags SuperAdminModerators
+     * @name Decisions
+     * @summary Журнал решений менеджеров
+     * @request GET:/api/superadmin/moderators/decisions
+     * @secure
+     */
+    decisions: (
+      query?: {
+        username?: string;
+        /**
+         * @format int32
+         * @default 100
+         */
+        limit?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ModerationDecisionDTO[], any>({
+        path: `/api/superadmin/moderators/decisions`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
      * @description Лимиты, привязка Telegram, встроенные фоны
      *
      * @tags Studio
@@ -4259,6 +4638,82 @@ export class Api<
       }),
 
     /**
+     * @description Постранично, по убыванию заработка; page с нуля, size от 1 до 100
+     *
+     * @tags CreatorRating
+     * @name RatingPage
+     * @summary Рейтинг креаторов
+     * @request GET:/api/rating
+     * @secure
+     */
+    ratingPage: (
+      query?: {
+        /**
+         * @format int32
+         * @default 0
+         */
+        page?: number;
+        /**
+         * @format int32
+         * @default 20
+         */
+        size?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<CreatorRatingPageDTO, any>({
+        path: `/api/rating`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Первые места рейтинга для плашки на главной; limit от 1 до 10, суммы в центах
+     *
+     * @tags CreatorRating
+     * @name RatingTop
+     * @summary Топ креаторов
+     * @request GET:/api/rating/top
+     * @secure
+     */
+    ratingTop: (
+      query?: {
+        /**
+         * @format int32
+         * @default 3
+         */
+        limit?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<CreatorRatingTopDTO, any>({
+        path: `/api/rating/top`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Место и сколько креатор получил по каждому объявлению; 404 — начислений у него нет
+     *
+     * @tags CreatorRating
+     * @name RatingCreator
+     * @summary Креатор в рейтинге
+     * @request GET:/api/rating/creators/{userId}
+     * @secure
+     */
+    ratingCreator: (userId: number, params: RequestParams = {}) =>
+      this.request<CreatorRatingDetailDTO, any>({
+        path: `/api/rating/creators/${userId}`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
      * No description
      *
      * @tags Studio
@@ -4275,7 +4730,7 @@ export class Api<
       }),
 
     /**
-     * @description Фиксированный курс 1 USDT = 1 $
+     * @description Суммы платформы в долларах, USDT считается по номиналу: курс всегда 1
      *
      * @tags Rates
      * @name Usdt
@@ -4559,7 +5014,7 @@ export class Api<
       }),
 
     /**
-     * @description Медианная ставка за 1000 просмотров и медианный бюджет по всем запущенным объявлениям, в центах; пока таких объявлений нет — значения по умолчанию из настроек. Минимальный бюджет для запуска объявления, в центах (настройка CAMPAIGN_MIN_BUDGET_RUB). Сколько процентов бюджета может составлять порог вывода (настройка CAMPAIGN_MAX_PAYOUT_BUDGET_PERCENT). Плюс до 10 самых популярных тематик со средней ставкой за 1000 просмотров по каждой
+     * @description Медианная ставка за 1000 просмотров и медианный бюджет по всем запущенным объявлениям, в центах; пока таких объявлений нет — 1,75 $ и 1 000 $. Минимальный бюджет для запуска объявления, в центах (настройка CAMPAIGN_MIN_BUDGET_USD). Плюс до 10 самых популярных тематик со средней ставкой за 1000 просмотров по каждой
      *
      * @tags Campaign
      * @name CampaignBenchmarks
