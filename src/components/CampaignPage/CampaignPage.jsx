@@ -354,7 +354,7 @@ const CampaignPage = () => {
         {campaign.maxPaidViews > 0 && <div>Лимит за ролик<strong>{formatViews(campaign.maxPaidViews)} просм.</strong></div>}
         {campaign.minVideoSeconds > 0 && <div>Длина ролика<strong>от {formatSeconds(campaign.minVideoSeconds)}</strong></div>}
       </div>
-      {region === 'CIS' && <p className={styles.region}><b>Регион оплаты — {viewRegionLabel(region)}.</b> Для проверки географии нужна запись экрана со статистикой аудитории. Участвовать можно на любой площадке из списка оффера.</p>}
+      {region === 'CIS' && <p className={styles.region}><b>Регион оплаты — {viewRegionLabel(region)}.</b></p>}
       <div className={styles.columns}>
         <section className={ui.card}>
           <div className={ui.chips}>

@@ -168,7 +168,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
       {snapshot && <PlacementWork application={application} onChanged={onChanged} />}
       {geographyMissing && !snapshot && (
         <p className={styles.warn}>
-          География аудитории не подтверждена. Проверьте запись и статус заявки.
+          География просмотров недоступна: просмотры по этой работе не оплачиваются.
         </p>
       )}
       {fraud && (

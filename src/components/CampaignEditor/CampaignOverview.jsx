@@ -437,7 +437,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
                         <p className={styles.appMeta}>
                           {application.viewsGeographyKnown === false ? (
                             <span className={ui.hintWarn}>
-                              Проверьте географию аудитории по записи экрана.
+                              География недоступна: просмотры в расчёт не идут
                             </span>
                           ) : (
                             <>

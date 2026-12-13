@@ -500,5 +500,3 @@
   .tab svg { flex: none; }
   .tabbar { min-height: 64px; }
 }
-
-.navLink.leaders{background:var(--color-accent-soft);color:var(--color-ink);font-weight:800;border:1px solid var(--color-accent)}.navLink.leaders .navIcon{color:var(--color-accent)}.navLink.leaders.navLinkActive{box-shadow:inset 4px 0 var(--color-accent)}

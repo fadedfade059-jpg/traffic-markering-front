@@ -1,4 +1,3 @@
-import {Geo,uploadGeo,needsGeo} from './Geography';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -84,7 +83,6 @@ const ApplyPage = () => {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
   const [form, setForm] = useState(emptyForm);
-  const [geo,setGeo]=useState(null), [progress,setProgressGeo]=useState(0);
   const [formError, setFormError] = useState('');
   const [videoUrlError, setVideoUrlError] = useState('');
   const [topicError, setTopicError] = useState('');
@@ -191,7 +189,6 @@ const ApplyPage = () => {
     }
 
     setFormError('');
-    if(needsGeo(campaign)&&!geo){setFormError("Приложите запись экрана с географией аудитории ролика.");return;}
     setConfirming(true);
   };
 
@@ -200,13 +197,12 @@ const ApplyPage = () => {
     setSending(true);
     setFormError('');
     try {
-      const geographyProofKey=needsGeo(campaign)?await uploadGeo(geo,setProgressGeo):undefined;
       const comment = form.comment.trim() || null;
       const contentTopic = form.contentTopic || null;
       if (workInProgress) {
-        await apiClient.api.attachVideo(workInProgress.id, { videoUrl, comment, contentTopic, geographyProofKey });
+        await apiClient.api.attachVideo(workInProgress.id, { videoUrl, comment, contentTopic });
       } else {
-        await apiClient.api.apply({ campaignId: campaign.id, videoUrl, comment, contentTopic, geographyProofKey });
+        await apiClient.api.apply({ campaignId: campaign.id, videoUrl, comment, contentTopic });
       }
       toast.success('Ролик отправлен — ждём решения заказчика');
       navigate('/app/applications');
@@ -338,8 +334,7 @@ const ApplyPage = () => {
                 error={topicError}
               />
 
-              {needsGeo(campaign)&&<Geo file={geo} change={f=>{setGeo(f);setFormError("")}} progress={progress} busy={sending || inactive}/>}
-            <div className={styles.field}>
+              <div className={styles.field}>
                 <label htmlFor="apply-comment" className={ui.label}>
                   Комментарий заказчику
                 </label>

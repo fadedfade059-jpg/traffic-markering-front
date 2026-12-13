@@ -1,4 +1,3 @@
-import Leaders from './components/CreatorRating/Leaders';
 import React, { useEffect } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import apiClient from './apiClient';
@@ -78,7 +77,6 @@ const KNOWN_PATHS = new Set([
   '/app/profile',
   '/app/profile/socials',
   '/app/referral',
-  '/app/leaderboard',
   '/app/rating',
 ]);
 
@@ -245,7 +243,6 @@ function App() {
           <Route path="/app" element={<AppHome />} />
           <Route path="/app/board" element={<Board embedded />} />
           <Route element={<RequireTab tab="RATING" />}>
-            <Route path="/app/leaderboard" element={<Leaders />} />
             <Route path="/app/rating" element={<CreatorRating />} />
             <Route path="/app/rating/:userId" element={<RatingCreator />} />
           </Route>

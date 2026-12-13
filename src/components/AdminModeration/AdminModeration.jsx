@@ -1,4 +1,3 @@
-import {ReviewGeo} from '../ApplyPage/Geography';
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
@@ -136,7 +135,6 @@ const AdminModeration = () => {
                     {application.videoUrl}
                   </a>
 
-                  {application.campaignViewRegion && application.campaignViewRegion !== "WORLD" && <ReviewGeo id={application.id}/>}
                   {application.comment && <p className={styles.review}>{application.comment}</p>}
 
                   {application.placement && <PlacementReview application={application} onChanged={load} />}

@@ -121,7 +121,6 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
           {campaign.minPaidViews > 0 && <span>Оплата от <b>{formatViews(campaign.minPaidViews)} просм.</b></span>}
           {campaign.minVideoSeconds > 0 && <span>Видео от <b>{campaign.minVideoSeconds} с</b></span>}
         </div>
-        {region === 'CIS' && <p className={styles.notice}>СНГ · для проверки географии нужна запись экрана</p>}
         {known ? (
           <>
             <div className={styles.budget}>

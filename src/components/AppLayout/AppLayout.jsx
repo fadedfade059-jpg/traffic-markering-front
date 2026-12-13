@@ -26,7 +26,7 @@ const AppLayout = () => {
   const role = account?.role;
   const userName = account?.name || account?.username || '';
   const roleLabel = ROLE_LABELS[role] || role || '';
-  const tabs=session.tabs.flatMap(tab=>tab.key==='RATING'?[{key:'LEADERS',path:'/app/leaderboard',icon:'trophy',label:'Лидерборд',shortLabel:'Топ-30',exact:true},{...tab,label:'Рейтинг доходов',icon:'chart'}]:[tab]);
+  const tabs = session.tabs;
   const profileTab = session.tabs.find((tab) => tab.key === 'PROFILE');
   const quickTabs = tabs.slice(0, TAB_LIMIT);
 
@@ -104,7 +104,7 @@ const AppLayout = () => {
               to={tab.path}
               end={tab.exact}
               className={({ isActive }) =>
-                `${styles.navLink} ${tab.key==="LEADERS"?styles.leaders:""} ${isActive ? styles.navLinkActive : ''}`
+                `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
               }
             >
               <Icon name={tab.icon} className={styles.navIcon} />
