@@ -20,7 +20,6 @@ const CampaignPreview = ({ editor, hideOnMobile = false }) => {
         (form.promoCode.trim() ? rubToKopecks(form.promoBonusRub) || 0 : 0)
       : 0;
   const budgetKopecks = rubToKopecks(form.budgetRub) || 0;
-  const minPayoutKopecks = rubToKopecks(form.minPayoutRub) || 0;
   const reachViews = rateKopecks > 0 ? Math.floor((budgetKopecks / rateKopecks) * 1000) : 0;
   const platforms = form.platforms.map((p) => PLATFORM_LABELS[p] || p).join(', ');
 
@@ -60,12 +59,6 @@ const CampaignPreview = ({ editor, hideOnMobile = false }) => {
           <span className={ui.kvKey}>Потенциальный охват</span>
           <span className={ui.kvValue}>
             {reachViews > 0 ? `≈ ${formatCompactViews(reachViews)}` : '—'}
-          </span>
-        </div>
-        <div className={ui.kv}>
-          <span className={ui.kvKey}>Порог вывода</span>
-          <span className={ui.kvValue}>
-            {minPayoutKopecks > 0 ? formatRubles(minPayoutKopecks) : '—'}
           </span>
         </div>
         <p className={styles.previewNote}>

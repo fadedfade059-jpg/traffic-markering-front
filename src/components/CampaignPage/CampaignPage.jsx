@@ -20,7 +20,7 @@ import ui from '../../shared/ui.module.css';
 import styles from './CampaignPage.module.css';
 import { campaignRateLabel, hasContentRates } from '../../shared/contentRates';
 
-const SKELETON_TERMS = ['Осталось в бюджете', 'Порог вывода', 'Срок приёма работ', 'Откликов'];
+const SKELETON_TERMS = ['Осталось в бюджете', 'Срок приёма работ', 'Откликов'];
 
 const CampaignPageSkeleton = ({ boardPath }) => (
   <div className={ui.page} aria-busy="true">
@@ -457,10 +457,6 @@ const CampaignPage = () => {
             <div className={ui.kv}>
               <span className={ui.kvKey}>Осталось в бюджете</span>
               <span className={ui.kvValue}>{formatRubles(campaign.remainingKopecks)}</span>
-            </div>
-            <div className={ui.kv}>
-              <span className={ui.kvKey}>Порог вывода</span>
-              <span className={ui.kvValue}>{formatRubles(campaign.minPayoutKopecks)}</span>
             </div>
             {campaign.minPaidViews ? (
               <div className={ui.kv}>

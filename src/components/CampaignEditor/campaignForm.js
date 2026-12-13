@@ -2,7 +2,6 @@ import { DEFAULT_VIEW_REGION, VIEW_REGIONS } from '../../shared/viewRegion';
 import {
   formatIntInput,
   formatRubInput,
-  formatRubles,
   formatViews,
   kopecksToRub,
   parseIntInput,
@@ -23,13 +22,11 @@ export const emptyForm = {
   rateRub: '',
   contentRates: [],
   budgetRub: '',
-  minPayoutRub: '',
   platforms: [],
   viewRegion: DEFAULT_VIEW_REGION,
   minVideoSeconds: '',
   minPaidViews: '',
   maxPaidViews: '',
-  maxVideosPerCreator: '',
   startsOn: '',
   endsOn: '',
   materials: [],
@@ -73,13 +70,13 @@ export const CAMPAIGN_STEPS = [
     id: 'terms',
     title: 'Площадки и условия',
     heading: 'Где и как снимать',
-    fields: ['platforms', 'viewRegion', 'startsOn', 'endsOn', 'minVideoSeconds', 'maxVideosPerCreator'],
+    fields: ['platforms', 'viewRegion', 'startsOn', 'endsOn', 'minVideoSeconds'],
   },
   {
     id: 'budget',
     title: 'Бюджет',
     heading: 'Сколько платите',
-    fields: ['rateRub', 'budgetRub', 'minPayoutRub', 'minPaidViews', 'maxPaidViews', 'paymentModel', ...SNAPSHOT_FIELDS],
+    fields: ['rateRub', 'budgetRub', 'minPaidViews', 'maxPaidViews', 'paymentModel', ...SNAPSHOT_FIELDS],
   },
   {
     id: 'launch',
@@ -134,11 +131,6 @@ const REQUIRED = {
     message: 'Укажите бюджет',
     filled: (form) => moneyFilled(form.budgetRub),
   },
-  minPayoutRub: {
-    label: 'порог вывода',
-    message: 'Укажите порог вывода',
-    filled: (form) => moneyFilled(form.minPayoutRub),
-  },
   // «Ссылка и промокод»: ссылка и код обязательны, только если за них есть надбавка
   promoUrl: {
     label: 'рекламная ссылка',
@@ -159,7 +151,6 @@ const OPTIONAL_LABELS = {
   startsOn: 'начало приёма',
   endsOn: 'окончание приёма',
   minVideoSeconds: 'длина ролика',
-  maxVideosPerCreator: 'лимит роликов',
   minPaidViews: 'порог оплаты',
   maxPaidViews: 'потолок просмотров',
   paymentModel: 'способ оплаты',
@@ -188,22 +179,7 @@ export const firstIncompleteStep = (form) => {
 
 const positiveOrEmpty = (value, message) => (value != null && value <= 0 ? message : '');
 
-export const maxMinPayoutKopecks = (budgetRub, percent) => {
-  const budget = rubToKopecks(budgetRub);
-  return budget && percent ? Math.floor((budget * percent) / 100) : null;
-};
-
-const payoutError = (form, maxPayoutPercent) => {
-  const payout = rubToKopecks(form.minPayoutRub);
-  if (payout == null) return '';
-  if (payout <= 0) return 'Порог вывода должен быть больше нуля';
-  const max = maxMinPayoutKopecks(form.budgetRub, maxPayoutPercent);
-  return max != null && payout > max
-    ? `Не больше ${maxPayoutPercent}% бюджета — до ${formatRubles(max)}`
-    : '';
-};
-
-const formatError = (form, field, { budgetError, maxPayoutPercent }) => {
+const formatError = (form, field, { budgetError }) => {
   switch (field) {
     case 'rateRub':
       return positiveOrEmpty(rubToKopecks(form.rateRub), 'Ставка должна быть больше нуля');
@@ -213,8 +189,6 @@ const formatError = (form, field, { budgetError, maxPayoutPercent }) => {
       const budget = rubToKopecks(form.budgetRub);
       return budget == null ? '' : budgetError(budget);
     }
-    case 'minPayoutRub':
-      return payoutError(form, maxPayoutPercent);
     case 'minVideoSeconds':
       return positiveOrEmpty(parseIntInput(form.minVideoSeconds), 'Длина ролика — целое число секунд');
     case 'minPaidViews':
@@ -226,11 +200,6 @@ const formatError = (form, field, { budgetError, maxPayoutPercent }) => {
       if (max <= 0) return 'Потолок должен быть больше нуля';
       return min != null && max < min ? 'Потолок меньше порога оплаты' : '';
     }
-    case 'maxVideosPerCreator':
-      return positiveOrEmpty(
-        parseIntInput(form.maxVideosPerCreator),
-        'Лимит роликов должен быть больше нуля'
-      );
     case 'promoUrl': {
       const url = form.promoUrl.trim();
       if (!isSnapshotForm(form) || !url) return '';
@@ -396,13 +365,11 @@ export const formFromCampaign = (campaign) => ({
       }))
     : [],
   budgetRub: kopecksToInput(campaign.budgetKopecks),
-  minPayoutRub: kopecksToInput(campaign.minPayoutKopecks),
   platforms: Array.isArray(campaign.platforms) ? campaign.platforms : [],
   viewRegion: campaign.viewRegion || DEFAULT_VIEW_REGION,
   minVideoSeconds: intToInput(campaign.minVideoSeconds),
   minPaidViews: intToInput(campaign.minPaidViews),
   maxPaidViews: intToInput(campaign.maxPaidViews),
-  maxVideosPerCreator: intToInput(campaign.maxVideosPerCreator),
   startsOn: dateInputValue(campaign.startsAt),
   endsOn: dateInputValue(campaign.endsAt),
   materials: Array.isArray(campaign.materials) ? campaign.materials.map(materialFromDto) : [],
@@ -429,13 +396,11 @@ export const formToRequest = (form) => ({
     topicCode: rate.topicCode || null,
   })),
   budgetKopecks: rubToKopecks(form.budgetRub),
-  minPayoutKopecks: rubToKopecks(form.minPayoutRub),
   platforms: form.platforms,
   viewRegion: form.viewRegion,
   minVideoSeconds: parseIntInput(form.minVideoSeconds),
   minPaidViews: parseIntInput(form.minPaidViews),
   maxPaidViews: parseIntInput(form.maxPaidViews),
-  maxVideosPerCreator: parseIntInput(form.maxVideosPerCreator),
   startsAt: startOfDayIso(form.startsOn),
   endsAt: endOfDayIso(form.endsOn),
   materials: form.materials.map(materialToRequest),
