@@ -127,3 +127,7 @@
     flex: 1;
   }
 }
+
+.budgetLabel {
+  margin-top: 16px;
+}
