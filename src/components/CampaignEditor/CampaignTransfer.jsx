@@ -100,7 +100,7 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
   const shown = candidates.slice(0, SHOWN_LIMIT);
   const selected = candidates.find((user) => user.id === selectedId) || null;
   const currentBudgetKopecks = Number(campaign.budgetKopecks) || 0;
-  const canFund = campaign.status !== 'COMPLETED';
+  const canFund = campaign.status !== 'COMPLETED' && campaign.status !== 'DRAFT';
   const newBudgetKopecks = canFund ? rubToKopecks(budgetRub) || 0 : 0;
   const budgetTooBig = recipientBalance != null && newBudgetKopecks > recipientBalance;
 
