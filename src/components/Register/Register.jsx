@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -62,7 +63,7 @@ const saveTelegram = (role, telegram) => {
 
 const Register = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const presetRole = ROLE_OPTIONS.some((option) => option.value === searchParams.get('role'))
     ? searchParams.get('role')
     : '';
@@ -118,13 +119,22 @@ const Register = () => {
 
   const invalid = (name) => (errors[name] ? 'true' : undefined);
 
+  const updateRoleUrl = (role) => {
+    const next = new URLSearchParams(searchParams);
+    if (role) next.set('role', role);
+    else next.delete('role');
+    setSearchParams(next, { replace: true });
+  };
+
   const selectRole = (role) => {
+    updateRoleUrl(role);
     setFormState((prev) => ({ ...prev, role }));
     setError('');
     setStep(STEP_NAME);
   };
 
   const goBack = () => {
+    if (step === STEP_NAME) updateRoleUrl('');
     setError('');
     setStep((prev) => Math.max(0, prev - 1));
   };
@@ -234,7 +244,7 @@ const Register = () => {
         <p className={form.switch}>
           <span>Уже есть аккаунт?</span>
           <Link to="/login" className={form.switchLink}>
-            Войти →
+            Войти <Icon name="arrowRight" size={16} />
           </Link>
         </p>
       }
@@ -257,7 +267,7 @@ const Register = () => {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className={form.form} noValidate>
+      <form onSubmit={handleSubmit} className={form.form} aria-busy={loading} noValidate>
         {step === STEP_ROLE && (
           <div className={form.roles} role="group" aria-label="Роль в сервисе">
             {ROLE_OPTIONS.map((option) => (
@@ -357,7 +367,7 @@ const Register = () => {
           </div>
         )}
 
-        {error && <p className={form.error}>{error}</p>}
+        {error && <p className={form.error} role="alert">{error}</p>}
 
         {step > STEP_ROLE && (
           <div className={form.actions}>

@@ -13,8 +13,7 @@ const NotFound = () => (
       <p className={styles.code}>404</p>
       <h1 className={ui.title}>Страница не найдена</h1>
       <p className={styles.text}>
-        Возможно, ссылка устарела или оффер сняли с публикации. Вернитесь на главную — там всё
-        актуальное.
+        Возможно, ссылка устарела или оффер сняли с публикации. Проверьте адрес или выберите другой оффер.
       </p>
       <div className={styles.actions}>
         <Link to="/" className={ui.btnPrimary}>

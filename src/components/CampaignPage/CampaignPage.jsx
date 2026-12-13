@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import MaterialList from '../shared/MaterialList/MaterialList';
@@ -100,6 +100,9 @@ const CampaignPageSkeleton = ({ boardPath }) => (
 const CampaignPage = () => {
   const { publicId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const boardSearch = typeof location.state?.boardSearch === 'string' ? location.state.boardSearch : '';
+  useEffect(() => { window.scrollTo(0, 0); }, [publicId]);
 
   const [campaign, setCampaign] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -112,6 +115,7 @@ const CampaignPage = () => {
   const role = authorized ? apiClient.getJwtMetadata()?.role : null;
   const isCreator = role === 'CREATOR';
 
+  const boardPath = (authorized ? '/app/board' : '/') + (boardSearch ? '?' + boardSearch : '') + '#offers';
   const loadCampaign = useCallback(async () => {
     try {
       const res = await apiClient.api.boardCampaign(publicId);
@@ -175,17 +179,17 @@ const CampaignPage = () => {
   };
 
   if (loading) {
-    return <CampaignPageSkeleton boardPath={authorized ? '/app/board' : '/'} />;
+    return <CampaignPageSkeleton boardPath={boardPath} />;
   }
 
   if (pageError || !campaign) {
     return (
       <div className={ui.page}>
-        <Link to={authorized ? '/app/board' : '/'} className={ui.backLink}>
+        <Link to={boardPath} className={ui.backLink}>
           <Icon name="arrowLeft" size={16} /> К офферам
         </Link>
         {pageError ? (
-          <p className={ui.errorBanner}>{pageError}</p>
+          <div className={ui.errorBanner} role="alert">{pageError}{' '}<button className={ui.btnSecondary} onClick={() => {setLoading(true); loadCampaign();}}>Повторить</button></div>
         ) : (
           <p className={ui.message}>Оффер не найден.</p>
         )}
@@ -201,7 +205,7 @@ const CampaignPage = () => {
   const availability = campaignAvailability(campaign);
   const { percent } = budgetProgress(campaign);
   const applyPath = `/campaigns/${publicId}/apply`;
-  const boardPath = authorized ? '/app/board' : '/';
+
   // Гостю бэк не отдаёт общий бюджет, число откликов и ссылки на файлы материалов
   const budgetKnown = campaign.budgetKopecks != null;
   const materialsLocked = !authorized && materials.some((material) => !material.url);
@@ -253,8 +257,8 @@ const CampaignPage = () => {
       text: 'Возьмите оффер в работу — он появится в «Моих работах». Когда ролик выйдет в подключённом аккаунте, пришлите на него ссылку, и бренд увидит заявку.',
     },
     {
-      title: 'Получить одобрение и набирать просмотры',
-      text: `После одобрения просмотры считаются по официальному API площадки. ${viewRegionHint(region)}.`,
+      title: 'Дождаться проверки',
+      text: `Для оплаты учитываются просмотры на момент подачи заявки. ${viewRegionHint(region).replace(/^./, (c) => c.toUpperCase())}.`,
     },
   ];
 
@@ -297,15 +301,15 @@ const CampaignPage = () => {
   };
 
   const ctaNote = !authorized
-    ? 'Откликаются креаторы. Регистрация занимает минуту, пароль не нужен.'
+    ? 'Откликаются креаторы. Для регистрации пароль не нужен.'
     : !isCreator
       ? `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`
       : workInProgress
-        ? 'Оффер уже у вас в работе. Пришлите ссылку, как только ролик выйдет.'
+        ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
         : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
 
   return (
-    <div className={ui.page}>
+    <div className={ui.page + ' ' + styles.detail}>
       <Link to={boardPath} className={ui.backLink}>
         <Icon name="arrowLeft" size={16} /> К офферам
       </Link>
@@ -314,7 +318,7 @@ const CampaignPage = () => {
         <div className={ui.pageHeadMain}>
           <h1 className={ui.title}>{campaign.title}</h1>
           <p className={styles.crumbs}>
-            Офферы / {customer}
+            Офферы{customer === 'Заказчик' ? '' : ' / ' + customer}
             {!isWorldRegion(region) ? ` / ${viewRegionLabel(region)}` : ''}
           </p>
         </div>
@@ -323,19 +327,18 @@ const CampaignPage = () => {
 
       <section className={styles.hero}>
         <div className={styles.heroBody}>
-          <span className={styles.heroKicker}>{customer} / оффер</span>
+          <span className={styles.heroKicker} data-open={availability.open}>{availability.label}</span>
           <h2 className={styles.heroTitle}>
             {hasContentRates(campaign)
               ? campaignRateLabel(campaign)
               : snapshot && fullRate(rates) > rates.base
               ? `До ${formatRubles(fullRate(rates))}`
               : formatRubles(campaign.ratePerThousandKopecks)}
-            <span className={styles.heroTitleUnit}>за 1&nbsp;000 просмотров</span>
+            <span className={styles.heroTitleUnit}>за 1&nbsp;000&nbsp;просмотров</span>
           </h2>
           <p className={styles.heroText}>
-            {availability.open
-              ? 'Ставка, лимит и правила подсчёта известны до начала работы.'
-              : availability.label}
+            {snapshot ? 'Просмотры фиксируются при подаче работы.' : 'Подайте заявку в течение 7 дней после публикации. Просмотры фиксируются один раз при подаче. Проверка занимает до 7 дней.'}
+            {hasContentRates(campaign) && ' Ставка зависит от тематики.'}
           </p>
         </div>
         {campaign.photoUrl && (
@@ -345,6 +348,13 @@ const CampaignPage = () => {
         )}
       </section>
 
+      <h2 className={styles.factTitle}>Условия в настройках оффера</h2>
+      <div className={styles.facts}>
+        {campaign.minPaidViews > 0 && <div>Минимум для оплаты<strong>{formatViews(campaign.minPaidViews)} просм.</strong></div>}
+        {campaign.maxPaidViews > 0 && <div>Лимит за ролик<strong>{formatViews(campaign.maxPaidViews)} просм.</strong></div>}
+        {campaign.minVideoSeconds > 0 && <div>Длина ролика<strong>от {formatSeconds(campaign.minVideoSeconds)}</strong></div>}
+      </div>
+      {region === 'CIS' && <p className={styles.region}><b>Регион оплаты — {viewRegionLabel(region)}.</b> Для проверки географии нужна запись экрана со статистикой аудитории. Участвовать можно на любой площадке из списка оффера.</p>}
       <div className={styles.columns}>
         <section className={ui.card}>
           <div className={ui.chips}>
@@ -360,12 +370,20 @@ const CampaignPage = () => {
             </span>
           </div>
 
-          <h2 className={styles.blockTitle}>О кампании</h2>
-          <p className={styles.description}>{campaign.description}</p>
+          <h2 className={styles.blockTitle}>Бриф рекламодателя</h2>
+          {displayedBrief(campaign).trim().split(/\n\s*\n/).map((part, i) => {
+            const [heading, ...lines] = part.trim().split('\n');
+            return lines.length && heading.length < 82 && !/^[-•\d]/.test(heading) ? (
+              <details key={i} className={styles.fold} open={i === 0}>
+                <summary>{heading}</summary>
+                <p className={styles.description}>{lines.join('\n')}</p>
+              </details>
+            ) : <p key={i} className={styles.description}>{part}</p>;
+          })}
 
           <div className={ui.divider} />
 
-          <h2 className={styles.blockTitle}>Что нужно сделать</h2>
+          <h2 className={styles.blockTitle}>Как сдать работу</h2>
           <ol className={ui.steps}>
             {steps.map((step, index) => (
               <li key={step.title} className={ui.step}>
@@ -380,7 +398,7 @@ const CampaignPage = () => {
 
           <div className={ui.divider} />
 
-          <h2 className={styles.blockTitle}>Материалы и условия</h2>
+          <h2 className={styles.blockTitle}>Материалы и требования</h2>
           {materials.length > 0 ? (
             <>
               <MaterialList materials={materials} className={styles.materials} />
@@ -411,14 +429,14 @@ const CampaignPage = () => {
 
         <aside className={styles.aside}>
           <section className={ui.card}>
-            <span className={ui.eyebrow}>Ставка за результат</span>
+            <span className={ui.eyebrow}>Расчёт оплаты</span>
             <p className={styles.rate}>
               {hasContentRates(campaign)
                 ? campaignRateLabel(campaign)
                 : formatRubles(snapshot && selectedVariant ? selectedVariant.rate : campaign.ratePerThousandKopecks)}
             </p>
             <p className={styles.rateUnit}>
-              за 1 000 {snapshot ? 'просмотров на момент подачи' : 'подтверждённых просмотров'}
+              за 1 000 {snapshot ? 'просмотров на момент подачи' : 'подтверждённых просмотров'}
             </p>
             {hasContentRates(campaign) && (
               <>
@@ -516,3 +534,26 @@ const CampaignPage = () => {
 };
 
 export default CampaignPage;
+
+function displayedBrief(campaign) {
+  const text = campaign.description || '';
+  if (campaign.publicId === 'ZANLSBBA') {
+    const minimum = Number(campaign.minPaidViews);
+    const formatted = Number.isSafeInteger(minimum) && minimum > 0
+      ? minimum.toLocaleString('ru-RU')
+      : null;
+    return text
+      .replace('\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u0440\u0435\u043A\u043B\u0430\u043C\u044B \u2014 \u0432\u0441\u0435\u0433\u043E 6.5 \u0441\u0435\u043A\u0443\u043D\u0434.', '\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u0432\u0441\u0442\u0430\u0432\u043A\u0443 \u0446\u0435\u043B\u0438\u043A\u043E\u043C. \u0414\u043B\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u0437\u0430\u0432\u0438\u0441\u0438\u0442 \u043E\u0442 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u0444\u0430\u0439\u043B\u0430.')
+      .replace('\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u2014 5 \u0441\u0435\u043A\u0443\u043D\u0434 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C.', '\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0434\u0438 \u0444\u0430\u0439\u043B \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E, \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C \u0438 \u0431\u0435\u0437 \u043E\u0431\u0440\u0435\u0437\u043A\u0438.')
+      .replace('\u041C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u043E\u0432 \u2014 1 500.', formatted
+        ? '\u041C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u043E\u0432 \u2014 ' + formatted + '.'
+        : '\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043C\u0438\u043D\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 \u0447\u0438\u0441\u043B\u043E \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u043E\u0432 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u043E\u0444\u0444\u0435\u0440\u0430.');
+  }
+  if (campaign.publicId === 'KSEF93Y1') {
+    return text.replace(
+      '\u0420\u0430\u0437\u043C\u0435\u0449\u0430\u0439 \u0431\u0430\u043D\u043D\u0435\u0440 \u043D\u0430 15\u201320-\u0439 \u0441\u0435\u043A\u0443\u043D\u0434\u0435, \u043D\u043E \u043D\u0435 \u043F\u043E\u0437\u0434\u043D\u0435\u0435 \u0441\u0435\u0440\u0435\u0434\u0438\u043D\u044B \u0440\u043E\u043B\u0438\u043A\u0430. \u0414\u043B\u044F \u0432\u0438\u0434\u0435\u043E \u043A\u043E\u0440\u043E\u0447\u0435 20 \u0441\u0435\u043A\u0443\u043D\u0434 \u2014 \u043F\u043E\u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0435.',
+      '\u0415\u0441\u043B\u0438 \u0440\u043E\u043B\u0438\u043A \u043A\u043E\u0440\u043E\u0447\u0435 30 \u0441\u0435\u043A\u0443\u043D\u0434, \u043F\u043E\u0441\u0442\u0430\u0432\u044C \u0431\u0430\u043D\u043D\u0435\u0440 \u0432 \u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0435. \u0412 \u0440\u043E\u043B\u0438\u043A\u0430\u0445 \u043E\u0442 30 \u0441\u0435\u043A\u0443\u043D\u0434 \u0440\u0430\u0437\u043C\u0435\u0441\u0442\u0438 \u0435\u0433\u043E \u043D\u0430 15\u201320-\u0439 \u0441\u0435\u043A\u0443\u043D\u0434\u0435, \u043D\u043E \u043D\u0435 \u043F\u043E\u0437\u0436\u0435 \u0441\u0435\u0440\u0435\u0434\u0438\u043D\u044B \u0440\u043E\u043B\u0438\u043A\u0430.'
+    );
+  }
+  return text;
+}

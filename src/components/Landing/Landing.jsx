@@ -1,6 +1,8 @@
+import Icon from '../shared/Icon/Icon';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicLayout from '../shared/PublicLayout/PublicLayout';
+import Ticket from '../Board/Ticket';
 import styles from './Landing.module.css';
 
 const SIDES = [
@@ -10,15 +12,15 @@ const SIDES = [
     title: 'Брендам — охват',
     text: 'Опишите задачу, задайте ставку и бюджет. Следите за публикациями и подтверждёнными просмотрами.',
     link: '/register?role=CUSTOMER',
-    linkLabel: 'Запустить кампанию →',
+    linkLabel: 'Запустить кампанию',
   },
   {
     id: 'creators',
     num: '02',
     title: 'Креаторам — доход',
     text: 'Выбирайте подходящие офферы, создавайте контент и получайте оплату по прозрачным условиям.',
-    link: '/',
-    linkLabel: 'Найти свой оффер →',
+    link: '/#offers',
+    linkLabel: 'Найти свой оффер',
   },
 ];
 
@@ -31,25 +33,22 @@ const STEPS = [
 const Landing = () => (
   <PublicLayout>
     <section className={styles.hero}>
-      <h1 className={styles.heroTitle}>Монетизируй охваты</h1>
-      <p className={styles.heroText}>
-        Бренды покупают измеримый охват.
-        <br />
-        Креаторы создают контент и зарабатывают на просмотрах.
-      </p>
-      <div className={styles.heroActions}>
-        <Link to="/register?role=CUSTOMER" className={styles.heroPrimary}>
-          Я рекламодатель →
-        </Link>
-        <Link to="/register?role=CREATOR" className={styles.heroSecondary}>
-          Я креатор →
-        </Link>
+      <div>
+        <h1 className={styles.heroTitle}>Реклама в коротких <span>видео</span></h1>
+        <p className={styles.heroText}>
+          Бренды предлагают условия, авторы выбирают задание.
+          Стоимость размещения зависит от подтверждённых просмотров.
+        </p>
+        <div className={styles.heroActions}>
+          <Link to="/register?role=CREATOR" className={styles.heroPrimary}>Я креатор <Icon name="arrowRight" size={16} /></Link>
+          <Link to="/register?role=CUSTOMER" className={styles.heroSecondary}>Я рекламодатель <Icon name="arrowRight" size={16} /></Link>
+        </div>
       </div>
-      <p className={styles.heroNote}>Прозрачные ставки. Понятный бюджет. Живые идеи.</p>
+      <Ticket />
     </section>
 
     <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>Две стороны. Одна платформа.</h2>
+      <h2 className={styles.sectionTitle}>С чего начать</h2>
       <div className={styles.sides}>
         {SIDES.map((side) => (
           <article key={side.id} id={side.id} className={styles.side}>
@@ -57,7 +56,7 @@ const Landing = () => (
             <h3 className={styles.sideTitle}>{side.title}</h3>
             <p className={styles.sideText}>{side.text}</p>
             <Link to={side.link} className={styles.sideLink}>
-              {side.linkLabel}
+              {side.linkLabel} <Icon name="arrowRight" size={16} />
             </Link>
           </article>
         ))}

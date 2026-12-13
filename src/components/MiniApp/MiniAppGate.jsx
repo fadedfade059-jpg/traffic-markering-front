@@ -105,7 +105,7 @@ const MiniAppLogin = ({ children }) => {
   if (state.status === 'ready') return children;
 
   if (state.status === 'loading') {
-    return <AuthLayout title="Входим через Telegram" caption="Секунду…" />;
+    return <AuthLayout title="Входим через Telegram" caption={<span role="status">Проверяем данные…</span>} />;
   }
 
   const signedIn = session.status === 'ready' && session.user;

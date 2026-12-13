@@ -1,3 +1,4 @@
+import {Geo,uploadGeo,needsGeo} from './Geography';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -96,6 +97,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
   const [promoProof, setPromoProof] = useState(null);
   const [commentUrl, setCommentUrl] = useState('');
   const [comment, setComment] = useState('');
+  const [geo,setGeo]=useState(null), [progress,setProgressGeo]=useState(0);
   const [formError, setFormError] = useState('');
   const [contentTopic, setContentTopic] = useState(workInProgress?.contentTopic || '');
   const [topicError, setTopicError] = useState('');
@@ -199,6 +201,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
       return;
     }
     setFormError('');
+    if(needsGeo(campaign)&&!geo){setFormError("Приложите запись экрана с географией аудитории ролика.");return;}
     setConfirming(true);
   };
 
@@ -206,6 +209,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
     setBusy('submit');
     setFormError('');
     try {
+      const geographyProofKey=needsGeo(campaign)?await uploadGeo(geo,setProgressGeo):undefined;
       await apiClient.api.submitWork(workInProgress.id, {
         snapshotId: quote.snapshotId,
         withLink: quote.withLink,
@@ -213,6 +217,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
         linkProofKey: linkProof?.key || null,
         promoProofKey: promoProof?.key || null,
         promoCommentUrl: commentUrl.trim() || null,
+        geographyProofKey,
         comment: comment.trim() || null,
       });
       toast.success('Работа подана — просмотры зафиксированы');
@@ -383,7 +388,8 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
                 </>
               )}
 
-              <div className={styles.field}>
+              {needsGeo(campaign)&&<Geo file={geo} change={f=>{setGeo(f);setFormError("")}} progress={progress} busy={!!busy}/>}
+            <div className={styles.field}>
                 <label htmlFor="snapshot-comment" className={ui.label}>
                   Комментарий заказчику
                 </label>

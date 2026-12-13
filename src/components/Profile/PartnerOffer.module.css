@@ -66,3 +66,20 @@
     width: 100%;
   }
 }
+
+.card.card {
+  max-width: none;
+  background: #1b1e1b;
+  color: #f9f9f7;
+  border-inline-end: 10px solid #ff682d;
+  scroll-margin-top: 88px;
+}
+
+.icon, .head .label { color: #ff956a; }
+.action.action { color: #191b1a; background: #ff682d; }
+
+@media (max-width: 600px) {
+  .title { font-size: 17px; }
+  .head { align-items: flex-start; gap: 10px; }
+  .card.card { padding: 18px 14px; }
+}

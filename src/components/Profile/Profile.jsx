@@ -1,4 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useSession } from '../../shared/session';
+import ui from '../../shared/ui.module.css';
+import styles from './Profile.module.css';
 import apiClient from '../../apiClient';
 import CreatorProfile from '../CreatorProfile/CreatorProfile';
 import CustomerProfile from '../CustomerProfile/CustomerProfile';
@@ -43,13 +47,42 @@ const RoleProfile = ({ role }) => {
 const Profile = () => {
   const role = apiClient.getJwtMetadata()?.role;
 
+  const { user } = useSession();
+  const { hash } = useLocation();
+  const socials = role === 'CREATOR' || role === 'ADMIN';
+
+  // Переход из кабинета через React Router не переносит фокус к якорю.
+  useEffect(() => {
+    if (!['#socials', '#access', '#theme', '#partner'].includes(hash)) return;
+    const section = document.getElementById(hash.slice(1));
+    const heading = section?.querySelector('h2');
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+  }, [hash]);
+
   return (
-    <>
-      <AvatarSettings />
-      <RoleProfile role={role} />
-      <LoginSettings />
-      <ThemeSettings>{PARTNER_ROLES.includes(role) && <PartnerOffer />}</ThemeSettings>
-    </>
+    <div className={[ui.page, styles.profile].join(' ')}>
+      <header className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.eyebrow}>Настройки</span>
+          <h1 className={ui.title}>Мой профиль</h1>
+        </div>
+        <nav className={styles.shortcuts} aria-label="Разделы профиля">
+          {socials && <a href="#socials">Соцсети</a>}
+          {PARTNER_ROLES.includes(role) && <a href="#partner">Партнёрам</a>}
+          {user && <a href="#access">Вход</a>}
+          <a href="#theme">Оформление</a>
+        </nav>
+      </header>
+      <div className={styles.sections}>
+        <AvatarSettings />
+        <RoleProfile role={role} />
+        <LoginSettings />
+        <ThemeSettings>{PARTNER_ROLES.includes(role) && <PartnerOffer />}</ThemeSettings>
+      </div>
+    </div>
   );
 };
 

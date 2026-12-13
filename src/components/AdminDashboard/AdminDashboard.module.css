@@ -90,3 +90,18 @@
 .nowrap {
   white-space: nowrap;
 }
+
+.filter {
+  flex: 1 1 390px;
+  min-width: 0;
+}
+
+.filterLabel {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tableSummary {
+  line-height: 1.4;
+  padding-block: 12px;
+}

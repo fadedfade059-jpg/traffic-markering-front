@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import Icon from '../shared/Icon/Icon';
@@ -13,6 +13,7 @@ import styles from './PartnerOffer.module.css';
 
 const PartnerOffer = () => {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const session = useSession();
   const [partner, setPartner] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,12 +38,16 @@ const PartnerOffer = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!loading && hash === '#partner') document.getElementById('partner')?.scrollIntoView();
+  }, [hash, loading]);
+
   const join = async () => {
     setJoining(true);
     setError('');
     try {
       await apiClient.api.activatePartner();
-      toast.success('Вы партнёр offer — ссылка-приглашение ждёт во вкладке «Рефералка»');
+      toast.success('Партнёрская программа подключена');
       session.reload();
       navigate('/app/referral');
     } catch (err) {
@@ -56,15 +61,15 @@ const PartnerOffer = () => {
   const active = Boolean(partner?.active);
 
   return (
-    <section className={`${ui.cardAccent} ${styles.card}`} aria-busy={loading || undefined}>
+    <section id="partner" className={`${ui.cardAccent} ${styles.card}`} aria-busy={loading || undefined}>
       <div className={styles.head}>
         <span className={styles.icon} aria-hidden="true">
           <Icon name="gift" size={22} />
         </span>
         <div>
-          <span className={ui.eyebrow}>Партнёрская программа</span>
+          <span className={[ui.eyebrow, styles.label].join(" ")}>Партнёрская программа</span>
           <h2 className={styles.title}>
-            {active ? 'Вы партнёр offer' : 'Станьте партнёром offer'}
+            {active ? 'Вы партнёр Offer' : 'Станьте партнёром Offer'}
           </h2>
         </div>
       </div>
@@ -78,11 +83,10 @@ const PartnerOffer = () => {
         <>
           <p className={styles.text}>
             Приглашено рекламодателей: {partner.invitedCount ?? 0}, заработано{' '}
-            {formatRubles(partner.earnedKopecks ?? 0)}. Ссылка-приглашение и все начисления — во
-            вкладке «Рефералка».
+            {formatRubles(partner.earnedKopecks ?? 0)}. В разделе приглашений доступны ваша ссылка и история начислений.
           </p>
           <Link to="/app/referral" className={`${ui.btnOnAccent} ${styles.action}`}>
-            Открыть рефералку
+            Мои приглашения
             <Icon name="arrowRight" size={16} />
           </Link>
         </>
@@ -91,12 +95,12 @@ const PartnerOffer = () => {
           <>
             <ul className={styles.terms}>
               <li>Делитесь ссылкой — она ведёт на страницу для рекламодателей с вашим именем.</li>
-              <li>
+              {partner.commissionPercent != null && partner.partnerSharePercent != null && <li>
                 С пополнений и выводов приглашённых платформа берёт{' '}
                 {formatPercent(partner.commissionPercent)} комиссии, а{' '}
                 {formatPercent(partner.partnerSharePercent)} от неё — ваши: это{' '}
                 {formatPercent(partnerEffectivePercent(partner))} от каждой суммы друга.
-              </li>
+              </li>}
               <li>
                 Начисления сразу приходят на баланс в «Финансах» — их можно потратить на
                 кампании.

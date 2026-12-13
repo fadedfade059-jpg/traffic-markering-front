@@ -142,7 +142,7 @@ a.row:hover .title {
 
 .pointTron {
   font-family: source-code-pro, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   background: var(--color-field);
   color: var(--color-ink-soft);
 }
@@ -177,7 +177,7 @@ a.row:hover .title {
   padding: 4px 12px;
   border-radius: var(--pill-radius);
   background: var(--color-surface-alt);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--color-muted);
@@ -247,5 +247,50 @@ a.row:hover .title {
 
   .statusCell {
     grid-area: status;
+  }
+}
+
+.row {
+  padding-block: 16px;
+  font-size: 14px;
+}
+
+.header {
+  padding: 12px 10px;
+  background: var(--color-surface-alt);
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.amount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.flowCell, .what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row:hover {
+  background: var(--color-accent-tint);
+}
+
+@media (max-width:550px) {
+  .row {
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 10px;
+  }
+  .statusCell {
+    justify-self: end;
+  }
+  .amount {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

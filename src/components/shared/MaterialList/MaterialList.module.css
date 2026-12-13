@@ -24,10 +24,10 @@
   padding: 4px 10px;
   border-radius: var(--pill-radius);
   background: var(--color-accent-soft);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .badgeLink {
@@ -54,11 +54,11 @@
 }
 
 a.title:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .meta {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--color-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,7 +70,7 @@ a.title:hover {
   display: inline-block;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
   text-decoration: none;
 }
 
@@ -80,8 +80,8 @@ a.title:hover {
 
 .remove {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -99,4 +99,12 @@ a.title:hover {
 .remove:hover {
   color: var(--color-danger);
   border-color: var(--color-danger);
+}
+
+@media (max-width: 768px) {
+  .item { flex-wrap: wrap; gap: 4px 10px; padding: 12px; }
+  .body { flex: 1 1 150px; }
+  .title, .meta { white-space: normal; overflow-wrap: anywhere; }
+  .action { display: inline-flex; align-items: center; min-height: 44px; }
+  .remove { margin-inline-start: auto; }
 }

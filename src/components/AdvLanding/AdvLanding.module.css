@@ -18,11 +18,11 @@
   padding: 6px 14px;
   border-radius: var(--pill-radius);
   background: var(--color-accent-soft);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .heroTitle {
@@ -100,7 +100,7 @@
 }
 
 .demoEyebrow {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -139,7 +139,7 @@
 }
 
 .demoStatLabel {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-faint);
 }
 
@@ -209,7 +209,7 @@
 
 .demoClipViews,
 .demoClipNote {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--color-faint);
   white-space: nowrap;
 }
@@ -313,9 +313,9 @@
 
 .num {
   margin-bottom: 14px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .stepTitle {
@@ -370,7 +370,7 @@
 }
 
 .ruleLabel {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--color-faint);
 }
 
@@ -468,7 +468,7 @@
 .compareHead {
   border-top: none;
   background: var(--color-surface-alt);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -476,7 +476,7 @@
 }
 
 .compareAccent {
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .compareLabel {
@@ -665,7 +665,7 @@
 }
 
 .invite strong {
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .inviteAvatar {
@@ -681,4 +681,23 @@
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--color-on-accent);
+}
+
+@media (max-width: 490px) {
+  .demoClip { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 6px 12px; }
+  .demoClipSide { grid-column: 2; align-items: flex-start; }
+  .demoClipViews, .demoClipNote { white-space: normal; }
+}
+
+@media (max-width: 480px) {
+  .compareRow {
+    padding: 14px 12px;
+    gap: 8px;
+    align-items: start;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+  .compareAfter { gap: 4px; align-items: flex-start; }
+  .compareCheck { margin-top: 3px; }
+  .compareHead { letter-spacing: .025em; }
 }

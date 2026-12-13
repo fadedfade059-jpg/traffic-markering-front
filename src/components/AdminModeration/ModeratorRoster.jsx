@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { errorMessage } from '../../shared/auth';
 import { formatDate } from '../../shared/dictionaries';
+import { Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 
 const MODERATORS_URL = '/api/superadmin/moderators';
@@ -30,7 +31,8 @@ const ModeratorRoster = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [toggling, setToggling] = useState(null);
-  const [decisions, setDecisions] = useState([]);
+  const [decisions, setDecisions] = useState(null);
+  const [decisionError, setDecisionError] = useState('');
   const [decisionsFor, setDecisionsFor] = useState('');
 
   const load = useCallback(async () => {
@@ -54,8 +56,9 @@ const ModeratorRoster = () => {
         params: { limit: 100, username: username || undefined },
       });
       setDecisions(Array.isArray(res.data) ? res.data : []);
+      setDecisionError('');
     } catch (err) {
-      toast.error(errorMessage(err, 'Не удалось загрузить журнал решений'));
+      setDecisionError(errorMessage(err, 'Не удалось загрузить журнал решений'));
     }
   }, []);
 
@@ -108,13 +111,13 @@ const ModeratorRoster = () => {
             </a>{' '}
             и сами выбирают часы.
           </>
-        ) : data && !data.botEnabled ? (
-          'Бот модерации не настроен: задайте MODERATION_TELEGRAM_BOT_TOKEN.'
+        ) : data?.botEnabled === false ? (
+          'Бот модерации ещё не настроен.'
         ) : null}
-        {data ? ` В очереди ждут: ${data.waiting}.` : ''}
+        {data?.waiting != null ? ` В очереди ждут: ${data.waiting}.` : ''}
       </p>
 
-      {error && <p className={ui.errorBanner}>{error}</p>}
+      {error && <Retry onRetry={load}>{error}</Retry>}
 
       <label className={ui.label} htmlFor="moderator-usernames">
         Ники менеджеров, по одному в строке
@@ -156,23 +159,23 @@ const ModeratorRoster = () => {
                 const status = statusOf(moderator);
                 return (
                   <tr key={moderator.username}>
-                    <td>
+                    <td data-label="Менеджер">
                       @{moderator.username}
                       {moderator.displayName && <div className={ui.muted}>{moderator.displayName}</div>}
                     </td>
-                    <td>
+                    <td data-label="Статус">
                       <span className={status.className}>{status.label}</span>
                     </td>
-                    <td>{moderator.schedule}</td>
-                    <td>
+                    <td data-label="Часы">{moderator.schedule}</td>
+                    <td data-label="Сейчас">
                       {moderator.activeApplication
                         ? `${moderator.activeApplication}${
                             moderator.activeUntil ? ` до ${formatDate(moderator.activeUntil)}` : ''
                           }`
                         : '—'}
                     </td>
-                    <td>{moderator.decidedLastDay}</td>
-                    <td>
+                    <td data-label="За сутки">{moderator.decidedLastDay}</td>
+                    <td data-label="Принято / отклонено / пропущено">
                       {moderator.approved} / {moderator.rejected} / {moderator.missed}
                     </td>
                     <td>
@@ -196,7 +199,7 @@ const ModeratorRoster = () => {
       )}
 
       <h3 className={ui.sectionTitle} style={{ marginTop: 28 }}>
-        Кто что решил
+        Журнал решений
       </h3>
       <p className={ui.muted}>
         Последние решения в боте — для выборочной перепроверки. Если решение потом поменяли на сайте, текущий
@@ -217,7 +220,11 @@ const ModeratorRoster = () => {
           ))}
         </select>
       )}
-      {decisions.length === 0 ? (
+      {decisionError ? (
+        <Retry onRetry={() => loadDecisions(decisionsFor)}>{decisionError}</Retry>
+      ) : !decisions ? (
+        <p className={ui.message} role="status">Загружаем решения…</p>
+      ) : decisions.length === 0 ? (
         <p className={ui.message}>Решений в боте пока нет.</p>
       ) : (
         <div className={ui.tableWrap} style={{ marginTop: 12 }}>
@@ -239,9 +246,9 @@ const ModeratorRoster = () => {
                   !(decision.decision === 'APPROVED' && decision.applicationStatus === 'COMPLETED');
                 return (
                   <tr key={decision.id}>
-                    <td>{formatDate(decision.decidedAt)}</td>
-                    <td>{decision.moderatorLabel}</td>
-                    <td>
+                    <td data-label="Когда">{formatDate(decision.decidedAt)}</td>
+                    <td data-label="Менеджер">{decision.moderatorLabel}</td>
+                    <td data-label="Ролик">
                       {decision.videoUrl ? (
                         <a href={decision.videoUrl} target="_blank" rel="noreferrer">
                           {decision.applicationPublicId}
@@ -251,13 +258,13 @@ const ModeratorRoster = () => {
                       )}
                       {decision.campaignTitle && <div className={ui.muted}>{decision.campaignTitle}</div>}
                     </td>
-                    <td>
+                    <td data-label="Решение">
                       <span className={decision.decision === 'APPROVED' ? ui.chipSuccess : ui.chipDanger}>
                         {DECISION_LABELS[decision.decision] || decision.decision}
                       </span>
                       {decision.reason && <div className={ui.muted}>{decision.reason}</div>}
                     </td>
-                    <td>
+                    <td data-label="Сейчас">
                       {decision.applicationStatus ? (
                         <span className={changed ? ui.chipWarning : ui.chipOutline}>
                           {changed ? 'изменено на сайте' : 'как решил'}

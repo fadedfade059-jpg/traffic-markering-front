@@ -30,7 +30,7 @@ const ContentTopicPicker = ({ campaign, value, onChange, disabled, error, extraK
             >
               <span className={styles.name}>{rate.name}</span>
               <span className={styles.rate}>
-                {formatRubles(rate.ratePerThousandKopecks + extraKopecks)} / 1 000
+                {formatRubles(rate.ratePerThousandKopecks + extraKopecks)} за 1 000 просмотров
               </span>
             </button>
           );

@@ -593,7 +593,7 @@ export const TermsFields = ({ editor }) => {
         </div>
         <FieldError>{errors.viewRegion}</FieldError>
         <span className={ui.hint}>
-          Оплачиваются только просмотры из выбранного региона; «весь мир» — все просмотры.
+          При выборе СНГ автор подтверждает географию аудитории записью экрана. Для региона «весь мир» учитываются просмотры из всех стран.
         </span>
       </div>
 
@@ -779,9 +779,9 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
         </FieldLabel>
         <IntInput editor={editor} id="campaign-min-paid" name="minPaidViews" />
         <FieldError>{errors.minPaidViews}</FieldError>
+              {/(?:минимальное количество просмотров|минимум просмотров|от)\s*[—:-]?\s*(\d[\d \u00a0\u202f]*)(?=\s*просмотр|\.|$)/im.test(form.description || "") && (() => { const match=/(?:минимальное количество просмотров|минимум просмотров)\s*[—:-]?\s*(\d[\d \u00a0\u202f]*)/i.exec(form.description || ""); return match && Number(match[1].replace(/\s/g,"")) !== Number(String(form.minPaidViews || 1).replace(/\s/g,"")) ? <span role="alert" className={ui.hintWarn}>В описании другой минимум просмотров. Исправьте текст брифа. Для расчёта используется значение этого поля.</span> : null; })()}
         <span className={ui.hint}>
-          Ролик, набравший меньше, не оплачивается. После порога оплачиваются все просмотры. Пусто —
-          платите с первого просмотра.
+          Если ролик набрал меньше, он не оплачивается. Оставьте поле пустым, чтобы платить с первого просмотра.
         </span>
       </div>
       <div className={styles.field}>

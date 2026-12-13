@@ -12,6 +12,7 @@ import {
   rememberReferralCode,
 } from '../../shared/referral';
 import ui from '../../shared/ui.module.css';
+import appearance from '../Landing/Landing.module.css';
 import styles from './AdvLanding.module.css';
 
 const DEMO_CLIPS = [
@@ -58,7 +59,7 @@ const PAINS = [
     icon: 'chart',
     pain: 'Отдали пару тысяч долларов за один пост и получили один пик',
     answer:
-      'Одна кампания собирает десятки роликов от разных авторов. Работает объём, а не одно громкое имя.',
+      'В одной кампании могут участвовать разные авторы. В кабинете видно, сколько просмотров набрал каждый ролик.',
   },
   {
     icon: 'search',
@@ -89,7 +90,7 @@ const STEPS = [
   {
     num: '02',
     title: 'Задайте ставку и правила',
-    text: 'Ставка за 1000 просмотров, бюджет, площадки, регион, порог оплаты и лимит роликов на автора.',
+    text: 'Ставка за 1 000 просмотров, бюджет, площадки, регион, порог оплаты и лимит роликов на автора.',
   },
   {
     num: '03',
@@ -104,11 +105,11 @@ const STEPS = [
 ];
 
 const RULES = [
-  { label: 'Ставка за 1000 просмотров', value: '0,50 $' },
+  { label: 'Ставка за 1 000 просмотров', value: '0,50 $' },
   { label: 'Бюджет кампании', value: '2 000 $' },
   { label: 'Площадки', value: 'Shorts, TikTok, Reels' },
   { label: 'Регион просмотров', value: 'РФ, СНГ или весь мир' },
-  { label: 'Оплата ролика', value: 'от 1 000 просмотров' },
+  { label: 'Оплата ролика', value: 'от 1 000 просмотров' },
   { label: 'Роликов от одного автора', value: 'не больше трёх' },
   { label: 'Длина ролика', value: 'от 15 секунд' },
   { label: 'Приём роликов', value: 'с 1 по 31 октября' },
@@ -124,7 +125,7 @@ const AUDIENCES = [
   {
     id: 'bloggers',
     title: 'Блогерам и стримерам',
-    text: 'Нарезки ваших стримов и выпусков разойдутся по сотням аккаунтов. Никаких записей экрана и споров об «урезе»: просмотры считаются по API.',
+    text: 'Предложите авторам делать нарезки ваших стримов и выпусков. Статистика просмотров поступает через API площадки.',
     points: ['Нарезки стримов и подкастов', 'Продвижение треков и проектов', 'Рост основного канала'],
   },
 ];
@@ -157,7 +158,7 @@ const FAQ = [
   {
     question: 'Могу ли я потратить больше, чем планировал?',
     answer:
-      'Нет. Ставку за 1000 просмотров и бюджет задаёте вы. Когда бюджет исчерпан, кампания перестаёт тратить деньги.',
+      'Нет. Ставку за 1 000 просмотров и бюджет задаёте вы. Когда бюджет исчерпан, кампания перестаёт тратить деньги.',
   },
   {
     question: 'Что будет с деньгами, если кампания не выстрелит?',
@@ -176,7 +177,7 @@ const FAQ = [
   {
     question: 'Как работает регион просмотров?',
     answer:
-      'Платформа оплачивает только просмотры из выбранного региона. Географию отдаёт только YouTube, и только если креатор подключил аналитику. Поэтому при регионе «СНГ» ролики из TikTok и Instagram не оплачиваются. При «весь мир» в расчёт идут все площадки.',
+      'Для СНГ выберите нужные площадки из TikTok, Instagram Reels и YouTube Shorts. Географию аудитории проверяют по записи экрана. Для региона «весь мир» учитываются просмотры из всех стран.',
   },
   {
     question: 'Какие площадки поддерживаются?',
@@ -185,7 +186,7 @@ const FAQ = [
 ];
 
 const CtaLink = ({ to, children = 'Запустить кампанию', className = styles.cta }) => (
-  <Link to={to} className={className}>
+  <Link to={to} className={`${className} ${appearance.action}`}>
     {children}
     <Icon name="arrowRight" size={18} />
   </Link>
@@ -230,9 +231,9 @@ const InviteBadge = ({ inviter }) => (
 );
 
 const DemoCampaign = () => (
-  <div className={styles.demo} role="img" aria-label="Пример кампании в кабинете рекламодателя">
+  <div className={`${styles.demo} ${appearance.sample}`} role="img" aria-label="Пример кампании в кабинете рекламодателя">
     <div className={styles.demoHead}>
-      <span className={styles.demoEyebrow}>Пример кампании</span>
+      <span className={styles.demoEyebrow}>Условный пример кампании</span>
       <span className={styles.demoPlatforms}>
         <SocialIcon name="youtube" />
         <SocialIcon name="tiktok" />
@@ -242,8 +243,8 @@ const DemoCampaign = () => (
     <p className={styles.demoTitle}>Нарезки стрима с баннером</p>
     <div className={styles.demoStats}>
       <div className={styles.demoStat}>
-        <span className={styles.demoStatLabel}>Ставка</span>
-        <span className={styles.demoStatValue}>0,50 $ / 1000</span>
+        <span className={styles.demoStatLabel}>Ставка за 1 000 просмотров</span>
+        <span className={styles.demoStatValue}>0,50 $</span>
       </div>
       <div className={styles.demoStat}>
         <span className={styles.demoStatLabel}>Регион</span>
@@ -277,14 +278,14 @@ const AdvLanding = () => {
 
   return (
     <PublicLayout startTo={registerTo}>
-      <section className={styles.hero}>
+      <section className={`${styles.hero} ${appearance.pitch}`}>
         <div className={styles.heroCopy}>
           {inviter ? (
             <InviteBadge inviter={inviter} />
           ) : (
             <span className={styles.eyebrow}>Для брендов и блогеров</span>
           )}
-          <h1 className={styles.heroTitle}>Платите за просмотры, а не за обещания</h1>
+          <h1 className={styles.heroTitle}>Реклама с оплатой <span>за просмотры</span></h1>
           <p className={styles.heroText}>
             Креаторы снимают ролики под ваш бриф и публикуют их в Shorts, TikTok и Reels. Бюджет
             списывается только за просмотры, которые подтвердил API площадки.
@@ -292,18 +293,17 @@ const AdvLanding = () => {
           <CtaLink to={registerTo} />
           <p className={styles.heroNote}>
             {inviter
-              ? 'Регистрация по приглашению займёт минуту. Без пароля, вход по коду из письма.'
-              : 'Регистрация за минуту. Без пароля, вход по коду из письма.'}
+              ? 'Вход по приглашению. Пришлём код на почту.'
+              : 'Для входа нужен код из письма. Пароль не нужен.'}
           </p>
         </div>
         <DemoCampaign />
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Знакомо?</h2>
+        <h2 className={styles.sectionTitle}>Как контролировать кампанию</h2>
         <p className={styles.sectionLead}>
-          Так рекламодатели описывают работу с блогерами и биржами. Мы собрали offer вокруг этих
-          историй.
+          Что стоит проверить до запуска и во время размещения рекламы.
         </p>
         <div className={styles.pains}>
           {PAINS.map((item) => (
@@ -339,7 +339,7 @@ const AdvLanding = () => {
       <section className={styles.section}>
         <div className={styles.rulesCard}>
           <div className={styles.rulesCopy}>
-            <h2 className={styles.sectionTitle}>Правила кампании задаёте вы</h2>
+            <h2 className={styles.sectionTitle}>Пример условий кампании</h2>
             <p className={styles.sectionLead}>
               Креатор видит все условия до того, как снимет ролик. Ролик не по правилам вы
               отклоняете, и он не стоит вам ни цента.
@@ -381,13 +381,13 @@ const AdvLanding = () => {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Размещение у блогера и offer</h2>
-        <div className={styles.compare} role="table" aria-label="Сравнение размещения у блогера и offer">
+        <h2 className={styles.sectionTitle}>Размещение у блогера и Offer</h2>
+        <div className={styles.compare} role="table" aria-label="Сравнение размещения у блогера и Offer">
           <div className={`${styles.compareRow} ${styles.compareHead}`} role="row">
             <span role="columnheader" className={styles.compareLabel} />
             <span role="columnheader">Размещение у блогера</span>
             <span role="columnheader" className={styles.compareAccent}>
-              offer
+              Offer
             </span>
           </div>
           {COMPARISON.map((row) => (
@@ -409,7 +409,7 @@ const AdvLanding = () => {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Частые вопросы</h2>
-        <div className={styles.faq}>
+        <div className={`${styles.faq} ${appearance.answers}`}>
           {FAQ.map((item) => (
             <details key={item.question} className={styles.faqItem}>
               <summary className={styles.faqQuestion}>
@@ -422,10 +422,10 @@ const AdvLanding = () => {
         </div>
       </section>
 
-      <section className={styles.final}>
+      <section className={`${styles.final} ${appearance.bottom}`}>
         <h2 className={styles.finalTitle}>Запустите первую кампанию сегодня</h2>
         <p className={styles.finalText}>
-          Регистрация займёт минуту. Бриф, ставку и правила настроите сразу после входа.
+          После входа можно заполнить бриф, задать ставку и условия.
         </p>
         <CtaLink to={registerTo} className={styles.finalCta}>
           Стать рекламодателем

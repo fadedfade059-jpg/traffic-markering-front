@@ -1,3 +1,4 @@
+import {ReviewGeo} from '../ApplyPage/Geography';
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
@@ -10,6 +11,7 @@ import { useSession } from '../../shared/session';
 import ModeratorRoster from './ModeratorRoster';
 import { formatRubles } from '../../shared/money';
 import { PLATFORM_LABELS, formatDate } from '../../shared/dictionaries';
+import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from '../AdminFraud/AdminFraud.module.css';
 
@@ -60,15 +62,14 @@ const AdminModeration = () => {
   };
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Модерация</span>
           <h1 className={ui.title}>Ролики на проверке</h1>
           <p className={ui.subtitle}>
-            Креатор приложил ролик — работа ждёт решения. Пока её не одобрили, деньги за просмотры не
-            начисляются. Отклонить можно только с причиной: креатор увидит её в карточке работы. В работах
-            «ссылка и промокод» ссылку и закреплённый промокод подтверждают отдельно от ролика.
+            Начисления начнутся после одобрения. При отказе укажите причину для автора.
+            Ссылку и закреплённый промокод проверяйте отдельно от ролика.
           </p>
         </div>
         <div className={ui.pageHeadActions}>
@@ -87,12 +88,14 @@ const AdminModeration = () => {
       </header>
 
       <section className={ui.card}>
-        {pageError && <p className={ui.errorBanner}>{pageError}</p>}
-
-        {loading ? (
+        {pageError ? (
+          <Retry onRetry={load}>{pageError}</Retry>
+        ) : loading ? (
           <AdminListSkeleton />
         ) : items.length === 0 ? (
-          <p className={ui.message}>Очередь пуста: все ролики проверены.</p>
+          <Empty title="Очередь пуста" icon="check">
+            Новые работы появятся здесь. Чтобы проверить очередь ещё раз, нажмите «Обновить».
+          </Empty>
         ) : (
           <ul className={styles.list}>
             {items.map((application) => {
@@ -123,7 +126,7 @@ const AdminModeration = () => {
                         application.ratePerThousandKopecks ??
                         0
                     )}{' '}
-                    за 1000
+                    за 1 000 просмотров
                     {application.contentTopic ? ` · ${application.contentTopic}` : ''}
                     {' · подан '}
                     {formatDate(application.updatedAt || application.createdAt)}
@@ -133,6 +136,7 @@ const AdminModeration = () => {
                     {application.videoUrl}
                   </a>
 
+                  {application.campaignViewRegion && application.campaignViewRegion !== "WORLD" && <ReviewGeo id={application.id}/>}
                   {application.comment && <p className={styles.review}>{application.comment}</p>}
 
                   {application.placement && <PlacementReview application={application} onChanged={load} />}
@@ -172,7 +176,7 @@ const AdminModeration = () => {
         onCancel={() => setRejecting(null)}
         onConfirm={(reason) => decide(rejecting, 'REJECTED', reason)}
       />
-    </div>
+    </Desk>
   );
 };
 

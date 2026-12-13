@@ -153,7 +153,7 @@
 }
 
 .appCellLabel {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-faint);
 }
 
@@ -396,7 +396,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 8px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   text-align: center;
   color: var(--color-muted);
 }
@@ -436,7 +436,7 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.62);
   color: #fff;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   pointer-events: none;
 }
@@ -510,7 +510,7 @@
 
 .required {
   margin-left: 3px;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .requiredNote,
@@ -913,4 +913,94 @@
   border-left: 3px solid var(--color-warning);
   font-size: 0.86rem;
   line-height: 1.5;
+}
+
+.stepperButton {
+  min-height: 48px;
+}
+
+.stepperActive .stepperNum {
+  background: #ff6528;
+  color: #171a18;
+}
+
+.reviewBlock {
+  padding: 18px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  border-radius: 16px;
+}
+
+.reviewHead, .actions, .actionsGroup {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reviewEdit {
+  min-height: 44px;
+}
+
+.formTitle {
+  line-height: 1.35;
+}
+
+.field, .fieldGrid>* {
+  min-width: 0;
+}
+
+.formError {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.photoPreview img {
+  object-fit: contain;
+}
+
+.formNote {
+  line-height: 1.5;
+}
+
+.previewRate {
+  font-variant-numeric: tabular-nums;
+}
+
+.appCellValue {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width:640px) {
+  .fieldGrid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .reviewBlock {
+    padding: 14px;
+  }
+  .actionsGroup {
+    width: 100%;
+  }
+  .actionsGroup button {
+    flex: auto;
+  }
+  .contentRateRow {
+    flex-wrap: wrap;
+  }
+  .fileBtn {
+    min-height: 44px;
+  }
+}
+
+.previewCover { aspect-ratio: 1.6; margin-bottom: 18px; overflow: hidden; border-radius: 14px; }
+.previewRateUnit { font: 650 14px/1.45 var(--font-body); white-space: normal; }
+.previewRate, .previewTitle, .bigMoney { overflow-wrap: anywhere; }
+.previewMeta, .bigMoneyNote, .appMeta, .formNote, .previewNote { font-size: 14px; line-height: 1.5; }
+.noApplications { padding: 16px 0; text-align: center; }
+.crumbs { gap: 8px 14px; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .formTitle { font-size: 18px; }
+  .analytics { gap: 12px; }
+  .appActions > * { min-height: 44px; }
+  .actionsGroup > *, .actions > label { min-width: 0; max-width: 100%; }
+  .contentRateRow { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .previewRateUnit { display: block; margin-top: 5px; }
 }

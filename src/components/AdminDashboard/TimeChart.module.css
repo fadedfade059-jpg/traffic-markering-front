@@ -34,7 +34,7 @@
 
 .tick {
   fill: var(--color-faint);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 

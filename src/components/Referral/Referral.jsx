@@ -24,12 +24,15 @@ const copy = async (value) => {
 };
 
 const Referral = () => {
+  const [attempt, setAttempt] = useState(0);
   const [partner, setPartner] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setPageError('');
     apiClient.api
       .myPartner()
       .then((res) => {
@@ -44,7 +47,7 @@ const Referral = () => {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   if (loading) {
     return (
@@ -68,7 +71,11 @@ const Referral = () => {
   if (pageError && !partner) {
     return (
       <div className={ui.page}>
-        <p className={ui.errorBanner}>{pageError}</p>
+        <div className={ui.empty} role="alert">
+          <h1 className={ui.emptyTitle}>Партнёрская программа недоступна</h1>
+          <p className={ui.emptyText}>{pageError}</p>
+          <button type="button" className={ui.btnSecondary} onClick={() => setAttempt((n) => n + 1)}>Повторить</button>
+        </div>
       </div>
     );
   }
@@ -76,11 +83,18 @@ const Referral = () => {
   if (!partner?.active) {
     return (
       <div className={ui.page}>
+        <header className={ui.pageHead}>
+          <div className={ui.pageHeadMain}>
+            <span className={ui.eyebrow}>Приглашения</span>
+            <h1 className={ui.title}>Партнёрская программа</h1>
+            <p className={ui.subtitle}>Приглашайте рекламодателей в Offer и отслеживайте начисления.</p>
+          </div>
+        </header>
         <div className={ui.empty}>
-          <p className={ui.emptyTitle}>Партнёрская программа не подключена</p>
-          <p className={ui.emptyText}>Присоединиться можно в профиле — это займёт один клик.</p>
-          <Link to="/app/profile" className={ui.btnPrimary}>
-            Перейти в профиль
+          <h2 className={ui.emptyTitle}>Как получить ссылку</h2>
+          <p className={ui.emptyText}>Ознакомьтесь с условиями в профиле и подключите программу. Здесь появятся ваша ссылка и список приглашённых.</p>
+          <Link to="/app/profile#partner" className={ui.btnPrimary}>
+            Посмотреть условия
           </Link>
         </div>
       </div>
@@ -105,7 +119,7 @@ const Referral = () => {
           <span className={ui.eyebrow}>Партнёрская программа</span>
           <h1 className={ui.title}>Реферальная программа</h1>
           <p className={ui.subtitle}>
-            Делитесь offer с теми, кому он действительно полезен
+            Приглашайте рекламодателей в Offer
             {partner.joinedAt ? ` · партнёр с ${formatDate(partner.joinedAt)}` : ''}
           </p>
         </div>
@@ -117,13 +131,13 @@ const Referral = () => {
           <p className={styles.inviteText}>
             Ведёт на страницу для рекламодателей — друг увидит, что его пригласили вы.
           </p>
-          <div className={styles.linkRow}>
+          {partner.code ? <div className={styles.linkRow}>
             <code className={styles.link}>{link}</code>
             <button type="button" className={ui.btnOnAccent} onClick={() => copy(link)}>
               <Icon name="copy" size={16} />
               Скопировать ссылку
             </button>
-          </div>
+          </div> : <p role="status">Ссылка пока недоступна.</p>}
         </section>
 
         <div className={ui.stat}>
@@ -196,7 +210,7 @@ const Referral = () => {
           </p>
         ) : (
           <div className={ui.tableWrap}>
-            <table className={ui.table}>
+            <table className={[ui.table, styles.records].join(" ")}>
               <thead>
                 <tr>
                   <th>Рекламодатель</th>
@@ -208,10 +222,10 @@ const Referral = () => {
               <tbody>
                 {referrals.map((referral, index) => (
                   <tr key={`${referral.joinedAt}-${index}`}>
-                    <td className={ui.strong}>{referral.name}</td>
-                    <td className={ui.muted}>{formatDate(referral.joinedAt)}</td>
-                    <td className={ui.right}>{referral.rewardsCount ?? 0}</td>
-                    <td className={`${ui.right} ${ui.money}`}>
+                    <td data-label="Рекламодатель" className={ui.strong}>{referral.name}</td>
+                    <td data-label="Регистрация" className={ui.muted}>{formatDate(referral.joinedAt)}</td>
+                    <td data-label="Начислений" className={ui.right}>{referral.rewardsCount ?? 0}</td>
+                    <td data-label="Заработано" className={`${ui.right} ${ui.money}`}>
                       {formatRubles(referral.earnedKopecks ?? 0)}
                     </td>
                   </tr>
@@ -229,7 +243,7 @@ const Referral = () => {
           </div>
           <section className={ui.card}>
             <div className={ui.tableWrap}>
-              <table className={ui.table}>
+              <table className={[ui.table, styles.records].join(" ")}>
                 <thead>
                   <tr>
                     <th>Дата</th>
@@ -242,13 +256,13 @@ const Referral = () => {
                 <tbody>
                   {rewards.map((reward) => (
                     <tr key={reward.publicId}>
-                      <td className={ui.muted}>{formatDate(reward.createdAt)}</td>
-                      <td className={ui.strong}>{reward.referralName}</td>
-                      <td>{reward.sourceTypeDescription}</td>
-                      <td className={`${ui.right} ${ui.muted}`}>
+                      <td data-label="Дата" className={ui.muted}>{formatDate(reward.createdAt)}</td>
+                      <td data-label="Рекламодатель" className={ui.strong}>{reward.referralName}</td>
+                      <td data-label="Операция">{reward.sourceTypeDescription}</td>
+                      <td data-label="Комиссия" className={`${ui.right} ${ui.muted}`}>
                         {formatRubles(reward.commissionKopecks)}
                       </td>
-                      <td className={`${ui.right} ${ui.money} ${ui.success}`}>
+                      <td data-label="Ваша доля" className={`${ui.right} ${ui.money} ${ui.success}`}>
                         <Link to={`/app/wallet/${reward.publicId}`} className={styles.rewardLink}>
                           +{formatRubles(reward.rewardKopecks)}
                         </Link>

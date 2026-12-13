@@ -59,14 +59,14 @@ const ResumeChoice = ({ draft, othersCount, restarting, error, onContinue, onRes
           {missing.length ? (
             <p className={ui.hintWarn}>Осталось заполнить: {missing.join(', ')}</p>
           ) : (
-            <p className={ui.hintOk}>Всё заполнено — осталось запустить</p>
+            <p className={ui.hintOk}>Поля заполнены. Проверьте условия запуска.</p>
           )}
         </div>
       </div>
 
       <div className={styles.resumeActions}>
         <button type="button" className={`${ui.btnPrimary} ${ui.btnLarge}`} onClick={onContinue} disabled={restarting}>
-          Продолжить заполнение →
+          Продолжить заполнение <Icon name="arrowRight" size={16} />
         </button>
         <button type="button" className={`${ui.btnDanger} ${ui.btnLarge}`} onClick={onRestart} disabled={restarting}>
           {restarting ? 'Удаляем…' : 'Удалить и начать заново'}

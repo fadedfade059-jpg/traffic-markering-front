@@ -1,0 +1,29 @@
+.overview,
+.preview {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview .figure {
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+.region {
+  margin: 14px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.preview .pair {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.pair > span:last-child {
+  max-width: 100%;
+  margin-left: auto;
+}

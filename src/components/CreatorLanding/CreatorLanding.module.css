@@ -20,7 +20,7 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--pill-radius);
   background: var(--color-surface);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -133,7 +133,7 @@
 .demoWrap::before {
   content: '';
   position: absolute;
-  inset: -48px;
+  inset: -48px 0;
   background: radial-gradient(closest-side, rgba(244, 75, 15, 0.2), transparent);
   pointer-events: none;
 }
@@ -159,7 +159,7 @@
 .demoEyebrow,
 .ruleLabel,
 .demoVideoLabel {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -254,7 +254,7 @@
 }
 
 .demoEarnedNote {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-faint);
 }
 
@@ -402,7 +402,7 @@
   background: var(--color-accent-soft);
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-accent-hover);
+  color: var(--color-accent-deep);
 }
 
 .payouts {
@@ -446,7 +446,7 @@
   background: var(--color-surface-alt);
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .timelineTitle {
@@ -538,7 +538,7 @@
   padding-top: 20px;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
 }
 
 .faq {

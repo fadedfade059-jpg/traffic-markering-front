@@ -1,3 +1,4 @@
+import {Geo,uploadGeo,needsGeo} from './Geography';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -83,6 +84,7 @@ const ApplyPage = () => {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
   const [form, setForm] = useState(emptyForm);
+  const [geo,setGeo]=useState(null), [progress,setProgressGeo]=useState(0);
   const [formError, setFormError] = useState('');
   const [videoUrlError, setVideoUrlError] = useState('');
   const [topicError, setTopicError] = useState('');
@@ -189,6 +191,7 @@ const ApplyPage = () => {
     }
 
     setFormError('');
+    if(needsGeo(campaign)&&!geo){setFormError("Приложите запись экрана с географией аудитории ролика.");return;}
     setConfirming(true);
   };
 
@@ -197,12 +200,13 @@ const ApplyPage = () => {
     setSending(true);
     setFormError('');
     try {
+      const geographyProofKey=needsGeo(campaign)?await uploadGeo(geo,setProgressGeo):undefined;
       const comment = form.comment.trim() || null;
       const contentTopic = form.contentTopic || null;
       if (workInProgress) {
-        await apiClient.api.attachVideo(workInProgress.id, { videoUrl, comment, contentTopic });
+        await apiClient.api.attachVideo(workInProgress.id, { videoUrl, comment, contentTopic, geographyProofKey });
       } else {
-        await apiClient.api.apply({ campaignId: campaign.id, videoUrl, comment, contentTopic });
+        await apiClient.api.apply({ campaignId: campaign.id, videoUrl, comment, contentTopic, geographyProofKey });
       }
       toast.success('Ролик отправлен — ждём решения заказчика');
       navigate('/app/applications');
@@ -248,10 +252,12 @@ const ApplyPage = () => {
 
       {loading ? (
         <ApplySkeleton />
-      ) : pageError ? (
-        <p className={ui.errorBanner}>{pageError}</p>
-      ) : !campaign ? (
-        <p className={ui.message}>Оффер не найден.</p>
+      ) : pageError || !campaign ? (
+        <section className={ui.empty} role="alert">
+          <h1 className={ui.emptyTitle}>Не удалось открыть форму</h1>
+          <p className={ui.emptyText}>{pageError || 'Оффер не найден. Проверьте ссылку.'}</p>
+          <button type="button" className={ui.btnSecondary} onClick={() => { setLoading(true); loadCampaign(); }}>Повторить</button>
+        </section>
       ) : (
         <>
           <header className={ui.pageHead}>
@@ -296,9 +302,7 @@ const ApplyPage = () => {
                 />
                 <FieldError>{videoUrlError}</FieldError>
                 <span className={ui.hint}>
-                  Просмотры по этой ссылке фиксируются один раз — в момент отправки, по ним
-                  начисляются деньги. Площадка определяется автоматически и должна быть из списка
-                  заказчика.
+                  Подайте заявку в течение 7 дней после публикации. Просмотры фиксируются один раз по данным API площадки в момент подачи. Проверка займёт до 7 дней. Площадка определяется по ссылке и должна быть в списке оффера.
                 </span>
                 {form.videoUrl.trim() && !platform && !videoUrlError && (
                   <span className={ui.hintWarn}>Площадка по ссылке не распознана.</span>
@@ -334,7 +338,8 @@ const ApplyPage = () => {
                 error={topicError}
               />
 
-              <div className={styles.field}>
+              {needsGeo(campaign)&&<Geo file={geo} change={f=>{setGeo(f);setFormError("")}} progress={progress} busy={sending || inactive}/>}
+            <div className={styles.field}>
                 <label htmlFor="apply-comment" className={ui.label}>
                   Комментарий заказчику
                 </label>

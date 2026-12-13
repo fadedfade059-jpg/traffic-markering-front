@@ -32,7 +32,7 @@
   padding: 7px 12px;
   border-radius: var(--pill-radius);
   background: var(--color-surface-alt);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-align: center;
   color: var(--color-muted);
@@ -194,7 +194,7 @@
 }
 
 .userRole {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--color-muted);
 }
 
@@ -241,7 +241,7 @@
 }
 
 .breadcrumb {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -265,7 +265,7 @@
   height: 32px;
   border-radius: 50%;
   background: var(--color-surface-alt);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-muted);
   text-decoration: none;
@@ -400,7 +400,7 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--color-faint);
     text-decoration: none;
@@ -411,3 +411,94 @@
     color: var(--color-accent);
   }
 }
+
+.sidebar, .drawer {
+  background: var(--color-surface);
+  padding: 24px 16px 18px;
+}
+
+.sidebar .brand, .drawer .brand {
+  margin-left: 10px;
+}
+
+.rolePill {
+  font-weight: 800;
+  letter-spacing: .06em;
+  font-size: 0.75rem;
+  text-align: left;
+  text-transform: uppercase;
+  background: transparent;
+  margin: 0 0 12px;
+  color: var(--color-muted);
+}
+
+.nav {
+  gap: 4px;
+}
+
+.navLink {
+  min-height: 46px;
+  font-weight: 650;
+  font-size: 15px;
+  border-radius: 12px;
+}
+
+.navLink:hover {
+  background: var(--color-surface-alt);
+}
+
+.navLinkActive, .navLinkActive:hover {
+  color: var(--color-ink);
+  background: var(--color-accent-soft);
+  font-weight: 800;
+}
+
+.navLinkActive .navIcon {
+  color: var(--color-accent-deep);
+}
+
+.help {
+  padding: 15px;
+  background: var(--color-surface-alt);
+}
+
+.burger, .logout {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (max-width:900px) {
+  .tabbar {
+    background: var(--color-surface);
+    box-shadow: 0 -4px 24px #151c1608;
+  }
+  .tabbar a, .tabbar button {
+    min-width: 0;
+    line-height: 1.2;
+  }
+  .topbar {
+    background: var(--color-surface);
+  }
+}
+
+.breadcrumb { font-size: 13px; letter-spacing: .01em; text-transform: none; }
+.breadcrumb::first-letter { text-transform: uppercase; }
+.breadcrumb span { margin-inline: 8px; color: var(--color-muted); }
+.topbarAvatar { width: 44px; height: 44px; }
+.drawer .rolePill { margin: 0 42px 12px 0; min-height: 34px; display: flex; align-items: center; }
+.closeMenu {
+  color: var(--color-ink); background: var(--color-surface-alt);
+  position: absolute; right: 12px; top: calc(14px + env(safe-area-inset-top, 0px));
+  border: none; width: 44px; height: 44px; border-radius: 12px;
+  display: grid; place-items: center; cursor: pointer;
+}
+.navLink span { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .drawer { padding-top: calc(20px + env(safe-area-inset-top, 0px)); overscroll-behavior: contain; }
+  .tab { font-size: 12px; text-align: center; padding-inline: 2px; overflow-wrap: anywhere; }
+  .tabActive { color: var(--color-accent-deep); font-weight: 800; }
+  .tab svg { flex: none; }
+  .tabbar { min-height: 64px; }
+}
+
+.navLink.leaders{background:var(--color-accent-soft);color:var(--color-ink);font-weight:800;border:1px solid var(--color-accent)}.navLink.leaders .navIcon{color:var(--color-accent)}.navLink.leaders.navLinkActive{box-shadow:inset 4px 0 var(--color-accent)}

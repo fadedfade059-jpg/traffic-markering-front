@@ -129,7 +129,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
                 : application.ratePerThousandKopecks
             )}
           </b>
-          <span className={ui.muted}> / 1 000</span>
+          <span className={ui.muted}> за 1 000 просмотров</span>
           {application.contentTopic && <span className={ui.muted}> · {application.contentTopic}</span>}
         </span>
         {!awaitingVideo && (
@@ -168,7 +168,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
       {snapshot && <PlacementWork application={application} onChanged={onChanged} />}
       {geographyMissing && !snapshot && (
         <p className={styles.warn}>
-          География просмотров недоступна: просмотры по этой работе не оплачиваются.
+          География аудитории не подтверждена. Проверьте запись и статус заявки.
         </p>
       )}
       {fraud && (

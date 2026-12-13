@@ -1,3 +1,4 @@
+import Icon from '../Icon/Icon';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Skeleton from '../Skeleton/Skeleton';
@@ -48,7 +49,7 @@ export const MoneyFlow = ({ source, destination }) => (
   <span className={styles.flow}>
     <FlowPoint point={source} />
     <span className={styles.arrow} aria-hidden="true">
-      →
+      <Icon name="arrowRight" size={16} />
     </span>
     <FlowPoint point={destination} />
   </span>
@@ -60,7 +61,7 @@ const HeaderRow = () => (
   <div className={`${styles.row} ${styles.header}`} role="row">
     <span role="columnheader">Дата</span>
     <span role="columnheader">Операция</span>
-    <span role="columnheader">Откуда → куда</span>
+    <span role="columnheader">Откуда и куда</span>
     <span role="columnheader" className={styles.right}>
       Сумма
     </span>

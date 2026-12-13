@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import CoverImage from '../CoverImage/CoverImage';
 import SocialIcon from '../SocialIcon/SocialIcon';
 import Skeleton from '../Skeleton/Skeleton';
 import Icon from '../Icon/Icon';
-import { formatRubles } from '../../../shared/money';
+import { formatRubles, formatViews } from '../../../shared/money';
 import { APPLICATION_STATUS_LABELS, PLATFORM_LABELS } from '../../../shared/dictionaries';
 import { formatDay, periodState } from '../../../shared/dates';
 import { DEFAULT_VIEW_REGION, isWorldRegion, viewRegionLabel } from '../../../shared/viewRegion';
@@ -52,12 +53,12 @@ const TicketStub = () => <div className={styles.stub} aria-hidden="true" />;
 const bonusOf = (campaign, offered, value) =>
   campaign.paymentModel === 'SNAPSHOT' && offered !== false ? value ?? 0 : 0;
 
-const CampaignCard = ({ campaign, application, to, index }) => {
+const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
+  if (!campaign) return null;
   const bonusRate =
     bonusOf(campaign, campaign.offersLink, campaign.linkBonusPerThousandKopecks) +
     bonusOf(campaign, campaign.offersPromo, campaign.promoBonusPerThousandKopecks);
-  if (!campaign) return null;
-
+  const task = campaign.description?.split(/\n+/).map((s) => s.trim()).find((s) => s && !/^(?:привет|приглашаем|добро пожаловать)/i.test(s));
   const customer = campaign.customerCompany || campaign.customerName || 'Заказчик';
   const target = to || `/campaigns/${campaign.publicId}`;
   const platforms = Array.isArray(campaign.platforms) ? campaign.platforms : [];
@@ -66,21 +67,27 @@ const CampaignCard = ({ campaign, application, to, index }) => {
   const availability = campaignAvailability(campaign);
 
   return (
-    <Link to={target} className={styles.card}>
+    <Link to={target} state={boardSearch ? { boardSearch } : undefined} className={styles.card}>
       <div className={styles.body}>
-        {application && (
-          <span className={styles.applied}>
-            <Icon name="check" size={12} />
-            Вы откликнулись · {APPLICATION_STATUS_LABELS[application.status] || application.status}
-          </span>
-        )}
-        <p className={styles.kicker}>
-          {index != null && (
-            <span className={styles.num}>Оффер {String(index + 1).padStart(2, '0')}</span>
-          )}
-          <span className={styles.customer}>{customer}</span>
-        </p>
-        <h2 className={styles.title}>{campaign.title}</h2>
+        <div className={styles.artRow}>
+          {campaign.photoUrl && <div className={styles.photo}><CoverImage src={campaign.photoUrl} /></div>}
+          <div className={styles.info}>
+            {application && (
+              <span className={styles.applied}>
+                <Icon name="check" size={12} />
+                Вы откликнулись · {APPLICATION_STATUS_LABELS[application.status] || application.status}
+              </span>
+            )}
+            <p className={styles.kicker}>
+              {index != null && (
+                <span className={styles.num}>Оффер {String(index + 1).padStart(2, '0')}</span>
+              )}
+              {customer !== 'Заказчик' && <span className={styles.customer}>{customer}</span>}
+            </p>
+            <h3 className={styles.title}>{campaign.title}</h3>
+            <p className={styles.task}>{task || (campaign.paymentModel === 'SNAPSHOT' ? 'Опубликуйте ролик и зафиксируйте просмотры при подаче.' : campaign.materialsCount > 0 ? 'Снимите ролик по брифу с материалами бренда.' : 'Опубликуйте ролик по брифу и отправьте ссылку.')}</p>
+          </div>
+        </div>
 
         <ul className={styles.chips}>
           {platforms.map((platform) => (
@@ -104,12 +111,17 @@ const CampaignCard = ({ campaign, application, to, index }) => {
             )}
           </span>
           <span className={styles.rateUnit}>
-            за 1 000 просмотров
+            за 1 000 просмотров
             {hasContentRates(campaign) ? ' · по тематике ролика' : ''}
             {bonusRate > 0 ? ' · со ссылкой и промокодом' : ''}
           </span>
         </p>
 
+        <div className={styles.terms}>
+          {campaign.minPaidViews > 0 && <span>Оплата от <b>{formatViews(campaign.minPaidViews)} просм.</b></span>}
+          {campaign.minVideoSeconds > 0 && <span>Видео от <b>{campaign.minVideoSeconds} с</b></span>}
+        </div>
+        {region === 'CIS' && <p className={styles.notice}>СНГ · для проверки географии нужна запись экрана</p>}
         {known ? (
           <>
             <div className={styles.budget}>
@@ -132,7 +144,7 @@ const CampaignCard = ({ campaign, application, to, index }) => {
           <span className={availability.open ? styles.open : styles.closed}>
             {availability.label}
           </span>
-          <span className={styles.more}>Открыть →</span>
+          <span className={styles.more}>Открыть <Icon name="arrowRight" size={16} /></span>
         </p>
       </div>
 
