@@ -263,6 +263,12 @@ export interface CampaignCreateUpdateRequestDTO {
    */
   minPaidViews?: number;
   /**
+   * Сколько просмотров одного ролика оплачивается максимум; сверх потолка начислений нет, null — без потолка
+   * @format int64
+   * @example 1000000
+   */
+  maxPaidViews?: number;
+  /**
    * Сколько роликов может подать один креатор; null — без ограничения
    * @format int32
    * @example 3
@@ -462,6 +468,11 @@ export interface CampaignDTO {
    * @format int64
    */
   minPaidViews?: number;
+  /**
+   * Сколько просмотров одного ролика оплачивается максимум; null — без потолка
+   * @format int64
+   */
+  maxPaidViews?: number;
   /**
    * Сколько роликов может подать один креатор; null — без ограничения
    * @format int32
@@ -2173,6 +2184,11 @@ export interface CampaignBoardDTO {
    * @format int64
    */
   minPaidViews?: number;
+  /**
+   * Сколько просмотров одного ролика оплачивается максимум; null — без потолка
+   * @format int64
+   */
+  maxPaidViews?: number;
   /**
    * Сколько роликов может подать один креатор; null — без ограничения
    * @format int32
