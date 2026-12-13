@@ -8,7 +8,7 @@ import ThemeSwitch from '../shared/ThemeSwitch/ThemeSwitch';
 import { useSession } from '../../shared/session';
 import { errorMessage } from '../../shared/auth';
 import { ROLE_LABELS } from '../../shared/dictionaries';
-import { CONTACT_EMAIL } from '../Info/legal';
+import { MANAGER_URL, MANAGER_USERNAME } from '../shared/ManagerLink/ManagerLink';
 import ui from '../../shared/ui.module.css';
 import styles from './AppLayout.module.css';
 
@@ -117,9 +117,9 @@ const AppLayout = () => {
   const sidebarFooter = (
     <div className={styles.sidebarFooter}>
       <ThemeSwitch className={styles.themeSwitch} />
-      <a className={styles.help} href={`mailto:${CONTACT_EMAIL}`}>
+      <a className={styles.help} href={MANAGER_URL} target="_blank" rel="noreferrer">
         <span className={styles.helpTitle}>Нужна помощь?</span>
-        <span className={styles.helpText}>Напишите команде Offer</span>
+        <span className={styles.helpText}>Telegram @{MANAGER_USERNAME}</span>
       </a>
       <div className={styles.user}>
         {profileTab ? (
