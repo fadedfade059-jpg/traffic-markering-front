@@ -44,6 +44,7 @@ const CustomerProfile = () => {
   const [errors, setErrors] = useState({});
 
   const loadProfile = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiClient.api.getCustomerProfile();
       setProfile(res.data);
@@ -82,7 +83,10 @@ const CustomerProfile = () => {
       website: validateWebsite(form.website),
     };
     setErrors(nextErrors);
-    if (hasErrors(nextErrors)) return;
+    if (hasErrors(nextErrors)) {
+      e.currentTarget.elements.namedItem(nextErrors.telegram ? 'telegram' : 'website')?.focus();
+      return;
+    }
 
     setSaving(true);
     setError('');
@@ -130,7 +134,10 @@ const CustomerProfile = () => {
   if (pageError && !profile) {
     return (
       <div className={ui.page}>
-        <p className={ui.errorBanner}>{pageError}</p>
+        <div className={ui.errorBanner} role="alert">
+          {pageError}{' '}
+          <button type="button" className={ui.btnSecondary} onClick={loadProfile}>Повторить</button>
+        </div>
       </div>
     );
   }
@@ -139,10 +146,9 @@ const CustomerProfile = () => {
     <div className={ui.page}>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
-          <span className={ui.eyebrow}>Рекламодатель</span>
-          <h1 className={ui.title}>Профиль рекламодателя</h1>
+          <h2 className={ui.sectionTitle}>Компания и контакты</h2>
           <p className={ui.subtitle}>
-            Имя учётной записи: {profile?.name || '—'}
+            {profile?.name || 'Расскажите авторам о вашей компании.'}
             {profile?.updatedAt ? ` · обновлён ${formatDate(profile.updatedAt)}` : ''}
           </p>
         </div>
@@ -166,7 +172,7 @@ const CustomerProfile = () => {
               value={form.about}
               onChange={setField}
               className={ui.textarea}
-              rows={5}
+              rows={3}
             />
           </Field>
           <Field label="Telegram">
@@ -200,9 +206,10 @@ const CustomerProfile = () => {
           понимают, с кем работают.
         </p>
 
-        {error && <p className={`${ui.errorText} ${styles.formError}`}>{error}</p>}
+        {error && <p role="alert" className={`${ui.errorText} ${styles.formError}`}>{error}</p>}
 
         <div className={styles.formActions}>
+          {dirty && !saving && <span className={ui.hint} role="status">Есть несохранённые изменения</span>}
           <button type="submit" className={ui.btnPrimary} disabled={saving || !dirty}>
             {saving ? 'Сохранение…' : 'Сохранить'}
           </button>

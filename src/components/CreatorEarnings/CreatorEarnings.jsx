@@ -153,8 +153,8 @@ const CreatorEarnings = () => {
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Креатор</span>
-          <h1 className={ui.title}>Финансы</h1>
-          <p className={ui.subtitle}>Начисления, выводы и история операций в одном месте.</p>
+          <h1 className={ui.title}>Мой заработок</h1>
+          <p className={ui.subtitle}>Начисления приходят раз в сутки и пополняют общий баланс.</p>
         </div>
         <div className={ui.pageHeadActions}>
           <button
@@ -177,10 +177,10 @@ const CreatorEarnings = () => {
               {loading ? (
                 <Skeleton width="min(22rem, 90%)" />
               ) : canPayout ? (
-                'Вывод в USDT на кошелёк TRON (TRC-20)'
+                'Можно подать заявку в любое время. Выплата в USDT по сети TRC-20.'
               ) : (
                 balance < minPayoutKopecks
-                  ? `Вывод — от ${formatRubles(minPayoutKopecks)}: станет доступен, когда в кошельке наберётся эта сумма`
+                  ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум — ${formatRubles(minPayoutKopecks)} со всех офферов.`
                   : 'Вывод временно недоступен, напишите в поддержку'
               )}
             </span>
@@ -192,9 +192,9 @@ const CreatorEarnings = () => {
           </div>
         </section>
         <div className={ui.stat}>
-          <span className={ui.statLabel}>Ожидает подтверждения</span>
+          <span className={ui.statLabel}>Ждёт зачисления</span>
           {amount(wallet?.pendingKopecks, ui.statValue)}
-          <span className={ui.statNote}>просмотры моложе 7 дней и ниже порога вывода, без роликов на проверке антифрода</span>
+          <span className={ui.statNote}>Просмотры моложе 7 дней. Суммы на проверке антифрода здесь не показаны.</span>
         </div>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Выплачено за всё время</span>
@@ -211,6 +211,12 @@ const CreatorEarnings = () => {
         </div>
       </div>
 
+      <section className={ui.card} aria-labelledby="path-title" style={{marginBottom:20}}>
+        <h2 className={styles.infoTitle} id="path-title">Когда можно вывести деньги</h2>
+        <ol style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 212px),1fr))",gap:18,padding:0,margin:"18px 0 0",listStyle:"none"}}>
+          {[[ "Подача", "Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "Модератор проверяет соответствие брифу. Пока работу не одобрили, деньги не начисляются." ],[ "Начисление", "Учитываем просмотры старше 7 дней. Начисления приходят раз в сутки на общий баланс." ],[ "Вывод", "Доход по всем офферам складывается. Когда на балансе будет от " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
+        </ol>
+      </section>
       {formOpen && (
         <section className={`${ui.card} ${styles.payoutForm}`}>
           <form onSubmit={handleSubmit} noValidate>
@@ -323,21 +329,14 @@ const CreatorEarnings = () => {
           linkFor={(row) => `/app/earnings/${row.publicId}`}
           emptyText={
             filter === 'all'
-              ? 'Начислений пока нет: они появятся после одобрения работы и первых просмотров.'
+              ? 'Пока нет операций. Здесь появятся начисления и заявки на вывод.'
               : 'Операций такого типа пока нет.'
           }
         />
       </section>
 
-      <div className={styles.bottom}>
-        <section className={ui.cardSuccess}>
-          <p className={styles.infoTitle}>Как начисляются деньги</p>
-          <p>
-            Начисления за просмотры попадают в кошелёк раз в сутки ночью, как только заработанное по
-            офферу дойдёт до его порога вывода. Считаются только просмотры старше семи дней: за это
-            время площадка списывает ботов, а платформа проверяет ролик.
-          </p>
-        </section>
+      <div style={{marginTop:20}}>
+
         <section className={ui.card}>
           <p className={styles.infoTitle}>Вывод средств</p>
           <p className={styles.infoText}>

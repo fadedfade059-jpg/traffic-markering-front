@@ -76,3 +76,11 @@
     flex: 1;
   }
 }
+
+.dialog { overscroll-behavior: contain; box-shadow: 0 16px 48px #10181224; }
+.title { line-height: 1.35; overflow-wrap: anywhere; }
+.actions { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .title { font-size: 18px; }
+  .actions > * { min-height: 46px; flex: 1 1 140px; }
+}

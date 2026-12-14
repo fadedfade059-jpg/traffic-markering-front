@@ -175,3 +175,19 @@
     flex: 1 1 calc(50% - 8px);
   }
 }
+
+.item, .meta, .badges {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.videoLink {
+  color: var(--color-accent-deep);
+  padding-block: 8px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .badges, .select { width: 100%; }
+}

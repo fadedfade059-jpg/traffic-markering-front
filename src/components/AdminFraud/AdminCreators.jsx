@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -6,6 +7,7 @@ import { TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
 import { TRUST_LEVELS, TRUST_LEVEL_LABELS, formatDate } from '../../shared/dictionaries';
+import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './AdminFraud.module.css';
 
@@ -65,20 +67,18 @@ const AdminCreators = () => {
   );
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Антифрод</span>
           <h1 className={ui.title}>Репутация креаторов</h1>
           <p className={ui.subtitle}>
-            Новичку оплачивается ограниченное число просмотров на ролик, после трёх чистых оплаченных
-            роликов он становится проверенным. Подтверждённая накрутка ограничивает: деньги уходят
-            только после ручной проверки каждого ролика; вторая — блокирует. Уровень, выставленный
-            руками, автоматика не трогает. Очередь роликов —{' '}
-            <Link to="/app/admin/fraud" className={ui.accent}>
-              здесь
+            У новичков действует лимит просмотров на ролик. После трёх оплаченных роликов
+            без нарушений автор становится проверенным. Первая накрутка переводит выплаты на ручную
+            проверку, вторая ведёт к блокировке. Ручной выбор уровня сохраняется.{' '}
+            <Link to="/app/admin/fraud" className={ui.linkAccent}>
+              Очередь проверки <Icon name="arrowRight" size={16} />
             </Link>
-            .
           </p>
         </div>
         <div className={ui.pageHeadActions}>
@@ -94,14 +94,19 @@ const AdminCreators = () => {
       </header>
 
       <section className={ui.card}>
-        {pageError && <p className={ui.errorBanner}>{pageError}</p>}
-
-        {loading ? (
+        {pageError ? (
+          <Retry onRetry={load}>{pageError}</Retry>
+        ) : loading ? (
           <AdminListSkeleton meta={false} />
         ) : visible.length === 0 ? (
-          <p className={ui.message}>
-            {normalizedQuery ? 'Никого не нашлось по запросу.' : 'Креаторов пока нет.'}
-          </p>
+          <Empty
+            title={normalizedQuery ? 'Ничего не найдено' : 'Креаторов пока нет'}
+            icon={normalizedQuery ? 'search' : 'users'}
+            reset={normalizedQuery ? () => setQuery('') : null}
+            label="Очистить поиск"
+          >
+            {normalizedQuery ? 'Уточните запрос или очистите поиск.' : 'Здесь будут видны уровни доверия и история проверок.'}
+          </Empty>
         ) : (
           <ul className={styles.list}>
             {visible.map((creator) => (
@@ -159,7 +164,7 @@ const AdminCreators = () => {
           </ul>
         )}
       </section>
-    </div>
+    </Desk>
   );
 };
 

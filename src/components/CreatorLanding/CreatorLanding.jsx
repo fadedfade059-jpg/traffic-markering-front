@@ -7,6 +7,7 @@ import Icon from '../shared/Icon/Icon';
 import ManagerLink from '../shared/ManagerLink/ManagerLink';
 import { formatRubles, formatViews } from '../../shared/money';
 import { REGISTER_CREATOR } from '../../shared/routes';
+import appearance from '../Landing/Landing.module.css';
 import styles from './CreatorLanding.module.css';
 
 const NAV = [
@@ -21,7 +22,7 @@ const DEMO = {
   budgetKopecks: 250000,
   spentKopecks: 92500,
   views: 48200,
-  requirements: ['оплата от 1 000 просмотров', 'вывод от 30 $', 'ролик от 15 сек', 'до 5 роликов'],
+  requirements: ['оплата от 1 000 просмотров', 'вывод от 10 $', 'ролик от 15 сек', 'до 5 роликов'],
 };
 
 const DEMO_EARNED = Math.round((DEMO.views * DEMO.rateKopecks) / 1000);
@@ -36,7 +37,7 @@ const PAINS = [
   {
     pain: 'Снял ролик, а бюджет уже кончился',
     answer:
-      'На каждом оффере видно, сколько бюджета выделено, потрачено и осталось. Смотришь до того, как снимать.',
+      'В карточке оффера виден остаток бюджета. Проверь его перед съёмкой.',
   },
   {
     pain: 'Сделаю, а заплатят „если зайдёт“',
@@ -72,24 +73,24 @@ const STEPS = [
     title: 'Подключи аккаунт',
     text: 'YouTube, TikTok или Instagram. Аккаунтов можно подключить сколько угодно.',
   },
-  { num: '03', title: 'Возьми оффер', text: 'Сними ролик по брифу, опубликуй у себя и прикрепи ссылку.' },
+  { num: '03', title: 'Возьми оффер', text: 'Опубликуй ролик по брифу. Подай ссылку, когда наберёшь нужное число просмотров. После подачи счётчик для оплаты не обновится.' },
   {
     num: '04',
     title: 'Получай за просмотры',
-    text: 'Начисления приходят раз в сутки, вывод — в USDT на твой кошелёк.',
+    text: 'Начисления приходят раз в сутки на общий баланс. Вывод в USDT от 10 $.',
   },
 ];
 
 const RULES = [
   {
     label: 'Ставка',
-    example: '0,60 $ за 1 000 просмотров',
+    example: '0,60 $ за 1 000 просмотров',
     text: 'Столько рекламодатель платит за каждую тысячу подтверждённых просмотров твоего ролика.',
   },
   {
     label: 'Порог оплаты',
-    example: 'оплата от 1 000 просмотров',
-    text: 'Ролик, набравший меньше, не оплачивается. После порога оплачиваются все просмотры.',
+    example: 'оплата от 1 000 просмотров',
+    text: 'Минимум для одного ролика задаёт рекламодатель. Проверь его в настройках оффера до подачи заявки.',
   },
   {
     label: 'Минимум вывода',
@@ -116,7 +117,7 @@ const RULES = [
 const PAYOUT_STEPS = [
   {
     title: 'Деньги в кошельке',
-    text: 'Начисление приходит ночью, как только заработанное по офферу дошло до порога вывода.',
+    text: 'Начисление приходит ночью на общий баланс, по всем офферам вместе.',
   },
   { title: 'Заявка на вывод', text: 'Нажимаешь «Вывести» и указываешь сумму и адрес кошелька TRON.' },
   {
@@ -174,7 +175,7 @@ const FAQ = [
   {
     question: 'Когда приходят деньги?',
     answer:
-      'Начисления идут раз в сутки ночью. Считаются просмотры старше семи дней, а сумма по офферу должна дойти до его порога вывода. Дальше — заявка на вывод в USDT.',
+      'Начисления идут раз в сутки ночью. Считаются просмотры старше семи дней. Когда на общем балансе будет от 10 $, заявку на вывод в USDT можно подать в любой момент.',
   },
   {
     question: 'Что будет, если бюджет оффера закончится?',
@@ -198,7 +199,7 @@ const FAQ = [
 ];
 
 const CtaLink = ({ children = 'Стать креатором', className = styles.cta, tabIndex }) => (
-  <Link to={REGISTER_CREATOR} className={className} tabIndex={tabIndex}>
+  <Link to={REGISTER_CREATOR} className={`${className} ${appearance.action}`} tabIndex={tabIndex}>
     {children}
     <Icon name="arrowRight" size={18} />
   </Link>
@@ -233,9 +234,9 @@ const useStickyCta = () => {
 
 const DemoOffer = () => (
   <figure className={styles.demoWrap} aria-label="Пример оффера">
-    <div className={styles.demo}>
+    <div className={`${styles.demo} ${appearance.sample}`}>
       <div className={styles.demoHead}>
-        <span className={styles.demoEyebrow}>Пример оффера</span>
+        <span className={styles.demoEyebrow}>Условный пример оффера</span>
         <span className={styles.demoPlatforms}>
           <SocialIcon name="youtube" />
           <SocialIcon name="tiktok" />
@@ -245,7 +246,7 @@ const DemoOffer = () => (
       <p className={styles.demoTitle}>Ролик с интеграцией мобильной игры</p>
       <p className={styles.demoRate}>
         <span className={styles.demoRateValue}>{formatRubles(DEMO.rateKopecks)}</span>
-        <span className={styles.demoRateUnit}>за 1 000 просмотров</span>
+        <span className={styles.demoRateUnit}>за 1 000 просмотров</span>
       </p>
       <BudgetBar budgetKopecks={DEMO.budgetKopecks} spentKopecks={DEMO.spentKopecks} />
       <ul className={styles.demoChips}>
@@ -274,15 +275,15 @@ const CreatorLanding = () => {
 
   return (
     <PublicLayout nav={NAV} startTo={REGISTER_CREATOR} startLabel="Стать креатором">
-      <section className={styles.hero}>
+      <section className={`${styles.hero} ${appearance.pitch}`}>
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}>Для креаторов · Shorts · TikTok · Reels</span>
           <h1 className={styles.heroTitle}>
-            Твои просмотры стоят <span className={styles.accent}>денег</span>
+            Получай оплату <span className={styles.accent}>за просмотры</span>
           </h1>
           <p className={styles.heroText}>
-            YouTube, TikTok и Instagram не платят авторам из России за просмотры. В offer платят
-            рекламодатели — за каждую 1000 подтверждённых просмотров твоего ролика.
+            Выбери оффер и опубликуй ролик с рекламой. Сумма зависит от ставки
+            за 1 000 подтверждённых просмотров и условий кампании.
           </p>
           <ul className={styles.proofs}>
             {PROOFS.map((proof) => (
@@ -305,11 +306,10 @@ const CreatorLanding = () => {
       <section className={styles.section} aria-labelledby="creator-pains">
         <div className={styles.sectionHead}>
           <h2 id="creator-pains" className={styles.sectionTitle}>
-            Знакомо?
+            Что проверить до съёмки
           </h2>
           <p className={styles.sectionLead}>
-            На это креаторы чаще всего жалуются в конкурсах нарезок и на биржах блогеров. В offer это
-            устроено так.
+            Как узнать остаток бюджета, проверить начисление и защитить свой аккаунт.
           </p>
         </div>
         <div className={styles.pains}>
@@ -331,14 +331,14 @@ const CreatorLanding = () => {
           ))}
         </div>
         <div className={styles.sectionCta}>
-          <CtaLink>Хочу так</CtaLink>
+          <CtaLink>Стать креатором</CtaLink>
         </div>
       </section>
 
       <section id="how" className={styles.section} aria-labelledby="creator-how">
         <div className={styles.sectionHead}>
           <h2 id="creator-how" className={styles.sectionTitle}>
-            Четыре шага до первых денег
+            Как участвовать в кампании
           </h2>
         </div>
         <div className={styles.steps}>
@@ -358,10 +358,10 @@ const CreatorLanding = () => {
       <section id="rules" className={styles.section} aria-labelledby="creator-rules">
         <div className={styles.sectionHead}>
           <h2 id="creator-rules" className={styles.sectionTitle}>
-            Без мелкого шрифта
+            Как читать условия оффера
           </h2>
           <p className={styles.sectionLead}>
-            Все условия оффера видны на карточке до того, как ты что-то снимешь.
+            Ниже приведены примеры. Ставку, регион и лимиты своего задания проверь в карточке оффера.
           </p>
         </div>
         <div className={styles.rules}>
@@ -437,7 +437,7 @@ const CreatorLanding = () => {
             Частые вопросы
           </h2>
         </div>
-        <div className={styles.faq}>
+        <div className={`${styles.faq} ${appearance.answers}`}>
           {FAQ.map((item) => (
             <details key={item.question} className={styles.faqItem}>
               <summary className={styles.faqQuestion}>
@@ -450,7 +450,7 @@ const CreatorLanding = () => {
         </div>
       </section>
 
-      <section ref={finalRef} className={styles.final} aria-labelledby="creator-final">
+      <section ref={finalRef} className={`${styles.final} ${appearance.bottom}`} aria-labelledby="creator-final">
         <h2 id="creator-final" className={styles.finalTitle}>
           Просмотры у тебя уже есть. Пора за них получать
         </h2>

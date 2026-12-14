@@ -189,3 +189,45 @@
   font-weight: 600;
   color: var(--color-accent);
 }
+
+.role {
+  min-height: 84px;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.roleActive {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.roleHint, .hint, .error {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.input {
+  min-height: 50px;
+  font-size: 16px;
+}
+
+.actions button {
+  min-height: 48px;
+}
+
+.stepLabel {
+  letter-spacing: .04em;
+}
+
+.progressBarDone {
+  background: var(--color-accent);
+}
+
+.error { background: var(--color-danger-soft); padding: 12px 14px; border-radius: 12px; }
+.switchLink { color: var(--color-accent-deep); }
+.resend { min-height: 44px; }
+@media (max-width: 520px) {
+  .form { gap: 16px; }
+  .actions { margin-top: 0; }
+  .field { min-width: 0; }
+}

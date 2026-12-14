@@ -8,6 +8,7 @@ import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import TimeChart from './TimeChart';
 import { STEPS, bucketLabel, defaultStep, isStepAllowed, sumOf } from './series';
+import Desk, { Empty, Retry, metrics } from './Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './AdminDashboard.module.css';
 
@@ -120,6 +121,7 @@ const TABLE_COLUMNS = [
 const useFetch = (url, params) => {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const key = JSON.stringify(params);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,9 +137,9 @@ const useFetch = (url, params) => {
     return () => {
       cancelled = true;
     };
-  }, [url, key]);
+  }, [url, key, attempt]);
 
-  return state;
+  return { ...state, retry: () => setAttempt((n) => n + 1) };
 };
 
 // Прирост за период: «+3 за 30 дней» или «+1 500 $ за 30 дней».
@@ -178,7 +180,7 @@ const ChartBody = ({ series, render }) => {
     return <p className={ui.errorText}>{errorMessage(series.error, 'Не удалось загрузить график')}</p>;
   }
   if (!series.data) return <Skeleton block height={180} radius={8} />;
-  if (series.data.points.length === 0) return <p className={ui.message}>Данных за период нет.</p>;
+  if (!series.data.points?.length) return <p className={ui.message}>Данных за период нет.</p>;
   return render(series.data);
 };
 
@@ -196,11 +198,12 @@ const AdminDashboard = () => {
     setStep(defaultStep(next));
   };
 
-  const data = summary.data;
+  const data = summary.error || !summary.data?.creators ? null : summary.data;
   const empty = summary.loading && !data;
   const showDelta = days != null;
   const commission = data?.commissionPercent != null ? `${data.commissionPercent}%` : '';
-  const points = series.data?.points ?? [];
+  const points = series.error ? [] : series.data?.points || [];
+  const showCharts = !series.error && (series.loading || points.length > 0);
   const seriesStep = series.data?.step ?? step;
   const refreshing = (summary.loading && data) || (series.loading && series.data);
 
@@ -233,7 +236,7 @@ const AdminDashboard = () => {
   );
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Администрирование</span>
@@ -245,7 +248,7 @@ const AdminDashboard = () => {
         </div>
       </header>
 
-      <div className={styles.filters}>
+      <div className={`${styles.filters} ${ui.card}`}>
         <div className={styles.filter}>
           <span className={styles.filterLabel}>Период</span>
           <div className={ui.chips} role="group" aria-label="Период">
@@ -286,15 +289,25 @@ const AdminDashboard = () => {
       </div>
 
       {summary.error && (
-        <p className={ui.errorBanner}>{errorMessage(summary.error, 'Не удалось загрузить аналитику')}</p>
+        <Retry onRetry={summary.retry}>{errorMessage(summary.error, 'Не удалось загрузить аналитику')}</Retry>
+      )}
+      {series.error && (
+        <Retry onRetry={series.retry}>{errorMessage(series.error, 'Не удалось загрузить графики')}</Retry>
+      )}
+      {!series.error && !series.loading && points.length === 0 && (
+        <section className={ui.card}>
+          <Empty title="Нет данных для графиков" icon="chart" reset={days !== null ? () => selectPeriod(null) : null} label="За всё время">
+            {days !== null ? 'Измените период или покажите данные за всё время.' : 'Графики появятся, когда будут доступны данные.'}
+          </Empty>
+        </section>
       )}
 
-      <div className={`${styles.sections} ${refreshing ? styles.refreshing : ''}`}>
+      {(empty || data || points.length > 0) && <div className={`${styles.sections} ${refreshing ? styles.refreshing : ''}`}>
         <section>
           <div className={ui.sectionHead}>
             <h2 className={ui.sectionTitle}>Аудитория и контент</h2>
           </div>
-          <div className={ui.grid4}>
+          {(data || empty) && <div className={metrics}>
             <Stat
               label="Креаторы"
               loading={empty}
@@ -327,9 +340,9 @@ const AdminDashboard = () => {
             >
               <span className={ui.statValue}>{formatViews(data?.views)}</span>
             </Stat>
-          </div>
+          </div>}
 
-          <div className={styles.chartStack}>
+          {showCharts && <div className={styles.chartStack}>
             <ChartCard
               title="Объём просмотров"
               summary={series.data ? `+${formatViews(sumOf(points, 'views'))} ${periodText(days)}` : null}
@@ -352,14 +365,14 @@ const AdminDashboard = () => {
               />
             </ChartCard>
             {renderCharts(CONTENT_CHARTS)}
-          </div>
+          </div>}
         </section>
 
         <section>
           <div className={ui.sectionHead}>
-            <h2 className={ui.sectionTitle}>Деньги</h2>
+            <h2 className={ui.sectionTitle}>Финансы</h2>
           </div>
-          <div className={ui.grid4}>
+          {(data || empty) && <div className={metrics}>
             <Stat
               label="Рекламный оборот"
               loading={empty}
@@ -391,7 +404,7 @@ const AdminDashboard = () => {
                 kopecks={data?.platformIncomeKopecks.total ?? 0}
               />
             </Stat>
-          </div>
+          </div>}
           {data && (
             <p className={styles.footnote}>
               Доход — комиссия за вычетом партнёрских вознаграждений:{' '}
@@ -399,12 +412,12 @@ const AdminDashboard = () => {
               {showDelta && `, ${formatRubles(data.partnerRewardsKopecks.period)} ${periodText(days)}`}.
             </p>
           )}
-          <div className={styles.chartStack}>{renderCharts(MONEY_CHARTS)}</div>
+          {showCharts && <div className={styles.chartStack}>{renderCharts(MONEY_CHARTS)}</div>}
         </section>
 
         {points.length > 0 && (
           <details className={`${ui.card} ${styles.tableCard}`}>
-            <summary className={styles.tableSummary}>Таблица по шагам</summary>
+            <summary className={styles.tableSummary}>Данные по периодам</summary>
             <div className={ui.tableWrap}>
               <table className={ui.table}>
                 <thead>
@@ -420,9 +433,9 @@ const AdminDashboard = () => {
                 <tbody>
                   {points.map((point) => (
                     <tr key={point.start}>
-                      <td className={styles.nowrap}>{bucketLabel(point, seriesStep)}</td>
+                      <td className={styles.nowrap} data-label="Период">{bucketLabel(point, seriesStep)}</td>
                       {TABLE_COLUMNS.map((column) => (
-                        <td key={column.key} className={`${ui.right} ${styles.nowrap}`}>
+                        <td key={column.key} data-label={column.label} className={`${ui.right} ${styles.nowrap}`}>
                           {column.format(point)}
                         </td>
                       ))}
@@ -433,8 +446,8 @@ const AdminDashboard = () => {
             </div>
           </details>
         )}
-      </div>
-    </div>
+      </div>}
+    </Desk>
   );
 };
 

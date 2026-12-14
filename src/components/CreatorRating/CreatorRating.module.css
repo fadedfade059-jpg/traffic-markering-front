@@ -171,3 +171,57 @@ a.whoName:hover {
     margin-left: auto;
   }
 }
+
+.teaserHead, .pagerButtons { flex-wrap: wrap; }
+.teaserMore, .who:hover .whoName { color: var(--color-accent-deep); }
+.who { min-height: 44px; }
+.whoName, .creatorHead > div { min-width: 0; overflow-wrap: anywhere; }
+.podiumAmount { overflow-wrap: anywhere; white-space: normal; font-size: 16px; }
+.ranking th, .breakdown th { padding-top: 12px; }
+
+@media (max-width: 700px) {
+  .teaser { padding: 18px; }
+  .teaserTitle { font-size: 16px; }
+  .pagerButtons { gap: 8px; width: 100%; justify-content: space-between; }
+  .pagerButtons button { padding-inline: 12px; }
+  .creatorHead { gap: 10px; }
+  .bigAvatar { width: 46px; height: 46px; font-size: 16px; }
+  .ranking, .breakdown, .ranking tbody, .breakdown tbody { display: block; }
+  :is(.ranking, .breakdown) thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  :is(.ranking, .breakdown) tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding-block: 14px;
+  }
+  :is(.ranking, .breakdown) tr + tr { border-top: 1px solid var(--color-border); }
+  :is(.ranking, .breakdown) tbody tr td {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ranking .placeCol { width: 2rem; }
+  .breakdown td, .ranking td:nth-child(n + 3) { grid-column: 1 / -1; }
+  :is(.ranking, .breakdown) td[data-label] {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    justify-content: flex-end;
+  }
+  :is(.ranking, .breakdown) td[data-label]::before {
+    content: attr(data-label);
+    margin-right: auto;
+    font: 600 13px/1.5 var(--font-body);
+    color: var(--color-muted);
+  }
+  .breakdown a.whoName { display: inline-flex; align-items: center; min-height: 44px; }
+}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import MaterialList from '../shared/MaterialList/MaterialList';
@@ -100,6 +100,9 @@ const CampaignPageSkeleton = ({ boardPath }) => (
 const CampaignPage = () => {
   const { publicId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const boardSearch = typeof location.state?.boardSearch === 'string' ? location.state.boardSearch : '';
+  useEffect(() => { window.scrollTo(0, 0); }, [publicId]);
 
   const [campaign, setCampaign] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -112,6 +115,7 @@ const CampaignPage = () => {
   const role = authorized ? apiClient.getJwtMetadata()?.role : null;
   const isCreator = role === 'CREATOR';
 
+  const boardPath = (authorized ? '/app/board' : '/') + (boardSearch ? '?' + boardSearch : '') + '#offers';
   const loadCampaign = useCallback(async () => {
     try {
       const res = await apiClient.api.boardCampaign(publicId);
@@ -175,17 +179,17 @@ const CampaignPage = () => {
   };
 
   if (loading) {
-    return <CampaignPageSkeleton boardPath={authorized ? '/app/board' : '/'} />;
+    return <CampaignPageSkeleton boardPath={boardPath} />;
   }
 
   if (pageError || !campaign) {
     return (
       <div className={ui.page}>
-        <Link to={authorized ? '/app/board' : '/'} className={ui.backLink}>
+        <Link to={boardPath} className={ui.backLink}>
           <Icon name="arrowLeft" size={16} /> К офферам
         </Link>
         {pageError ? (
-          <p className={ui.errorBanner}>{pageError}</p>
+          <div className={ui.errorBanner} role="alert">{pageError}{' '}<button className={ui.btnSecondary} onClick={() => {setLoading(true); loadCampaign();}}>Повторить</button></div>
         ) : (
           <p className={ui.message}>Оффер не найден.</p>
         )}
@@ -201,7 +205,7 @@ const CampaignPage = () => {
   const availability = campaignAvailability(campaign);
   const { percent } = budgetProgress(campaign);
   const applyPath = `/campaigns/${publicId}/apply`;
-  const boardPath = authorized ? '/app/board' : '/';
+
   // Гостю бэк не отдаёт общий бюджет, число откликов и ссылки на файлы материалов
   const budgetKnown = campaign.budgetKopecks != null;
   const materialsLocked = !authorized && materials.some((material) => !material.url);
@@ -253,8 +257,8 @@ const CampaignPage = () => {
       text: 'Возьмите оффер в работу — он появится в «Моих работах». Когда ролик выйдет в подключённом аккаунте, пришлите на него ссылку, и бренд увидит заявку.',
     },
     {
-      title: 'Получить одобрение и набирать просмотры',
-      text: `После одобрения просмотры считаются по официальному API площадки. ${viewRegionHint(region)}.`,
+      title: 'Дождаться проверки',
+      text: `Для оплаты учитываются просмотры на момент подачи заявки. ${viewRegionHint(region).replace(/^./, (c) => c.toUpperCase())}.`,
     },
   ];
 
@@ -297,15 +301,15 @@ const CampaignPage = () => {
   };
 
   const ctaNote = !authorized
-    ? 'Откликаются креаторы. Регистрация занимает минуту, пароль не нужен.'
+    ? 'Откликаются креаторы. Для регистрации пароль не нужен.'
     : !isCreator
       ? `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`
       : workInProgress
-        ? 'Оффер уже у вас в работе. Пришлите ссылку, как только ролик выйдет.'
+        ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
         : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
 
   return (
-    <div className={ui.page}>
+    <div className={ui.page + ' ' + styles.detail}>
       <Link to={boardPath} className={ui.backLink}>
         <Icon name="arrowLeft" size={16} /> К офферам
       </Link>
@@ -314,7 +318,7 @@ const CampaignPage = () => {
         <div className={ui.pageHeadMain}>
           <h1 className={ui.title}>{campaign.title}</h1>
           <p className={styles.crumbs}>
-            Офферы / {customer}
+            Офферы{customer === 'Заказчик' ? '' : ' / ' + customer}
             {!isWorldRegion(region) ? ` / ${viewRegionLabel(region)}` : ''}
           </p>
         </div>
@@ -323,19 +327,18 @@ const CampaignPage = () => {
 
       <section className={styles.hero}>
         <div className={styles.heroBody}>
-          <span className={styles.heroKicker}>{customer} / оффер</span>
+          <span className={styles.heroKicker} data-open={availability.open}>{availability.label}</span>
           <h2 className={styles.heroTitle}>
             {hasContentRates(campaign)
               ? campaignRateLabel(campaign)
               : snapshot && fullRate(rates) > rates.base
               ? `До ${formatRubles(fullRate(rates))}`
               : formatRubles(campaign.ratePerThousandKopecks)}
-            <span className={styles.heroTitleUnit}>за 1&nbsp;000 просмотров</span>
+            <span className={styles.heroTitleUnit}>за 1&nbsp;000&nbsp;просмотров</span>
           </h2>
           <p className={styles.heroText}>
-            {availability.open
-              ? 'Ставка, лимит и правила подсчёта известны до начала работы.'
-              : availability.label}
+            {snapshot ? 'Просмотры фиксируются при подаче работы.' : 'Просмотры фиксируются один раз при подаче.'}
+            {hasContentRates(campaign) && ' Ставка зависит от тематики.'}
           </p>
         </div>
         {campaign.photoUrl && (
@@ -345,6 +348,13 @@ const CampaignPage = () => {
         )}
       </section>
 
+      <h2 className={styles.factTitle}>Условия в настройках оффера</h2>
+      <div className={styles.facts}>
+        {campaign.minPaidViews > 0 && <div>Минимум для оплаты<strong>{formatViews(campaign.minPaidViews)} просм.</strong></div>}
+        {campaign.maxPaidViews > 0 && <div>Лимит за ролик<strong>{formatViews(campaign.maxPaidViews)} просм.</strong></div>}
+        {campaign.minVideoSeconds > 0 && <div>Длина ролика<strong>от {formatSeconds(campaign.minVideoSeconds)}</strong></div>}
+      </div>
+      {region === 'CIS' && <p className={styles.region}><b>Регион оплаты — {viewRegionLabel(region)}.</b></p>}
       <div className={styles.columns}>
         <section className={ui.card}>
           <div className={ui.chips}>
@@ -360,12 +370,20 @@ const CampaignPage = () => {
             </span>
           </div>
 
-          <h2 className={styles.blockTitle}>О кампании</h2>
-          <p className={styles.description}>{campaign.description}</p>
+          <h2 className={styles.blockTitle}>Бриф рекламодателя</h2>
+          {(campaign.description || '').trim().split(/\n\s*\n/).map((part, i) => {
+            const [heading, ...lines] = part.trim().split('\n');
+            return lines.length && heading.length < 82 && !/^[-•\d]/.test(heading) ? (
+              <details key={i} className={styles.fold} open={i === 0}>
+                <summary>{heading}</summary>
+                <p className={styles.description}>{lines.join('\n')}</p>
+              </details>
+            ) : <p key={i} className={styles.description}>{part}</p>;
+          })}
 
           <div className={ui.divider} />
 
-          <h2 className={styles.blockTitle}>Что нужно сделать</h2>
+          <h2 className={styles.blockTitle}>Как сдать работу</h2>
           <ol className={ui.steps}>
             {steps.map((step, index) => (
               <li key={step.title} className={ui.step}>
@@ -380,7 +398,7 @@ const CampaignPage = () => {
 
           <div className={ui.divider} />
 
-          <h2 className={styles.blockTitle}>Материалы и условия</h2>
+          <h2 className={styles.blockTitle}>Материалы и требования</h2>
           {materials.length > 0 ? (
             <>
               <MaterialList materials={materials} className={styles.materials} />
@@ -411,14 +429,14 @@ const CampaignPage = () => {
 
         <aside className={styles.aside}>
           <section className={ui.card}>
-            <span className={ui.eyebrow}>Ставка за результат</span>
+            <span className={ui.eyebrow}>Расчёт оплаты</span>
             <p className={styles.rate}>
               {hasContentRates(campaign)
                 ? campaignRateLabel(campaign)
                 : formatRubles(snapshot && selectedVariant ? selectedVariant.rate : campaign.ratePerThousandKopecks)}
             </p>
             <p className={styles.rateUnit}>
-              за 1 000 {snapshot ? 'просмотров на момент подачи' : 'подтверждённых просмотров'}
+              за 1 000 {snapshot ? 'просмотров на момент подачи' : 'подтверждённых просмотров'}
             </p>
             {hasContentRates(campaign) && (
               <>

@@ -23,9 +23,9 @@ const RatingTeaser = () => {
           {loading ? (
             <Skeleton width="8ch" />
           ) : total > 0 ? (
-            `${total} ${plural(total, ['креатор', 'креатора', 'креаторов'])} →`
+            `${total} ${plural(total, ['креатор', 'креатора', 'креаторов'])}`
           ) : (
-            'Открыть →'
+            'Открыть'
           )}
         </span>
       </span>

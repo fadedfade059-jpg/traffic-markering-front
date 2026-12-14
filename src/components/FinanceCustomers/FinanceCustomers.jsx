@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../apiClient';
@@ -5,6 +6,7 @@ import { errorMessage } from '../../shared/auth';
 import { formatRubles } from '../../shared/money';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton, { SkeletonTableRows } from '../shared/Skeleton/Skeleton';
+import Desk, { Empty, Retry, metrics } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './FinanceCustomers.module.css';
 
@@ -72,7 +74,7 @@ const FinanceCustomers = () => {
     );
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Финансы</span>
@@ -93,9 +95,9 @@ const FinanceCustomers = () => {
         </div>
       </header>
 
-      {pageError && <p className={ui.errorBanner}>{pageError}</p>}
+      {pageError && <Retry onRetry={loadWallets}>{pageError}</Retry>}
 
-      <div className={`${ui.grid4} ${styles.totals}`} aria-busy={loading || undefined}>
+      {!pageError && <div className={`${metrics} ${styles.totals}`} aria-busy={loading || undefined}>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Рекламодателей</span>
           <span className={ui.statValue}>{loading ? <Skeleton width="3ch" /> : wallets.length}</span>
@@ -112,13 +114,18 @@ const FinanceCustomers = () => {
           <span className={ui.statLabel}>Начислено креаторам</span>
           {amount(totals.spent, ui.statValue)}
         </div>
-      </div>
+      </div>}
 
-      <section className={ui.card}>
+      {!pageError && <section className={ui.card}>
         {!loading && visible.length === 0 ? (
-          <p className={ui.message}>
-            {normalizedQuery ? 'Никого не нашлось по запросу.' : 'Рекламодателей с кошельком пока нет.'}
-          </p>
+          <Empty
+            title={normalizedQuery ? 'Ничего не найдено' : 'Кошельков пока нет'}
+            icon={normalizedQuery ? 'search' : 'users'}
+            reset={normalizedQuery ? () => setQuery('') : null}
+            label="Очистить поиск"
+          >
+            {normalizedQuery ? 'Уточните запрос или очистите поиск.' : 'Здесь появятся балансы рекламодателей и суммы в кампаниях.'}
+          </Empty>
         ) : (
           <div className={ui.tableWrap}>
             <table className={ui.table}>
@@ -135,7 +142,7 @@ const FinanceCustomers = () => {
                 {loading && <SkeletonTableRows columns={SKELETON_COLUMNS} />}
                 {visible.map((wallet) => (
                   <tr key={wallet.userId}>
-                    <td>
+                    <td data-label="Рекламодатель">
                       <div className={styles.who}>
                         <Link to={`/app/finance/${wallet.userId}`} className={styles.name}>
                           {wallet.customerName || wallet.customerEmail}
@@ -146,18 +153,18 @@ const FinanceCustomers = () => {
                         )}
                       </div>
                     </td>
-                    <td className={`${ui.right} ${ui.money} ${ui.success}`}>
+                    <td data-label="Свободно" className={`${ui.right} ${ui.money} ${ui.success}`}>
                       {formatRubles(wallet.balanceKopecks ?? 0)}
                     </td>
-                    <td className={`${ui.right} ${ui.money}`}>
+                    <td data-label="В кампаниях" className={`${ui.right} ${ui.money}`}>
                       {formatRubles(wallet.allocatedKopecks ?? 0)}
                     </td>
-                    <td className={`${ui.right} ${ui.money}`}>
+                    <td data-label="Начислено" className={`${ui.right} ${ui.money}`}>
                       {formatRubles(wallet.spentKopecks ?? 0)}
                     </td>
                     <td className={ui.right}>
                       <Link to={`/app/finance/${wallet.userId}`} className={ui.linkAccent}>
-                        Открыть →
+                        Открыть <Icon name="arrowRight" size={16} />
                       </Link>
                     </td>
                   </tr>
@@ -166,8 +173,8 @@ const FinanceCustomers = () => {
             </table>
           </div>
         )}
-      </section>
-    </div>
+      </section>}
+    </Desk>
   );
 };
 

@@ -170,3 +170,11 @@
     width: 100%;
   }
 }
+
+.page { scroll-margin-top: 88px; }
+.platform .platformName { font-size: 16px; }
+.platform .platformIcon { flex: none; }
+.platform .account { flex-wrap: wrap; }
+.account .accountInfo { flex-basis: 110px; }
+.codeRow .code { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.platform .accountMeta, .geo, .geoWarn { font-size: 13px; }

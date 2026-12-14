@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../apiClient';
@@ -164,7 +165,7 @@ const GenericHome = () => {
   const jwtMeta = apiClient.getJwtMetadata();
   const role = jwtMeta?.role;
   const userName = jwtMeta?.name;
-  const { hasTab } = useSession();
+  const { hasTab, tabs } = useSession();
 
   const campaigns = useRequest(hasTab('CAMPAIGNS'), LOADERS.campaigns);
   const wallet = useRequest(hasTab('WALLET'), LOADERS.wallet);
@@ -178,6 +179,8 @@ const GenericHome = () => {
 
   const states = { campaigns, wallet, applications, earnings, payouts, customers };
   const strips = STRIPS.filter((strip) => hasTab(strip.tab));
+  const otherTabs = tabs.filter((tab) => tab.path !== '/app' &&
+    !strips.some((strip) => strip.tab === tab.key));
   const primary = PRIMARY_ACTIONS.find((action) => hasTab(action.tab));
 
   const attention = [];
@@ -230,8 +233,8 @@ const GenericHome = () => {
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>{ROLE_LABELS[role] || 'Кабинет'}</span>
-          <h1 className={ui.title}>{userName ? `Привет, ${userName}` : 'Привет'}</h1>
-          <p className={ui.subtitle}>Состояние разделов и очередь на ваше действие.</p>
+          <h1 className={ui.title}>{userName ? `Привет, ${userName}` : 'Обзор кабинета'}</h1>
+          <p className={ui.subtitle}>Быстрый доступ к разделам и задачам, которые требуют внимания.</p>
         </div>
         {primary && (
           <div className={ui.pageHeadActions}>
@@ -242,16 +245,30 @@ const GenericHome = () => {
         )}
       </header>
 
-      {strips.length === 0 && <p className={ui.message}>Для вашей роли разделов пока нет.</p>}
+      {!strips.length && !otherTabs.length && (
+        <section className={ui.empty} role="status">
+          <h2 className={ui.emptyTitle}>Нет доступных разделов</h2>
+          <p className={ui.emptyText}>Если вам нужны дополнительные права, обратитесь к администратору.</p>
+        </section>
+      )}
 
       {attention.map((row) => (
         <Link key={row.to} to={row.to} className={styles.attention}>
           <span className={styles.attentionCount}>{row.count}</span>
           <span>{row.text}</span>
-          <span className={styles.attentionArrow}>→</span>
+          <span className={styles.attentionArrow}><Icon name="arrowRight" size={16} /></span>
         </Link>
       ))}
 
+      {otherTabs.length > 0 && (
+        <nav className={styles.shortcuts} aria-label="Доступные разделы">
+          {otherTabs.map((tab) => (
+            <Link key={tab.key} to={tab.path}>
+              {tab.label}<span aria-hidden="true"><Icon name="arrowRight" size={16} /></span>
+            </Link>
+          ))}
+        </nav>
+      )}
       {strips.length > 0 && (
         <div className={ui.grid2}>
           {strips.map((strip) => (

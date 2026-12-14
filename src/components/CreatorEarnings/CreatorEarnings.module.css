@@ -16,7 +16,7 @@
 }
 
 .balanceLabel {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -132,4 +132,18 @@
 
 .quote {
   margin-top: 10px;
+}
+
+.balance {
+  min-width: 0; justify-content: center; border-radius: var(--card-radius);
+  background: #1b1e1b; border-right: 12px solid #ff6327; color: #fff;
+}
+.balanceLabel, .balanceNote { color: #eceee8; }
+.balanceLabel { font-size: 12px; letter-spacing: .04em; }
+.balanceNote { font-size: 15px; line-height: 1.5; }
+.balance button { background: #ff692b; color: #191b1a; }
+.balanceValue { font-size: clamp(29px, 3.2vw, 44px); }
+@media (max-width: 640px) {
+  .top { gap: 12px; }
+  .balance { padding: 19px; }
 }

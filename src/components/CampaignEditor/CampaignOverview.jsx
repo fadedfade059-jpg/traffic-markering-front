@@ -28,6 +28,7 @@ import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import ui from '../../shared/ui.module.css';
 import styles from './CampaignEditor.module.css';
+import layout from './CampaignOverview.module.css';
 import { campaignRateLabel, hasContentRates } from '../../shared/contentRates';
 
 const APPLICATION_ACTIONS = [
@@ -51,9 +52,25 @@ export const CAMPAIGN_CHIP = {
 };
 
 export const campaignStatusLabel = (campaign) =>
-  campaign.statusDescription || CAMPAIGN_STATUS_LABELS[campaign.status] || campaign.status;
+  campaign.statusDescription || CAMPAIGN_STATUS_LABELS[campaign.status] || campaign.status || 'Статус неизвестен';
 
 const SKELETON_APPLICATIONS = 3;
+const timestamp = (value) => (formatDay(value) ? formatDate(value) : '');
+
+const campaignRate = (campaign) => {
+  if (campaign.ratePerThousandKopecks == null) return null;
+  if (hasContentRates(campaign)) {
+    if (campaign.contentRates.some((row) => row?.ratePerThousandKopecks == null)) return null;
+    return campaignRateLabel(campaign);
+  }
+  return isSnapshot(campaign) ? rateRange(campaignRates(campaign)) : formatRubles(campaign.ratePerThousandKopecks);
+};
+
+const applicationMeta = (row) =>
+  [row.platformDescription || PLATFORM_LABELS[row.platform] || row.platform, row.contentTopic, timestamp(row.createdAt)]
+    .filter(Boolean)
+    .join(' · ');
+
 
 const ApplicationRowSkeleton = () => (
   <li className={styles.appItem} aria-hidden="true">
@@ -112,7 +129,11 @@ const CampaignOverview = ({ campaign, onReload }) => {
   const loadApplications = useCallback(async () => {
     try {
       const res = await apiClient.api.campaignApplications(campaign.id);
-      setApplications(Array.isArray(res.data) ? res.data : []);
+      if (!Array.isArray(res.data)) {
+        setApplicationsError('Не удалось получить список откликов. Обновите данные.');
+        return;
+      }
+      setApplications(res.data);
       setApplicationsError('');
     } catch (err) {
       setApplicationsError(errorMessage(err, 'Не удалось загрузить отклики'));
@@ -156,24 +177,31 @@ const CampaignOverview = ({ campaign, onReload }) => {
     }
   };
 
-  const budgetKopecks = campaign.budgetKopecks ?? 0;
-  const spentKopecks = campaign.spentKopecks ?? 0;
-  const totalViews = campaign.totalViews ?? 0;
+  const { budgetKopecks, spentKopecks, remainingKopecks, totalViews } = campaign;
+  const hasBudgetStats = budgetKopecks != null && spentKopecks != null;
+  const rate = campaignRate(campaign);
+  const created = timestamp(campaign.createdAt);
+  const end = formatDay(campaign.endsAt);
   const published = applications.filter(isPublished);
-  const creators = new Set(published.map((row) => row.creatorId)).size;
-  const cpv = totalViews > 0 ? spentKopecks / totalViews : 0;
-  const budgetPercent =
-    budgetKopecks > 0 ? Math.min(100, Math.round((spentKopecks / budgetKopecks) * 100)) : 0;
+  const creators = published.every((row) => row.creatorId != null)
+    ? new Set(published.map((row) => row.creatorId)).size
+    : null;
+  const cpv = totalViews > 0 && spentKopecks != null ? spentKopecks / totalViews : null;
+  const budgetPercent = budgetKopecks > 0 && spentKopecks != null
+    ? Math.min(100, Math.round((spentKopecks / budgetKopecks) * 100))
+    : null;
   const funnel = [
     { label: 'Отклики', value: applications.length },
     { label: 'Одобрено', value: published.length },
-    { label: 'Набрали просмотры', value: published.filter((row) => (row.views ?? 0) > 0).length },
+    {
+      label: 'Набрали просмотры',
+      value: published.every((row) => row.views != null) ? published.filter((row) => row.views > 0).length : null,
+    },
     { label: 'Завершено', value: applications.filter((row) => row.status === 'COMPLETED').length },
   ];
-  const funnelMax = applications.length || 1;
 
   return (
-    <div className={ui.page}>
+    <div className={`${ui.page} ${layout.overview}`}>
       <Link to="/app/campaigns" className={ui.backLink}>
         <Icon name="arrowLeft" size={16} /> Мои кампании
       </Link>
@@ -186,11 +214,11 @@ const CampaignOverview = ({ campaign, onReload }) => {
             <span className={CAMPAIGN_CHIP[campaign.status] || ui.chipOutline}>
               {campaignStatusLabel(campaign)}
             </span>
-            <span>создана {formatDate(campaign.createdAt)}</span>
+            {created && <span>создана {created}</span>}
             {canTransferCampaigns() && campaign.customerName && <span>владелец {campaign.customerName}</span>}
             {campaign.publicId && campaign.status === 'ACTIVE' && (
               <Link to={`/campaigns/${campaign.publicId}`} className={ui.linkAccent}>
-                Как видят креаторы →
+                Как видят креаторы <Icon name="arrowRight" size={16} />
               </Link>
             )}
           </p>
@@ -206,12 +234,12 @@ const CampaignOverview = ({ campaign, onReload }) => {
         </div>
       </header>
 
-      {waitsForBudget(campaign) && (
+      {budgetKopecks != null && waitsForBudget(campaign) && (
         <p className={styles.waitingBudgetBanner}>
-          Кампания на паузе, пока у неё нулевой бюджет, — креаторы её пока не видят. Пополните кошелёк и
-          укажите бюджет: кампания запустится сама.{' '}
+          Бюджет равен нулю. Кампания на паузе и скрыта от авторов. Пополните кошелёк и
+          укажите бюджет для автоматического запуска.{' '}
           <Link to={`/app/campaigns/${campaign.id}/edit`} className={ui.linkAccent}>
-            Указать бюджет →
+            Указать бюджет <Icon name="arrowRight" size={16} />
           </Link>
         </p>
       )}
@@ -219,22 +247,24 @@ const CampaignOverview = ({ campaign, onReload }) => {
       <div className={ui.grid4}>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Подтверждённые просмотры</span>
-          <span className={ui.statValue}>{formatCompactViews(totalViews)}</span>
-          <span className={ui.statNote}>{formatViews(totalViews)} всего</span>
+          <span className={`${ui.statValue} ${layout.figure}`}>{totalViews == null ? '—' : formatCompactViews(totalViews)}</span>
+          <span className={ui.statNote}>{totalViews == null ? 'Статистика недоступна' : `Всего ${formatViews(totalViews)}`}</span>
         </div>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Потрачено</span>
           <FitRubles className={ui.statValue} kopecks={spentKopecks} />
-          <span className={ui.statNote}>{budgetPercent}% бюджета</span>
+          <span className={ui.statNote}>{budgetPercent == null ? 'Доля бюджета недоступна' : `${budgetPercent}% бюджета`}</span>
         </div>
         <div className={ui.stat}>
-          <span className={ui.statLabel}>Роликов в работе</span>
-          <span className={ui.statValue}>
-            {applicationsLoading ? <Skeleton width="2ch" /> : published.length}
+          <span className={ui.statLabel}>Одобрено роликов</span>
+          <span className={`${ui.statValue} ${layout.figure}`}>
+            {applicationsLoading ? <Skeleton width="2ch" /> : applicationsError ? '—' : published.length}
           </span>
           <span className={`${ui.statNote} ${creators ? ui.statUp : ''}`}>
             {applicationsLoading ? (
               <Skeleton width="60%" />
+            ) : applicationsError || creators == null ? (
+              'Нет данных об авторах'
             ) : (
               `${creators} ${pluralize(creators, ['креатор', 'креатора', 'креаторов'])}`
             )}
@@ -242,9 +272,11 @@ const CampaignOverview = ({ campaign, onReload }) => {
         </div>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Средняя цена просмотра</span>
-          <span className={ui.statValue}>{cpv > 0 ? formatRubles(Math.round(cpv)) : '—'}</span>
+          <span className={`${ui.statValue} ${layout.figure}`}>
+            {cpv == null ? '—' : cpv > 0 && cpv < 1 ? `< ${formatRubles(1)}` : formatRubles(Math.round(cpv))}
+          </span>
           <span className={ui.statNote}>
-            ставка {hasContentRates(campaign) ? campaignRateLabel(campaign) : isSnapshot(campaign) ? rateRange(campaignRates(campaign)) : formatRubles(campaign.ratePerThousandKopecks)} / 1 000
+            {rate ? `Ставка ${rate} за 1 000 просмотров` : 'Ставка недоступна'}
           </span>
         </div>
       </div>
@@ -252,42 +284,49 @@ const CampaignOverview = ({ campaign, onReload }) => {
       <div className={styles.analytics}>
         <section className={ui.card}>
           <h2 className={ui.cardTitle}>Бюджет кампании</h2>
-          <p className={styles.bigMoney}>{formatRubles(campaign.remainingKopecks ?? 0)}</p>
-          <p className={styles.bigMoneyNote}>Осталось на просмотры</p>
-          <BudgetBar budgetKopecks={campaign.budgetKopecks} spentKopecks={campaign.spentKopecks} />
+          <p className={styles.bigMoney}>{formatRubles(remainingKopecks ?? budgetKopecks)}</p>
           <p className={styles.bigMoneyNote}>
+            {remainingKopecks != null ? 'Осталось на просмотры' : budgetKopecks != null ? 'Выделено на кампанию' : 'Бюджет недоступен'}
+          </p>
+          {hasBudgetStats && <BudgetBar budgetKopecks={budgetKopecks} spentKopecks={spentKopecks} />}
+          <p className={layout.region}>
             Регион просмотров: {viewRegionLabel(campaign.viewRegion || DEFAULT_VIEW_REGION)}
-            {campaign.endsAt ? ` · приём до ${formatDay(campaign.endsAt)}` : ''}
+            {end ? ` · приём до ${end}` : ''}
           </p>
         </section>
         <section className={ui.card}>
           <h2 className={ui.cardTitle}>Воронка кампании</h2>
-          <ul className={styles.funnel}>
-            {funnel.map((row) => (
-              <li key={row.label} className={styles.funnelRow}>
-                <div className={styles.funnelHead}>
-                  <span className={styles.funnelLabel}>{row.label}</span>
-                  <span className={styles.funnelValue}>
-                    {applicationsLoading ? <Skeleton width="2ch" /> : row.value}
-                  </span>
-                  <span className={styles.funnelPercent}>
+          {applicationsError && !applicationsLoading ? (
+            <p className={ui.emptyText}>Данные воронки недоступны. Обновите список откликов.</p>
+          ) : (
+            <ul className={styles.funnel}>
+              {funnel.map((row) => {
+                const percent = applications.length && row.value != null
+                  ? (row.value / applications.length) * 100
+                  : null;
+                return (
+                  <li key={row.label} className={styles.funnelRow}>
+                    <div className={styles.funnelHead}>
+                      <span className={styles.funnelLabel}>{row.label}</span>
+                      <span className={styles.funnelValue}>
+                        {applicationsLoading ? <Skeleton width="2ch" /> : formatViews(row.value)}
+                      </span>
+                      <span className={styles.funnelPercent}>
+                        {applicationsLoading ? <Skeleton width="3ch" /> : percent == null ? '—' : `${Math.round(percent)}%`}
+                      </span>
+                    </div>
                     {applicationsLoading ? (
-                      <Skeleton width="3ch" />
+                      <Skeleton block height={6} radius={3} />
                     ) : (
-                      `${Math.round((row.value / funnelMax) * 100)}%`
+                      <div className={ui.track} aria-hidden="true">
+                        {percent != null && <div className={ui.fill} style={{ width: `${percent}%` }} />}
+                      </div>
                     )}
-                  </span>
-                </div>
-                {applicationsLoading ? (
-                  <Skeleton block height={6} radius={3} />
-                ) : (
-                  <div className={ui.track} aria-hidden="true">
-                    <div className={ui.fill} style={{ width: `${(row.value / funnelMax) * 100}%` }} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
 
@@ -298,22 +337,32 @@ const CampaignOverview = ({ campaign, onReload }) => {
         <button
           type="button"
           className={`${ui.btnSecondary} ${ui.btnSmall}`}
-          onClick={loadApplications}
+          onClick={() => {
+            setApplicationsLoading(true);
+            loadApplications();
+          }}
           disabled={applicationsLoading}
         >
           <Icon name="refresh" size={16} /> Обновить
         </button>
       </div>
       <section className={`${ui.card} ${styles.applications}`}>
-        {applicationsError && <p className={ui.errorBanner}>{applicationsError}</p>}
         {applicationsLoading ? (
           <ul className={styles.appList} aria-busy="true">
             {Array.from({ length: SKELETON_APPLICATIONS }, (_, index) => (
               <ApplicationRowSkeleton key={index} />
             ))}
           </ul>
+        ) : applicationsError ? (
+          <p role="alert" className={ui.errorBanner}>{applicationsError}</p>
         ) : applications.length === 0 ? (
-          <p className={ui.message}>Откликов пока нет. Активная кампания видна креаторам в офферах.</p>
+          <div className={styles.noApplications} role="status">
+            <h3 className={ui.emptyTitle}>Пока нет откликов</h3>
+            <p className={ui.emptyText}>Когда авторы откликнутся, здесь появятся их работы и статусы проверки.</p>
+            {campaign.publicId && campaign.status === 'ACTIVE' && (
+              <Link to={`/campaigns/${campaign.publicId}`} className={ui.btnSecondary}>Открыть оффер</Link>
+            )}
+          </div>
         ) : (
           <ul className={styles.appList}>
             {applications.map((application) => {
@@ -332,26 +381,21 @@ const CampaignOverview = ({ campaign, onReload }) => {
                       </span>
                       <span className={styles.appCreatorText}>
                         <span className={styles.appName}>
-                          {application.creatorName} <TrustBadge level={application.creatorTrustLevel} />
+                          {application.creatorName || 'Автор'} <TrustBadge level={application.creatorTrustLevel} />
                         </span>
                         <span className={styles.appMeta}>
-                          {application.platformDescription ||
-                            PLATFORM_LABELS[application.platform] ||
-                            application.platform}
-                          {application.contentTopic ? ` · ${application.contentTopic}` : ''}
-                          {' · '}
-                          {formatDate(application.createdAt)}
+                          {applicationMeta(application) || '—'}
                         </span>
                       </span>
                     </span>
                     <span className={styles.appCell}>
                       <span className={styles.appCellLabel}>Просмотры</span>
-                      <span className={styles.appCellValue}>{formatViews(application.views ?? 0)}</span>
+                      <span className={`${styles.appCellValue} ${layout.figure}`}>{formatViews(application.views)}</span>
                     </span>
                     <span className={styles.appCell}>
                       <span className={styles.appCellLabel}>Начислено</span>
-                      <span className={`${styles.appCellValue} ${ui.money}`}>
-                        {formatRubles(application.accruedKopecks ?? 0)}
+                      <span className={`${styles.appCellValue} ${ui.money} ${layout.figure}`}>
+                        {formatRubles(application.accruedKopecks)}
                       </span>
                     </span>
                     <span className={styles.appStatus}>
@@ -362,21 +406,20 @@ const CampaignOverview = ({ campaign, onReload }) => {
                       <span className={APPLICATION_CHIP[application.status] || ui.chipOutline}>
                         {application.statusDescription ||
                           APPLICATION_STATUS_LABELS[application.status] ||
-                          application.status}
+                          application.status || 'Статус неизвестен'}
                       </span>
                     </span>
                   </button>
 
                   {open && (
                     <div className={styles.appDetails}>
-                      <a
-                        className={styles.videoLink}
-                        href={application.videoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Icon name="external" size={16} /> {application.videoUrl}
-                      </a>
+                      {application.videoUrl ? (
+                        <a className={styles.videoLink} href={application.videoUrl} target="_blank" rel="noreferrer">
+                          <Icon name="external" size={16} /> {application.videoUrl}
+                        </a>
+                      ) : (
+                        <p className={styles.appMeta}>Нет ссылки на ролик</p>
+                      )}
                       {application.creatorTelegram && (
                         <p className={styles.appMeta}>Telegram: {application.creatorTelegram}</p>
                       )}
@@ -387,7 +430,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
                       {application.moderatedByName && (
                         <p className={styles.appMeta}>
                           Проверил: {application.moderatedByName}
-                          {application.moderatedAt ? `, ${formatDate(application.moderatedAt)}` : ''}
+                          {timestamp(application.moderatedAt) ? `, ${formatDate(application.moderatedAt)}` : ''}
                         </p>
                       )}
                       {application.campaignViewRegion && application.campaignViewRegion !== 'WORLD' && (
@@ -398,7 +441,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
                             </span>
                           ) : (
                             <>
-                              В расчёт: <b>{formatViews(application.payableViews ?? 0)}</b> просмотров
+                              Просмотры к оплате: <b>{formatViews(application.payableViews)}</b>
                             </>
                           )}
                         </p>
@@ -409,7 +452,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
                           onChanged={() => Promise.all([loadApplications(), onReload()])}
                         />
                       )}
-                      <CreatorSocials userId={application.creatorId} />
+                      {application.creatorId != null && <CreatorSocials userId={application.creatorId} />}
                       {application.fraudStatus === 'SUSPICIOUS' && (
                         <p className={ui.hintWarn}>
                           Антифрод заметил признаки накрутки: деньги креатору заморожены до решения
@@ -447,7 +490,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
       </section>
 
       <RejectDialog
-        subject={rejecting && `${rejecting.creatorName} · ${rejecting.publicId}`}
+        subject={rejecting && [rejecting.creatorName || 'Автор', rejecting.publicId].filter(Boolean).join(' · ')}
         busy={rejecting != null && busyApplicationId === rejecting.id}
         onCancel={() => setRejecting(null)}
         onConfirm={(reason) => handleApplicationStatus(rejecting, 'REJECTED', reason)}

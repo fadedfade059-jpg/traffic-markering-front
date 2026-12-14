@@ -5,6 +5,7 @@ import Skeleton from '../shared/Skeleton/Skeleton';
 import { errorMessage } from '../../shared/auth';
 import { OPERATION_STATUS_LABELS, WALLET_TRANSACTION_LABELS } from '../../shared/dictionaries';
 import { financeOperationLink } from '../../shared/routes';
+import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './FinanceOperations.module.css';
 
@@ -51,14 +52,13 @@ const FinanceOperations = () => {
   );
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Финансы</span>
           <h1 className={ui.title}>Все операции</h1>
           <p className={ui.subtitle}>
-            Одна таблица по всем кошелькам: пополнения рекламодателей, резервы под кампании,
-            начисления креаторам и выводы в USDT. У каждой строки видно, откуда и куда ушли деньги.
+            Найдите перевод по имени, кампании или адресу. Откройте операцию, чтобы сверить сумму и статус.
           </p>
         </div>
       </header>
@@ -98,21 +98,31 @@ const FinanceOperations = () => {
             </option>
           ))}
         </select>
-        <span className={styles.count}>
-          {loading ? <Skeleton width="6ch" /> : `${visible.length} из ${rows.length}`}
+        <span role="status" className={styles.count}>
+          {pageError ? '—' : loading ? <Skeleton width="6ch" /> : `${visible.length} из ${rows.length}`}
         </span>
       </div>
 
       <section className={ui.card}>
-        <OperationRows
-          rows={visible}
-          loading={loading}
-          error={pageError}
-          linkFor={financeOperationLink}
-          emptyText="Операций с такими условиями нет."
-        />
+        {pageError ? (
+          <Retry onRetry={load}>{pageError}</Retry>
+        ) : !loading && !visible.length ? (
+          <Empty
+            title={rows.length ? 'Операции не найдены' : 'Операций пока нет'}
+            icon={rows.length ? 'search' : 'wallet'}
+            reset={type || status || query ? () => { setType(''); setStatus(''); setQuery(''); } : null}
+          >
+            {rows.length ? 'Измените запрос, тип операции или статус.' : 'Здесь появится движение средств по кошелькам.'}
+          </Empty>
+        ) : (
+          <OperationRows
+            rows={visible}
+            loading={loading}
+            linkFor={financeOperationLink}
+          />
+        )}
       </section>
-    </div>
+    </Desk>
   );
 };
 

@@ -48,7 +48,7 @@
 }
 
 .kicker {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--color-muted);
 }
 
@@ -178,6 +178,51 @@
   }
 
   .stages {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
+  }
+}
+
+.card {
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid var(--color-border-strong);
+}
+
+.stageCurrent {
+  font-weight: 800;
+  color: var(--color-accent-deep);
+}
+
+.numbers {
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint, .warn, .reminder {
+  line-height: 1.55;
+}
+
+.actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width:600px) {
+  .card {
+    padding: 16px;
+  }
+  .head, .stages, .numbers, .footer {
+    flex-wrap: wrap;
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions>* {
+    flex: auto;
+    min-height: 44px;
   }
 }

@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -7,6 +8,7 @@ import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
 import { formatRubles, formatViews } from '../../shared/money';
 import { APPLICATION_STATUS_LABELS, PLATFORM_LABELS, formatDate } from '../../shared/dictionaries';
+import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './AdminFraud.module.css';
 
@@ -116,19 +118,17 @@ const AdminFraud = () => {
   };
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Антифрод</span>
           <h1 className={ui.title}>Подозрительные ролики</h1>
           <p className={ui.subtitle}>
-            Скоринг считается после каждого замера просмотров. С порога «на проверке» деньги копятся
-            на работе, но в кошелёк не уезжают; с порога «накрутка» начисление обнуляется. Решение
-            админа автоматика больше не перебивает. Репутация креаторов —{' '}
-            <Link to="/app/admin/fraud/creators" className={ui.accent}>
-              отдельно
+            Оценка обновляется после каждого замера. На проверке выплата приостановлена,
+            при подтверждённой накрутке начисление обнуляется. Решение администратора сохраняется.{' '}
+            <Link to="/app/admin/fraud/creators" className={ui.linkAccent}>
+              Репутация креаторов <Icon name="arrowRight" size={16} />
             </Link>
-            .
           </p>
         </div>
         <div className={ui.pageHeadActions}>
@@ -158,12 +158,19 @@ const AdminFraud = () => {
       </div>
 
       <section className={ui.card}>
-        {pageError && <p className={ui.errorBanner}>{pageError}</p>}
-
-        {loading ? (
+        {pageError ? (
+          <Retry onRetry={load}>{pageError}</Retry>
+        ) : loading ? (
           <AdminListSkeleton />
         ) : items.length === 0 ? (
-          <p className={ui.message}>Пусто: подозрительных роликов нет.</p>
+          <Empty
+            title="Роликов в этой группе нет"
+            icon="shield"
+            reset={filter !== 'all' ? () => setFilter('all') : null}
+            label="Все ролики"
+          >
+            Здесь появятся работы с выбранным статусом проверки.
+          </Empty>
         ) : (
           <ul className={styles.list}>
             {items.map((item) => {
@@ -288,7 +295,7 @@ const AdminFraud = () => {
           </ul>
         )}
       </section>
-    </div>
+    </Desk>
   );
 };
 

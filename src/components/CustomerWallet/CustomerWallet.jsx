@@ -119,7 +119,7 @@ const CustomerWallet = () => {
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Рекламодатель</span>
-          <h1 className={ui.title}>Финансы</h1>
+          <h1 className={ui.title}>Кошелёк</h1>
           <p className={ui.subtitle}>
             Баланс, резерв под кампании и операции
             {wallet?.updatedAt ? ` · обновлено ${formatDate(wallet.updatedAt)}` : ''}

@@ -15,6 +15,7 @@ import { financeOperationLink } from '../../shared/routes';
 import { errorMessage } from '../../shared/auth';
 import { formatRubInput, formatRubles, rubToKopecks } from '../../shared/money';
 import { formatDate } from '../../shared/dictionaries';
+import Desk, { Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './FinanceCustomer.module.css';
 
@@ -137,12 +138,13 @@ const FinanceCustomer = () => {
     </Link>
   );
 
-  if (!loading && pageError && !wallet) {
+  if (!loading && (pageError || !wallet)) {
     return (
-      <div className={ui.page}>
+      <Desk>
         {backLink}
-        <p className={ui.errorBanner}>{pageError}</p>
-      </div>
+        <h1 className={ui.title}>Кошелёк рекламодателя</h1>
+        <Retry onRetry={loadWallet}>{pageError || 'Сведения о кошельке недоступны.'}</Retry>
+      </Desk>
     );
   }
 
@@ -150,7 +152,7 @@ const FinanceCustomer = () => {
   const withdrawKopecks = rubToKopecks(amountRub);
 
   return (
-    <div className={ui.page}>
+    <Desk>
       {backLink}
       {loading ? (
         <SkeletonPageHead eyebrow="Кошелёк рекламодателя" />
@@ -158,7 +160,7 @@ const FinanceCustomer = () => {
         <header className={ui.pageHead}>
           <div className={ui.pageHeadMain}>
             <span className={ui.eyebrow}>Кошелёк рекламодателя</span>
-            <h1 className={ui.title}>{wallet.customerName || wallet.customerEmail}</h1>
+            <h1 className={ui.title}>{wallet.customerName || wallet.customerEmail || 'Кошелёк'}</h1>
             <p className={ui.subtitle}>
               {wallet.customerEmail}
               {wallet.customerCompany ? ` · ${wallet.customerCompany}` : ''}
@@ -283,15 +285,18 @@ const FinanceCustomer = () => {
 
       <section className={`${ui.card} ${styles.block}`}>
         <h2 className={ui.cardTitle}>Операции</h2>
-        <OperationRows
-          rows={transactions}
-          loading={transactionsLoading}
-          error={transactionsError}
-          linkFor={financeOperationLink}
-          emptyText="Операций по кошельку пока не было."
-        />
+        {transactionsError ? (
+          <Retry onRetry={loadTransactions}>{transactionsError}</Retry>
+        ) : (
+          <OperationRows
+            rows={transactions}
+            loading={transactionsLoading}
+            linkFor={financeOperationLink}
+            emptyText="Операций по кошельку пока не было."
+          />
+        )}
       </section>
-    </div>
+    </Desk>
   );
 };
 

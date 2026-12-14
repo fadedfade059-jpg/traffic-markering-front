@@ -33,7 +33,7 @@ const chipClass = (active) => `${ui.chip} ${active ? ui.chipActive : ''}`;
 const Choice = ({ value, options, onChange }) => (
   <div className={ui.chips}>
     {options.map(([key, label]) => (
-      <button key={key} type="button" className={chipClass(value === key)} onClick={() => onChange(key)}>
+      <button key={key} type="button" aria-pressed={value === key} className={chipClass(value === key)} onClick={() => onChange(key)}>
         {label}
       </button>
     ))}
@@ -59,6 +59,7 @@ const Range = ({ value, min, max, step = 1, onChange, suffix = '%' }) => (
 );
 
 const Studio = () => {
+  const [attempt, setAttempt] = useState(0);
   const [overview, setOverview] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -109,6 +110,8 @@ const Studio = () => {
 
   useEffect(() => {
     let alive = true;
+    setPageError('');
+    setLoading(true);
     Promise.all([studioApi.overview(), studioApi.jobs('all'), studioApi.templates(), studioApi.assets()])
       .then(([o, j, t, a]) => {
         if (!alive) return;
@@ -122,7 +125,7 @@ const Studio = () => {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (!loading) loadJobs(filter);
@@ -428,22 +431,27 @@ const Studio = () => {
   if (loading) {
     return (
       <div className={ui.page} aria-busy="true">
-        <SkeletonPageHead eyebrow="Монтаж роликов" title="Видео-студия" />
+        <SkeletonPageHead eyebrow="Монтаж роликов" title="Видеостудия" />
         <Skeleton block height={420} radius="var(--card-radius)" />
       </div>
     );
   }
 
-  if (pageError && !overview) {
+  if (!overview) {
     return (
       <div className={ui.page}>
-        <p className={ui.errorBanner}>{pageError}</p>
+        <div className={ui.empty} role="alert">
+          <h1 className={ui.emptyTitle}>Студия недоступна</h1>
+          <p className={ui.emptyText}>{pageError || 'Не удалось получить настройки студии.'}</p>
+          <button type="button" className={ui.btnSecondary} onClick={() => setAttempt((n) => n + 1)}>Повторить</button>
+        </div>
       </div>
     );
   }
 
-  const telegram = overview.telegram;
-  const quota = overview.unlimited ? 'Без лимита' : `Осталось сегодня: ${overview.remaining} из ${overview.dailyLimit}`;
+  const telegram = overview.telegram || {};
+  const quota = overview.unlimited ? 'Без лимита' :
+    overview.remaining == null || overview.dailyLimit == null ? null : `Осталось сегодня: ${overview.remaining} из ${overview.dailyLimit}`;
   const isSplit = settings.splitPlace !== 'off';
   const activeTemplate = templates.find((t) => t.active);
 
@@ -452,14 +460,18 @@ const Studio = () => {
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Монтаж роликов</span>
-          <h1 className={ui.title}>Видео-студия</h1>
+          <h1 className={ui.title}>Видеостудия</h1>
           <p className={ui.subtitle}>
-            Баннер, фон, субтитры и формат для коротких видео — здесь и в Telegram-боте. {quota}
+            Загрузите видео, выберите формат и добавьте баннер или субтитры.
           </p>
+        </div>
+        <div className={ui.pageHeadActions}>
+          {quota && <span className={ui.chip}>{quota}</span>}
+          <a className={ui.btnSecondary} href="#videos">Мои видео</a>
         </div>
       </header>
 
-      {!overview.rendererAvailable && (
+      {overview.rendererAvailable === false && (
         <p className={ui.errorBanner}>
           Сервер рендера сейчас недоступен: задачи встанут в очередь и соберутся, когда он вернётся.
         </p>
@@ -589,6 +601,12 @@ const Studio = () => {
             onClick={() => fileRef.current?.click()}
             role="button"
             tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileRef.current?.click();
+              }
+            }}
           >
             <input
               ref={fileRef}
@@ -605,7 +623,12 @@ const Studio = () => {
               <span>
                 Перетащите исходное видео или <strong>выберите файл</strong>
                 <br />
-                <span className={ui.muted}>MP4, MOV, WebM, MKV · до 80 МиБ и 120 секунд</span>
+                <span className={ui.muted}>
+                  MP4, MOV, WebM, MKV
+                  {!overview.unlimited && overview.sourceMaxBytes != null &&
+                    ' · до ' + Math.round(overview.sourceMaxBytes / 1024 / 1024) + ' МиБ'}
+                  {' · до 120 секунд'}
+                </span>
               </span>
             )}
           </div>
@@ -744,7 +767,7 @@ const Studio = () => {
                 >
                   Случайный
                 </button>
-                {overview.presets.map((preset) => (
+                {(overview.presets || []).map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
@@ -1141,19 +1164,28 @@ const Studio = () => {
         </aside>
       </div>
 
-      <section className={ui.card}>
+      <section id="videos" className={ui.card}>
         <div className={ui.sectionHead}>
           <h2 className={ui.sectionTitle}>Мои видео</h2>
           <div className={ui.chips}>
             {FILTERS.map((f) => (
-              <button key={f.key} type="button" className={chipClass(filter === f.key)} onClick={() => setFilter(f.key)}>
+              <button key={f.key} type="button" aria-pressed={filter === f.key} className={chipClass(filter === f.key)} onClick={() => setFilter(f.key)}>
                 {f.label}
               </button>
             ))}
           </div>
         </div>
         {jobs.length === 0 ? (
-          <p className={ui.muted}>Здесь появятся ролики с сайта и из Telegram. Готовый файл хранится 48 часов.</p>
+          <div className={styles.jobsEmpty} role="status">
+            {filter === 'all' ? (
+              <p>Пока нет роликов. После запуска монтажа здесь появится статус обработки. Готовый файл хранится 48 часов.</p>
+            ) : (
+              <>
+                <p>В этом разделе пока нет видео.</p>
+                <button type="button" className={ui.btnSecondary} onClick={() => setFilter('all')}>Показать все</button>
+              </>
+            )}
+          </div>
         ) : (
           <ul className={styles.jobs}>
             {jobs.map((job) => (

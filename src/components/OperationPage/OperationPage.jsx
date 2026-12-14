@@ -12,6 +12,7 @@ import UsdtQuote from '../shared/UsdtQuote/UsdtQuote';
 import { errorMessage } from '../../shared/auth';
 import { formatRubles } from '../../shared/money';
 import useCountdown, { formatCountdown } from '../../shared/useCountdown';
+import Desk, { Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './OperationPage.module.css';
 
@@ -165,20 +166,21 @@ const OperationPage = ({ scope = 'earnings' }) => {
 
   if (loading) {
     return (
-      <div className={`${ui.page} ${styles.narrow}`} aria-busy="true">
+      <Desk className={styles.narrow} aria-busy="true">
         {backLink}
         <SkeletonPageHead eyebrow="Операция" subtitle={false} />
         <TransferCardSkeleton />
-      </div>
+      </Desk>
     );
   }
 
-  if (pageError && !detail) {
+  if (pageError || !detail?.transaction) {
     return (
-      <div className={`${ui.page} ${styles.narrow}`}>
+      <Desk className={styles.narrow}>
         {backLink}
-        <p className={ui.errorBanner}>{pageError}</p>
-      </div>
+        <h1 className={ui.title}>Операция</h1>
+        <Retry onRetry={load}>{pageError || 'Сведения об операции недоступны.'}</Retry>
+      </Desk>
     );
   }
 
@@ -204,7 +206,7 @@ const OperationPage = ({ scope = 'earnings' }) => {
     );
 
   return (
-    <div className={`${ui.page} ${styles.narrow}`}>
+    <Desk className={styles.narrow}>
       {backLink}
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
@@ -436,12 +438,12 @@ const OperationPage = ({ scope = 'earnings' }) => {
               Отправка USDT, скриншоты и отклонение — на странице заявки.
             </p>
             <Link to={`/app/finance/payouts/${transaction.publicId}`} className={ui.btnPrimary}>
-              Открыть заявку →
+              Открыть заявку <Icon name="arrowRight" size={16} />
             </Link>
           </div>
         )}
       </TransferCard>
-    </div>
+    </Desk>
   );
 };
 

@@ -65,12 +65,16 @@ const reviewRows = (form, topic) => ({
   budget: [
     form.contentRates.length > 0
       ? [
-          'Ставки по тематикам',
+          'Ставки за 1 000 просмотров по тематикам',
           form.contentRates
             .map((rate) => `${rate.name.trim() || '—'}: ${moneyOrDash(rate.rateRub)}`)
             .join(' · '),
         ]
-      : ['Ставка за 1 000 просмотров', moneyOrDash(form.rateRub)],
+      : ['Ставка за 1 000 просмотров', moneyOrDash(form.rateRub)],
+    ...(form.paymentModel === 'SNAPSHOT' ? [
+      ...(form.promoUrl.trim() || form.linkBonusRub ? [['Надбавка за ссылку на 1 000 просмотров', moneyOrDash(form.linkBonusRub)]] : []),
+      ...(form.promoCode.trim() || form.promoBonusRub ? [['Надбавка за промокод на 1 000 просмотров', moneyOrDash(form.promoBonusRub)]] : []),
+    ] : []),
     ['Общий бюджет', moneyOrDash(form.budgetRub)],
     ['Оплата', form.minPaidViews ? `от ${form.minPaidViews} просмотров` : 'с первого просмотра'],
     ['Потолок за ролик', form.maxPaidViews ? `${form.maxPaidViews} просмотров` : 'без потолка'],
@@ -124,18 +128,22 @@ const LaunchReview = ({ form, topic, onEdit, disabled }) => {
       {missing.length > 0 ? (
         <p className={ui.hintWarn}>Чтобы запустить кампанию, заполните: {missing.join(', ')}.</p>
       ) : (
-        <p className={ui.hintOk}>
-          Всё готово. После запуска кампания появится в офферах, и креаторы начнут откликаться.
-        </p>
+        !(rubToKopecks(form.budgetRub) > 0) ? (
+          <p className={ui.hintWarn}>Бюджет пока не выделен. Проверьте сумму и условия запуска.</p>
+        ) : rubToKopecks(form.minPayoutRub) > rubToKopecks(form.budgetRub) ? (
+          <p className={ui.hintWarn}>Порог вывода выше бюджета кампании. Проверьте суммы перед запуском.</p>
+        ) : (
+          <p className={ui.hintOk}>Обязательные поля заполнены. Проверьте ставки и бюджет перед запуском.</p>
+        )
       )}
     </div>
   );
 };
 
 const submitLabel = ({ next, saving, returnToReview }) => {
-  if (!next) return saving ? 'Запуск…' : 'Запустить кампанию →';
+  if (!next) return saving ? 'Запуск…' : 'Запустить кампанию';
   if (saving) return 'Сохраняем…';
-  return returnToReview ? 'Вернуться к проверке →' : `Далее: ${next.title.toLowerCase()} →`;
+  return returnToReview ? 'Вернуться к проверке' : `Далее: ${next.title.toLowerCase()}`;
 };
 
 const initialStep = (campaign, requestedId) => {
@@ -348,7 +356,7 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
                   onClick={() => goTo(step - 1)}
                   disabled={busy}
                 >
-                  ← Назад
+                  <Icon name="arrowLeft" size={16} /> Назад
                 </button>
               )}
               <button

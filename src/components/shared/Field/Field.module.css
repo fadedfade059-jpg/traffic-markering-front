@@ -71,3 +71,12 @@
 .frame > [aria-invalid='true'] ~ .label {
   color: var(--color-danger);
 }
+
+.frame:focus-within {
+  box-shadow: var(--focus-ring);
+  border-color: var(--color-accent);
+}
+
+.label {
+  font-weight: 700;
+}

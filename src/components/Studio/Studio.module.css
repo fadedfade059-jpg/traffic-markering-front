@@ -229,7 +229,7 @@
   padding: 4px;
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .presetRandom {
@@ -401,4 +401,34 @@
   .templateSave button {
     flex: 1 1 100%;
   }
+}
+
+.telegram { border-inline-start: 4px solid var(--color-accent); }
+.telegramActions, .telegramActions select, .inline label { max-width: 100%; }
+.telegramActions select { min-width: 0; }
+.drop { min-height: 150px; border-color: var(--color-accent-deep); }
+.drop strong { color: var(--color-accent-deep); }
+.quickItem, .editor, .telegramText { overflow-wrap: anywhere; min-width: 0; }
+.group { padding: 0 14px; }
+.group > summary { padding-block: 15px; }
+.group[open] { padding-bottom: 16px; }
+.group[open] > summary { border-bottom: 1px solid var(--color-border); }
+.jobsEmpty {
+  padding: 16px;
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  border-radius: var(--field-radius);
+  line-height: 1.5;
+}
+.jobsEmpty p { margin: 0; }
+.jobsEmpty button { margin-top: 12px; }
+@media (max-width: 1280px) {
+  .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .editor, .side { gap: 12px; }
+  .telegramActions > *, .submit > button { width: 100%; }
+  .quickItem { padding: 10px; font-size: 14px; }
+  .jobHead { flex-wrap: wrap; }
+  .range input { min-width: 0; }
 }

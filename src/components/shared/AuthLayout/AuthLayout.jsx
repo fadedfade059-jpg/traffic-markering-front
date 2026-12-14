@@ -9,6 +9,7 @@ const AuthLayout = ({ title, caption, children, footer }) => (
       <Link to="/" className={styles.brand} aria-label="На главную">
         <Logo withText />
       </Link>
+      <Link to="/info" className={styles.help}>Как это работает</Link>
     </header>
     <main className={styles.main}>
       <div className={styles.box}>

@@ -1,4 +1,5 @@
-import React, { useCallback } from 'react';
+import Icon from '../shared/Icon/Icon';
+import React, { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRequest } from '../AppHome/useRequest';
 import { plural } from '../AppHome/homeStats';
@@ -25,7 +26,8 @@ const pageFromSearch = (searchParams) => {
 const CreatorRating = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = pageFromSearch(searchParams);
-  const loader = useCallback(() => loadRatingPage(page - 1), [page]);
+  const [attempt, setAttempt] = useState(0);
+  const loader = useCallback(() => loadRatingPage(page - 1), [page, attempt]);
   const { data, error, loading } = useRequest(true, loader);
 
   const rows = data?.items ?? [];
@@ -41,32 +43,43 @@ const CreatorRating = () => {
     <div className={ui.page}>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
-          <span className={ui.eyebrow}>Рейтинг</span>
+          <span className={ui.eyebrow}>Просмотры и начисления</span>
           <h1 className={ui.title}>Рейтинг креаторов</h1>
           <p className={ui.subtitle}>
-            Кто больше всех заработал на просмотрах. Нажмите на креатора, чтобы увидеть заработок
-            по каждому объявлению.
+            Откройте имя автора, чтобы увидеть начисления по каждому офферу.
           </p>
         </div>
       </header>
 
-      {error && <p className={ui.errorBanner}>{errorMessage(error, 'Не удалось загрузить рейтинг')}</p>}
-
-      <section className={ui.card}>
-        {!loading && !error && rows.length === 0 ? (
-          <p className={ui.message}>
-            {page > 1 && total > 0
-              ? 'На этой странице никого нет.'
-              : 'Пока никто не получил начислений.'}
+      {error ? (
+        <div className={ui.empty} role="alert">
+          <h2 className={ui.emptyTitle}>Рейтинг недоступен</h2>
+          <p className={ui.emptyText}>{errorMessage(error, 'Не удалось загрузить список авторов.')}</p>
+          <button type="button" className={ui.btnSecondary} onClick={() => setAttempt((n) => n + 1)}>
+            Повторить
+          </button>
+        </div>
+      ) : !loading && rows.length === 0 ? (
+        <section className={ui.empty} role="status">
+          <h2 className={ui.emptyTitle}>{page > 1 ? 'Страница пуста' : 'Пока нет начислений'}</h2>
+          <p className={ui.emptyText}>
+            {page > 1 ? 'Посмотрите первые места в рейтинге.' : 'Авторы появятся здесь после первых начислений за просмотры.'}
           </p>
-        ) : (
+          {page > 1 ? (
+            <button type="button" className={ui.btnSecondary} onClick={() => goTo(1)}>В начало рейтинга</button>
+          ) : (
+            <Link to="/app/board" className={ui.btnPrimary}>Посмотреть офферы</Link>
+          )}
+        </section>
+      ) : (
+        <section className={ui.card}>
           <div className={ui.tableWrap}>
-            <table className={ui.table}>
+            <table className={[ui.table, styles.ranking].join(" ")}>
               <thead>
                 <tr>
                   <th className={styles.placeCol}>Место</th>
                   <th>Креатор</th>
-                  <th className={ui.right}>Объявлений</th>
+                  <th className={ui.right}>Офферов</th>
                   <th className={ui.right}>Заработано</th>
                 </tr>
               </thead>
@@ -79,15 +92,15 @@ const CreatorRating = () => {
                         <span className={styles.place}>{MEDALS[row.place] || row.place}</span>
                       </td>
                       <td>
-                        <Link to={`/app/rating/${row.userId}`} className={styles.who}>
+                        <Link state={{ page }} to={`/app/rating/${row.userId}`} className={styles.who}>
                           <span className={ui.avatar} aria-hidden="true">
                             {initials(row.name)}
                           </span>
                           <span className={styles.whoName}>{row.name}</span>
                         </Link>
                       </td>
-                      <td className={ui.right}>{row.campaignsCount}</td>
-                      <td className={`${ui.right} ${ui.money} ${ui.success}`}>
+                      <td data-label="Офферов" className={ui.right}>{row.campaignsCount}</td>
+                      <td data-label="Заработано" className={`${ui.right} ${ui.money} ${ui.success}`}>
                         {formatRubles(row.earnedKopecks)}
                       </td>
                     </tr>
@@ -95,15 +108,15 @@ const CreatorRating = () => {
               </tbody>
             </table>
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       <div className={styles.pager}>
         <span className={ui.muted}>
           {loading ? (
             <Skeleton width="16rem" />
           ) : total > 0 ? (
-            `${total} ${plural(total, ['креатор', 'креатора', 'креаторов'])} · обновлено ${formatUpdated(data.updatedAt)}`
+            `${total} ${plural(total, ['креатор', 'креатора', 'креаторов'])}` + (data.updatedAt ? ' · обновлено ' + formatUpdated(data.updatedAt) : '')
           ) : null}
         </span>
         {totalPages > 1 && (
@@ -114,7 +127,7 @@ const CreatorRating = () => {
               disabled={loading || page <= 1}
               onClick={() => goTo(page - 1)}
             >
-              ← Назад
+              <Icon name="arrowLeft" size={16} /> Назад
             </button>
             <span className={styles.pagerLabel}>
               {page} из {totalPages}
@@ -125,7 +138,7 @@ const CreatorRating = () => {
               disabled={loading || page >= totalPages}
               onClick={() => goTo(page + 1)}
             >
-              Дальше →
+              Дальше <Icon name="arrowRight" size={16} />
             </button>
           </nav>
         )}

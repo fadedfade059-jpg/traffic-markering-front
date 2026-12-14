@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../apiClient';
@@ -62,8 +63,8 @@ const CreatorHome = () => {
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Креатор</span>
-          <h1 className={ui.title}>{userName ? `Привет, ${userName}` : 'Привет'}</h1>
-          <p className={ui.subtitle}>Твои идеи работают. Посмотрим на результат.</p>
+          <h1 className={ui.title}>{userName ? `Привет, ${userName}` : 'Обзор работ'}</h1>
+          <p className={ui.subtitle}>Здесь собраны ваши работы, просмотры и начисления.</p>
         </div>
         <div className={ui.pageHeadActions}>
           <Link to="/app/board" className={ui.btnPrimary}>
@@ -79,7 +80,7 @@ const CreatorHome = () => {
             {plural(stats.awaitingVideo, ['оффер ждёт', 'оффера ждут', 'офферов ждут'])} ссылку на
             ролик
           </span>
-          <span className={styles.attentionArrow}>→</span>
+          <span className={styles.attentionArrow}><Icon name="arrowRight" size={16} /></span>
         </Link>
       )}
 
@@ -90,7 +91,7 @@ const CreatorHome = () => {
             {plural(awaitingPayouts, ['выплата ждёт', 'выплаты ждут', 'выплат ждут'])} вашего
             подтверждения
           </span>
-          <span className={styles.attentionArrow}>→</span>
+          <span className={styles.attentionArrow}><Icon name="arrowRight" size={16} /></span>
         </Link>
       )}
 
@@ -117,21 +118,21 @@ const CreatorHome = () => {
               )}
             </span>
             <Link to="/app/earnings" className={ui.btnOnAccent}>
-              Вывести средства
+              {balance > 0 ? 'Вывести средства' : 'К начислениям'}
             </Link>
           </div>
         </section>
 
         <div className={styles.creatorStats}>
           <div className={ui.stat}>
-            <span className={ui.statLabel}>Твои просмотры</span>
+            <span className={ui.statLabel}>Просмотры роликов</span>
             <span className={ui.statValue}>
               {applications.loading ? <Skeleton width="5ch" /> : formatViews(stats.views)}
             </span>
             <span className={ui.statNote}>по одобренным работам</span>
           </div>
           <div className={ui.stat}>
-            <span className={ui.statLabel}>Активные работы</span>
+            <span className={ui.statLabel}>Одобренные работы</span>
             <span className={ui.statValue}>
               {applications.loading ? <Skeleton width="2ch" /> : stats.approved}
             </span>
@@ -141,7 +142,7 @@ const CreatorHome = () => {
               ) : stats.pending > 0 ? (
                 `${stats.pending} ${plural(stats.pending, ['ждёт', 'ждут', 'ждут'])} модерации`
               ) : (
-                'всё одобрено'
+                activeRows.length ? 'нет работ на проверке' : 'пока нет активных работ'
               )}
             </span>
           </div>
@@ -156,7 +157,7 @@ const CreatorHome = () => {
               )}
             </span>
             <Link to="/app/profile#socials" className={ui.linkAccent}>
-              Управлять →
+              Управлять <Icon name="arrowRight" size={16} />
             </Link>
           </div>
         </div>
@@ -165,7 +166,7 @@ const CreatorHome = () => {
       <div className={ui.sectionHead}>
         <h2 className={ui.sectionTitle}>Мои работы</h2>
         <Link to="/app/applications" className={ui.sectionLink}>
-          Все работы →
+          Все работы <Icon name="arrowRight" size={16} />
         </Link>
       </div>
       <div className={ui.chips} role="tablist" aria-label="Фильтр работ">
@@ -216,7 +217,7 @@ const CreatorHome = () => {
       <div className={ui.sectionHead}>
         <h2 className={ui.sectionTitle}>Последние начисления</h2>
         <Link to="/app/earnings" className={ui.sectionLink}>
-          Финансы →
+          Финансы <Icon name="arrowRight" size={16} />
         </Link>
       </div>
       <section className={ui.card}>
