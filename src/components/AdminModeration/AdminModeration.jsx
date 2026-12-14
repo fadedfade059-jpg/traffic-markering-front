@@ -140,7 +140,7 @@ const AdminModeration = () => {
                         className={styles.statsVideo}
                         src={application.statsRecordingUrl}
                         controls
-                        preload="metadata"
+                        preload="none"
                       />
                       <a className={styles.videoLink} href={application.statsRecordingUrl} target="_blank" rel="noreferrer">
                         Открыть запись
