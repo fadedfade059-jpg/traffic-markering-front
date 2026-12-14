@@ -154,7 +154,7 @@ const CreatorEarnings = () => {
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Креатор</span>
           <h1 className={ui.title}>Мой заработок</h1>
-          <p className={ui.subtitle}>После одобрения ролика деньги остаются в холде 7 дней. Затем они пополняют общий баланс.</p>
+          <p className={ui.subtitle}>Начисления приходят раз в сутки и пополняют общий баланс.</p>
         </div>
         <div className={ui.pageHeadActions}>
           <button
@@ -194,7 +194,7 @@ const CreatorEarnings = () => {
         <div className={ui.stat}>
           <span className={ui.statLabel}>Ждёт зачисления</span>
           {amount(wallet?.pendingKopecks, ui.statValue)}
-          <span className={ui.statNote}>Включает деньги в холде. Суммы на проверке антифрода здесь не показаны.</span>
+          <span className={ui.statNote}>Просмотры моложе 7 дней. Суммы на проверке антифрода здесь не показаны.</span>
         </div>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Выплачено за всё время</span>
@@ -214,7 +214,7 @@ const CreatorEarnings = () => {
       <section className={ui.card} aria-labelledby="path-title" style={{marginBottom:20}}>
         <h2 className={styles.infoTitle} id="path-title">Когда можно вывести деньги</h2>
         <ol style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 212px),1fr))",gap:18,padding:0,margin:"18px 0 0",listStyle:"none"}}>
-          {[[ "Подача", "В течение 7 дней после публикации отправьте ссылку. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "До 7 дней с подачи заявки. Проверяем соответствие брифу. Запись экрана нужна только для проверки географии." ],[ "Холд", "После одобрения ролика сумма за него остаётся в холде ещё 7 дней. До окончания холда вывести её нельзя." ],[ "Вывод", "Доход по всем офферам складывается. Когда на балансе будет от " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
+          {[[ "Подача", "Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "Модератор проверяет соответствие брифу. Пока работу не одобрили, деньги не начисляются." ],[ "Начисление", "Учитываем просмотры старше 7 дней. Начисления приходят раз в сутки на общий баланс." ],[ "Вывод", "Доход по всем офферам складывается. Когда на балансе будет от " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
         </ol>
       </section>
       {formOpen && (
@@ -329,7 +329,7 @@ const CreatorEarnings = () => {
           linkFor={(row) => `/app/earnings/${row.publicId}`}
           emptyText={
             filter === 'all'
-              ? 'Пока нет операций. Здесь появятся начисления после холда и заявки на вывод.'
+              ? 'Пока нет операций. Здесь появятся начисления и заявки на вывод.'
               : 'Операций такого типа пока нет.'
           }
         />
