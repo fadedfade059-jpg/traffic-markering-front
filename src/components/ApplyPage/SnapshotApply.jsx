@@ -6,6 +6,8 @@ import FieldError from '../shared/FieldError/FieldError';
 import PlacementRates, { variantKey } from '../shared/Placement/PlacementRates';
 import PlacementMaterials from '../shared/Placement/PlacementMaterials';
 import ProofPicker from '../shared/Placement/ProofPicker';
+import StatsRecordingPicker from '../shared/Placement/StatsRecordingPicker';
+import { STATS_RECORDING_REQUIRED } from '../../shared/statsRecording';
 import { errorMessage } from '../../shared/auth';
 import { formatDate, PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay } from '../../shared/dates';
@@ -94,6 +96,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
   const [quote, setQuote] = useState(null);
   const [linkProof, setLinkProof] = useState(null);
   const [promoProof, setPromoProof] = useState(null);
+  const [statsRecording, setStatsRecording] = useState(null);
   const [commentUrl, setCommentUrl] = useState('');
   const [comment, setComment] = useState('');
   const [formError, setFormError] = useState('');
@@ -198,6 +201,10 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
       setFormError('Приложите скриншот или запись экрана с закреплённым комментарием — или выберите вариант без промокода');
       return;
     }
+    if (!statsRecording) {
+      setFormError(STATS_RECORDING_REQUIRED);
+      return;
+    }
     setFormError('');
     setConfirming(true);
   };
@@ -213,6 +220,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
         linkProofKey: linkProof?.key || null,
         promoProofKey: promoProof?.key || null,
         promoCommentUrl: commentUrl.trim() || null,
+        statsRecordingKey: statsRecording.key,
         comment: comment.trim() || null,
       });
       toast.success('Работа подана — просмотры зафиксированы');
@@ -382,6 +390,19 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
                   </section>
                 </>
               )}
+
+              <div className={ui.divider} />
+              <section className={placementStyles.section}>
+                <h2 className={placementStyles.sectionTitle}>Статистика ролика</h2>
+                <StatsRecordingPicker
+                  value={statsRecording}
+                  onChange={(value) => {
+                    setStatsRecording(value);
+                    setFormError('');
+                  }}
+                  disabled={disabled}
+                />
+              </section>
 
               <div className={styles.field}>
                 <label htmlFor="snapshot-comment" className={ui.label}>

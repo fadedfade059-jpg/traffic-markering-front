@@ -5,8 +5,20 @@ import { proofTypeError, uploadProof } from '../../../shared/placement';
 import ui from '../../../shared/ui.module.css';
 import styles from './Placement.module.css';
 
-/** Один скриншот или запись экрана: грузится сразу в хранилище, наружу уходит ключ. */
-const ProofPicker = ({ value, onChange, label, hint, disabled = false }) => {
+/**
+ * Один скриншот или запись экрана: грузится сразу в хранилище, наружу уходит ключ.
+ * validate/upload/accept — для других загрузок (запись статистики ролика).
+ */
+const ProofPicker = ({
+  value,
+  onChange,
+  label,
+  hint,
+  disabled = false,
+  validate = proofTypeError,
+  upload = uploadProof,
+  accept = 'image/*,video/mp4,video/quicktime,video/webm',
+}) => {
   const id = useId();
   const [progress, setProgress] = useState(null);
 
@@ -14,14 +26,14 @@ const ProofPicker = ({ value, onChange, label, hint, disabled = false }) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const error = proofTypeError(file);
+    const error = validate(file);
     if (error) {
       toast.error(error);
       return;
     }
     setProgress(0);
     try {
-      const key = await uploadProof(file, setProgress);
+      const key = await upload(file, setProgress);
       onChange({ key, name: file.name });
     } catch (err) {
       toast.error(errorMessage(err, 'Не удалось загрузить файл'));
@@ -39,7 +51,7 @@ const ProofPicker = ({ value, onChange, label, hint, disabled = false }) => {
           id={id}
           type="file"
           className={styles.fileInput}
-          accept="image/*,video/mp4,video/quicktime,video/webm"
+          accept={accept}
           onChange={handleFile}
           disabled={disabled || uploading}
         />
