@@ -88,6 +88,20 @@
   overflow-wrap: anywhere;
 }
 
+.statsRecording {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.statsVideo {
+  max-width: 100%;
+  max-height: 420px;
+  border-radius: var(--field-radius);
+  background: #000;
+}
+
 .videoLink:hover {
   color: var(--color-accent-hover);
 }

@@ -21,6 +21,8 @@ import { isSnapshot, rateRange, workRates } from '../../shared/placement';
 import { campaignRateLabel, hasContentRates } from '../../shared/contentRates';
 import ContentTopicPicker from '../shared/ContentTopicPicker/ContentTopicPicker';
 import SubmitConfirmDialog from '../shared/SubmitConfirmDialog/SubmitConfirmDialog';
+import StatsRecordingPicker from '../shared/Placement/StatsRecordingPicker';
+import { STATS_RECORDING_REQUIRED } from '../../shared/statsRecording';
 import SnapshotApply from './SnapshotApply';
 import ui from '../../shared/ui.module.css';
 import styles from './ApplyPage.module.css';
@@ -86,6 +88,8 @@ const ApplyPage = () => {
   const [formError, setFormError] = useState('');
   const [videoUrlError, setVideoUrlError] = useState('');
   const [topicError, setTopicError] = useState('');
+  const [statsRecording, setStatsRecording] = useState(null);
+  const [statsError, setStatsError] = useState('');
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [accounts, setAccounts] = useState(null);
@@ -187,6 +191,10 @@ const ApplyPage = () => {
       setTopicError('Выберите тематику ролика — от неё зависит ставка');
       return;
     }
+    if (!statsRecording) {
+      setStatsError(STATS_RECORDING_REQUIRED);
+      return;
+    }
 
     setFormError('');
     setConfirming(true);
@@ -199,10 +207,22 @@ const ApplyPage = () => {
     try {
       const comment = form.comment.trim() || null;
       const contentTopic = form.contentTopic || null;
+      const statsRecordingKey = statsRecording.key;
       if (workInProgress) {
-        await apiClient.api.attachVideo(workInProgress.id, { videoUrl, comment, contentTopic });
+        await apiClient.api.attachVideo(workInProgress.id, {
+          videoUrl,
+          comment,
+          contentTopic,
+          statsRecordingKey,
+        });
       } else {
-        await apiClient.api.apply({ campaignId: campaign.id, videoUrl, comment, contentTopic });
+        await apiClient.api.apply({
+          campaignId: campaign.id,
+          videoUrl,
+          comment,
+          contentTopic,
+          statsRecordingKey,
+        });
       }
       toast.success('Ролик отправлен — ждём решения заказчика');
       navigate('/app/applications');
@@ -333,6 +353,19 @@ const ApplyPage = () => {
                 disabled={sending || inactive}
                 error={topicError}
               />
+
+              <div className={styles.field}>
+                <StatsRecordingPicker
+                  value={statsRecording}
+                  onChange={(value) => {
+                    setStatsRecording(value);
+                    setStatsError('');
+                    setFormError('');
+                  }}
+                  disabled={sending || inactive}
+                />
+                <FieldError>{statsError}</FieldError>
+              </div>
 
               <div className={styles.field}>
                 <label htmlFor="apply-comment" className={ui.label}>
