@@ -133,6 +133,23 @@ const AdminModeration = () => {
                     {application.videoUrl}
                   </a>
 
+                  {application.statsRecordingUrl ? (
+                    <div className={styles.statsRecording}>
+                      <span className={ui.label}>Статистика от креатора: просмотры, гео, возраст</span>
+                      <video
+                        className={styles.statsVideo}
+                        src={application.statsRecordingUrl}
+                        controls
+                        preload="none"
+                      />
+                      <a className={styles.videoLink} href={application.statsRecordingUrl} target="_blank" rel="noreferrer">
+                        Открыть запись
+                      </a>
+                    </div>
+                  ) : (
+                    <p className={styles.meta}>Запись статистики не приложена</p>
+                  )}
+
                   {application.comment && <p className={styles.review}>{application.comment}</p>}
 
                   {application.placement && <PlacementReview application={application} onChanged={load} />}

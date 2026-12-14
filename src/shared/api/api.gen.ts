@@ -679,6 +679,12 @@ export interface ApplicationVideoRequestDTO {
    * @example "CS и Dota 2"
    */
   contentTopic?: string;
+  /**
+   * Запись экрана со статистикой ролика из /api/files/stats-recording/presign: просмотры, география и возраст аудитории; обязательна при подаче ролика
+   * @minLength 0
+   * @maxLength 512
+   */
+  statsRecordingKey?: string;
 }
 
 /** Отклик креатора: и в списке заказчика, и в списке креатора */
@@ -721,6 +727,8 @@ export interface ApplicationDTO {
    */
   platformDescription?: string;
   videoUrl?: string;
+  /** Временная ссылка на запись экрана со статистикой ролика; null — не приложена */
+  statsRecordingUrl?: string;
   comment?: string;
   /** Статус: IN_PROGRESS (взят в работу, ролика ещё нет), PENDING, APPROVED, REJECTED, COMPLETED */
   status?: string;
@@ -1729,6 +1737,12 @@ export interface ApplicationCreateRequestDTO {
    * @example "CS и Dota 2"
    */
   contentTopic?: string;
+  /**
+   * Запись экрана со статистикой ролика из /api/files/stats-recording/presign: просмотры, география и возраст аудитории; обязательна при подаче ролика
+   * @minLength 0
+   * @maxLength 512
+   */
+  statsRecordingKey?: string;
 }
 
 /** Подтверждение расчёта и подача работы «ссылка и промокод» */
@@ -1760,6 +1774,12 @@ export interface SnapshotSubmitRequestDTO {
    * @maxLength 1024
    */
   promoCommentUrl?: string;
+  /**
+   * Запись экрана со статистикой ролика из /api/files/stats-recording/presign: просмотры, география и возраст аудитории; обязательна при подаче ролика
+   * @minLength 0
+   * @maxLength 512
+   */
+  statsRecordingKey?: string;
   /** Комментарий заказчику */
   comment?: string;
 }
@@ -3780,6 +3800,28 @@ export class Api<
     ) =>
       this.request<PresignUploadResponseDTO, any>({
         path: `/api/files/transfer-proof/presign`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * @description Presigned PUT-ссылка для креатора: запись экрана из аналитики площадки — просмотры, география и возраст аудитории. Полученный key передаётся при подаче ролика, запись получает менеджер на модерации
+     *
+     * @tags File
+     * @name PresignStatsRecording
+     * @summary Ссылка на загрузку записи статистики ролика
+     * @request POST:/api/files/stats-recording/presign
+     * @secure
+     */
+    presignStatsRecording: (
+      data: PresignUploadRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<PresignUploadResponseDTO, any>({
+        path: `/api/files/stats-recording/presign`,
         method: "POST",
         body: data,
         secure: true,
