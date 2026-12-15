@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import apiClient from '../../apiClient';
 import Logo from '../shared/Logo/Logo';
@@ -16,6 +16,7 @@ const TAB_LIMIT = 4;
 const NAV_PLACEHOLDERS = 5;
 
 const AppLayout = () => {
+  const drawer = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -25,19 +26,49 @@ const AppLayout = () => {
   const role = account?.role;
   const userName = account?.name || account?.username || '';
   const roleLabel = ROLE_LABELS[role] || role || '';
+  const tabs = session.tabs;
   const profileTab = session.tabs.find((tab) => tab.key === 'PROFILE');
-  const quickTabs = session.tabs.slice(0, TAB_LIMIT);
+  const quickTabs = tabs.slice(0, TAB_LIMIT);
 
   useEffect(() => {
     setMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    if (!menuOpen) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const wide = window.matchMedia('(min-width: 901px)');
+    const onResize = () => { if (wide.matches) setMenuOpen(false); };
+    wide.addEventListener('change', onResize);
+    drawer.current?.querySelector('button')?.focus();
     return () => {
-      document.body.style.overflow = '';
+      wide.removeEventListener('change', onResize);
+      document.body.style.overflow = before;
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const escape = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        requestAnimationFrame(() => document.getElementById('offer-menu')?.focus());
+      }
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [menuOpen]);
+
+  const currentTab = tabs
+    .filter((tab) => tab.path === location.pathname ||
+      (!tab.exact && location.pathname.startsWith(tab.path + '/')))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    requestAnimationFrame(() => document.getElementById('offer-menu')?.focus());
+  };
 
   const handleLogout = () => {
     apiClient.clearToken();
@@ -45,7 +76,7 @@ const AppLayout = () => {
   };
 
   if (!apiClient.hasLiveToken()) {
-    const from = encodeURIComponent(location.pathname + location.search);
+    const from = encodeURIComponent(location.pathname + location.search + location.hash);
     return <Navigate to={`/login?from=${from}`} replace />;
   }
 
@@ -67,7 +98,7 @@ const AppLayout = () => {
         ? Array.from({ length: NAV_PLACEHOLDERS }, (_, index) => (
             <Skeleton key={index} block height={46} radius={12} />
           ))
-        : session.tabs.map((tab) => (
+        : tabs.map((tab) => (
             <NavLink
               key={tab.key}
               to={tab.path}
@@ -100,7 +131,7 @@ const AppLayout = () => {
       <Outlet />
     ) : session.status === 'error' ? (
       <div className={ui.page}>
-        <p className={ui.errorBanner}>
+        <p className={ui.errorBanner} role="alert">
           {errorMessage(session.error, 'Не удалось загрузить разделы кабинета')}
         </p>
         <button type="button" className={ui.btnPrimary} onClick={session.reload}>
@@ -155,23 +186,25 @@ const AppLayout = () => {
         {sidebarFooter}
       </aside>
 
-      <div className={styles.main}>
+      <div className={styles.main} inert={menuOpen ? '' : undefined}>
         <header className={styles.topbar}>
           <NavLink to="/app" className={styles.topbarBrand} aria-label="offer">
             <Logo withText />
           </NavLink>
           <span className={styles.breadcrumb}>
-            Рабочее пространство{roleLabel ? ` / ${roleLabel}` : ''}
+            {roleLabel || 'Кабинет'} <span aria-hidden="true"> / </span> {currentTab?.label || 'Обзор'}
           </span>
           <div className={styles.topbarActions}>
             {profileTab && (
-              <NavLink to={profileTab.path} className={styles.topbarAvatar} title={userName}>
+              <NavLink to={profileTab.path} className={styles.topbarAvatar} aria-label="Профиль" title={userName}>
                 {avatarImage}
               </NavLink>
             )}
             <button
               type="button"
+              id="offer-menu"
               className={styles.burger}
+              aria-controls="offer-drawer"
               aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((prev) => !prev)}
@@ -186,18 +219,27 @@ const AppLayout = () => {
 
       <div
         className={`${styles.backdrop} ${menuOpen ? styles.backdropOpen : ''}`}
-        onClick={() => setMenuOpen(false)}
+        onClick={closeMenu}
       />
       <aside
         className={`${styles.drawer} ${menuOpen ? styles.drawerOpen : ''}`}
+        ref={drawer}
+        role="dialog"
+        aria-label="Меню кабинета"
+        aria-modal={menuOpen || undefined}
+        inert={menuOpen ? undefined : ''}
+        id="offer-drawer"
         aria-hidden={!menuOpen}
       >
         {roleLabel && <span className={styles.rolePill}>{roleLabel}</span>}
+        <button type="button" className={styles.closeMenu} aria-label="Закрыть меню" onClick={closeMenu}>
+          <Icon name="close" size={22} />
+        </button>
         {navList}
         {sidebarFooter}
       </aside>
 
-      <nav className={styles.tabbar} aria-label="Быстрые разделы">
+      <nav className={styles.tabbar} inert={menuOpen ? '' : undefined} aria-label="Быстрые разделы">
         {quickTabs.map((tab) => (
           <NavLink
             key={tab.key}
@@ -206,7 +248,7 @@ const AppLayout = () => {
             className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ''}`}
           >
             <Icon name={tab.icon} size={22} />
-            <span>{tab.shortLabel}</span>
+            <span>{tab.shortLabel || tab.label}</span>
           </NavLink>
         ))}
       </nav>

@@ -66,3 +66,13 @@
     width: 100%;
   }
 }
+
+.body {
+  flex: none;
+  margin-block: auto;
+  padding: clamp(26px, 5vw, 55px) 20px;
+  border-radius: var(--card-radius);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+}
+.brand { margin-bottom: 26px; }

@@ -46,7 +46,11 @@ const CampaignLoader = ({ campaignId, skeleton = <CampaignOverviewSkeleton />, c
     return (
       <div className={ui.page}>
         <BackLink />
-        <p className={ui.errorBanner}>{pageError}</p>
+        <section className={ui.empty} role="alert">
+          <h1 className={ui.emptyTitle}>Кампания недоступна</h1>
+          <p className={ui.emptyText}>{pageError || 'Проверьте ссылку или вернитесь к списку кампаний.'}</p>
+          <button type="button" className={ui.btnSecondary} onClick={() => { setLoading(true); reload(); }}>Повторить</button>
+        </section>
       </div>
     );
   }

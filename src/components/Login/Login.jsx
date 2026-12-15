@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import apiClient from '../../apiClient';
@@ -107,12 +108,12 @@ const Login = () => {
         <p className={form.switch}>
           <span>Впервые в Offer?</span>
           <Link to="/register" className={form.switchLink}>
-            Создать аккаунт →
+            Создать аккаунт <Icon name="arrowRight" size={16} />
           </Link>
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className={form.form} noValidate>
+      <form onSubmit={handleSubmit} className={form.form} aria-busy={loading} noValidate>
         {!codeSent ? (
           <label className={form.field}>
             <span className={form.label}>Почта</span>
@@ -157,7 +158,7 @@ const Login = () => {
           </div>
         )}
 
-        {error && <p className={form.error}>{error}</p>}
+        {error && <p className={form.error} role="alert">{error}</p>}
 
         <div className={form.actions}>
           <button

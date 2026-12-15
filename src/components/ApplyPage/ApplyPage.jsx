@@ -268,10 +268,12 @@ const ApplyPage = () => {
 
       {loading ? (
         <ApplySkeleton />
-      ) : pageError ? (
-        <p className={ui.errorBanner}>{pageError}</p>
-      ) : !campaign ? (
-        <p className={ui.message}>Оффер не найден.</p>
+      ) : pageError || !campaign ? (
+        <section className={ui.empty} role="alert">
+          <h1 className={ui.emptyTitle}>Не удалось открыть форму</h1>
+          <p className={ui.emptyText}>{pageError || 'Оффер не найден. Проверьте ссылку.'}</p>
+          <button type="button" className={ui.btnSecondary} onClick={() => { setLoading(true); loadCampaign(); }}>Повторить</button>
+        </section>
       ) : (
         <>
           <header className={ui.pageHead}>
@@ -316,9 +318,7 @@ const ApplyPage = () => {
                 />
                 <FieldError>{videoUrlError}</FieldError>
                 <span className={ui.hint}>
-                  Просмотры по этой ссылке фиксируются один раз — в момент отправки, по ним
-                  начисляются деньги. Площадка определяется автоматически и должна быть из списка
-                  заказчика.
+                  Просмотры фиксируются один раз по данным API площадки в момент подачи, по ним начисляются деньги. Площадка определяется по ссылке и должна быть в списке оффера.
                 </span>
                 {form.videoUrl.trim() && !platform && !videoUrlError && (
                   <span className={ui.hintWarn}>Площадка по ссылке не распознана.</span>

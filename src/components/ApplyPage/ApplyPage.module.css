@@ -111,3 +111,27 @@
     width: 100%;
   }
 }
+
+.notice {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.columns>* {
+  min-width: 0;
+}
+
+.form {
+  gap: 18px;
+}
+
+.form input:not([type=checkbox], [type=radio], [type=file]) {
+  min-height: 48px;
+}
+
+@media (max-width:768px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}

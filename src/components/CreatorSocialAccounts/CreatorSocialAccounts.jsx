@@ -318,15 +318,15 @@ const CreatorSocialAccounts = () => {
   };
 
   return (
-    <section ref={sectionRef} className={`${ui.page} ${styles.page}`}>
-      <h2 className={ui.sectionTitle}>Привязанные аккаунты</h2>
+    <section id="socials" ref={sectionRef} className={`${ui.page} ${styles.page}`}>
+      <h2 className={ui.sectionTitle}>Аккаунты соцсетей</h2>
       <p className={`${ui.hint} ${styles.lead}`}>
         {scrapeMode
-          ? 'Подключайте сколько угодно аккаунтов на каждой площадке. Чтобы подтвердить, что аккаунт ваш, добавьте в описание профиля короткий код — после привязки его можно убрать. Профиль должен быть открытым: просмотры мы берём из публичной статистики ролика, а не с ваших слов.'
-          : 'Подключайте сколько угодно аккаунтов на каждой площадке — просмотры роликов мы считаем по официальному API площадки, а не с ваших слов.'}
+          ? 'Укажите открытый профиль и добавьте код в его описание. После проверки код можно убрать. Просмотры берём из открытой статистики ролика.'
+          : 'Выберите площадку и разрешите доступ к статистике роликов. Можно подключить несколько аккаунтов.'}
       </p>
 
-      {error && <p className={ui.errorBanner}>{error}</p>}
+      {error && <p role="alert" className={ui.errorBanner}>{error}</p>}
       {loading && (
         <div className={styles.grid} aria-busy="true">
           {PLATFORMS.map((platform) => (
@@ -367,7 +367,7 @@ const CreatorSocialAccounts = () => {
                     {platform.label}
                   </span>
                   <span className={connected.length ? ui.chipSuccess : ui.chip}>
-                    {connected.length === 0 ? 'Нет аккаунтов' : `${connected.length} шт.`}
+                    {connected.length === 0 ? 'Не подключено' : `${connected.length} шт.`}
                   </span>
                 </div>
 

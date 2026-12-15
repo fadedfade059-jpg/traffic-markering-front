@@ -4,6 +4,7 @@ import OperationRows from '../shared/OperationRows/OperationRows';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import { errorMessage } from '../../shared/auth';
 import { formatRubles } from '../../shared/money';
+import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './FinancePayouts.module.css';
 
@@ -48,18 +49,18 @@ const FinancePayouts = () => {
   const pendingCount = rows.filter((row) => row.status === 'PENDING').length;
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Финансы</span>
           <h1 className={ui.title}>Выплаты креаторам</h1>
           <p className={ui.subtitle}>
-            {loading ? (
+            {pageError ? 'Не удалось обновить список заявок.' : loading ? (
               <Skeleton width="min(20rem, 80%)" />
             ) : pendingCount ? (
               `Ждут отправки: ${pendingCount} на ${formatRubles(pendingTotal)}.`
             ) : (
-              'Все заявки отправлены — новых пока нет.'
+              'Нет заявок, которые ждут отправки.'
             )}
           </p>
         </div>
@@ -77,22 +78,33 @@ const FinancePayouts = () => {
               aria-pressed={filter === item.key}
             >
               {item.label}
-              <span className={styles.count}>{loading ? <Skeleton width="1ch" /> : count}</span>
+              <span className={styles.count}>{pageError ? '—' : loading ? <Skeleton width="1ch" /> : count}</span>
             </button>
           );
         })}
       </div>
 
       <section className={ui.card}>
-        <OperationRows
-          rows={visible}
-          loading={loading}
-          error={pageError}
-          linkFor={(row) => `/app/finance/payouts/${row.publicId}`}
-          emptyText="Заявок с таким статусом нет."
-        />
+        {pageError ? (
+          <Retry onRetry={load}>{pageError}</Retry>
+        ) : !loading && !visible.length ? (
+          <Empty
+            title={rows.length ? 'В этой группе нет заявок' : 'Заявок пока нет'}
+            icon="wallet"
+            reset={rows.length ? () => setFilter('ALL') : null}
+            label="Все заявки"
+          >
+            Здесь появятся заявки на выплату. Откройте заявку, чтобы проверить её статус.
+          </Empty>
+        ) : (
+          <OperationRows
+            rows={visible}
+            loading={loading}
+            linkFor={(row) => `/app/finance/payouts/${row.publicId}`}
+          />
+        )}
       </section>
-    </div>
+    </Desk>
   );
 };
 

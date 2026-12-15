@@ -44,7 +44,7 @@
 .fileName {
   max-width: 100%;
   overflow: hidden;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;

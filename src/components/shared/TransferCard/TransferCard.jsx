@@ -106,7 +106,7 @@ const TransferCard = ({ detail, showOwner = false, children }) => {
       </div>
 
       <dl className={styles.facts}>
-        <dt>Откуда → куда</dt>
+        <dt>Откуда и куда</dt>
         <dd>
           <MoneyFlow source={transaction.source} destination={transaction.destination} />
         </dd>

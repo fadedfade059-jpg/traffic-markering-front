@@ -8,6 +8,7 @@ import { SkeletonTableRows } from '../shared/Skeleton/Skeleton';
 import { errorMessage } from '../../shared/auth';
 import { clearFieldError, hasErrors, validateEmail } from '../../shared/validation';
 import { ASSIGNABLE_ROLES, ROLE_LABELS, formatDate } from '../../shared/dictionaries';
+import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './AdminUsers.module.css';
 import WalletCreditDialog, { WALLET_ROLES } from './WalletCreditDialog';
@@ -116,20 +117,20 @@ const AdminUsers = () => {
   );
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Администрирование</span>
           <h1 className={ui.title}>Пользователи и роли</h1>
           <p className={ui.subtitle}>
-            Учётка по почте заводится сразу, войти человек сможет кодом из письма. Супер-админ
-            задаётся переменной окружения на бэке и здесь не меняется.
+            Назначьте роль по почте. Новый пользователь войдёт по коду из письма.
+            Роль суперадминистратора можно изменить только в настройках сервера.
           </p>
         </div>
       </header>
 
       <form className={ui.card} onSubmit={handleSubmit} noValidate>
-        <h2 className={ui.cardTitle}>Добавить почту и роль</h2>
+        <h2 className={ui.cardTitle}>Назначение роли</h2>
         <div className={styles.formGrid}>
           <Field label="Почта *">
             <input
@@ -156,7 +157,7 @@ const AdminUsers = () => {
               disabled={saving}
             />
             <span className={ui.hint}>
-              Пусто — возьмём часть почты до @, у существующей учётки имя не тронем.
+              Без имени используем часть адреса до @. Имя существующего пользователя сохранится.
             </span>
           </Field>
           <Field label="Роль *">
@@ -198,12 +199,17 @@ const AdminUsers = () => {
           />
         </div>
 
-        {pageError && <p className={ui.errorBanner}>{pageError}</p>}
-
-        {!loading && visible.length === 0 ? (
-          <p className={ui.message}>
-            {normalizedQuery ? 'Никого не нашлось по запросу.' : 'Пользователей пока нет.'}
-          </p>
+        {pageError ? (
+          <Retry onRetry={loadUsers}>{pageError}</Retry>
+        ) : !loading && visible.length === 0 ? (
+          <Empty
+            title={normalizedQuery ? 'Ничего не найдено' : 'Пользователей пока нет'}
+            icon={normalizedQuery ? 'search' : 'users'}
+            reset={normalizedQuery ? () => setQuery('') : null}
+            label="Очистить поиск"
+          >
+            {normalizedQuery ? 'Уточните запрос или очистите поиск.' : 'Добавьте пользователя в форме выше.'}
+          </Empty>
         ) : (
           <div className={ui.tableWrap}>
             <table className={ui.table}>
@@ -223,7 +229,7 @@ const AdminUsers = () => {
                   const locked = user.role === 'SUPER_ADMIN';
                   return (
                     <tr key={user.id}>
-                      <td>
+                      <td data-label="Пользователь">
                         <div className={styles.who}>
                           <span className={styles.name}>{user.name}</span>
                           <span className={styles.email}>{user.email}</span>
@@ -235,12 +241,12 @@ const AdminUsers = () => {
                           </span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Роль">
                         <span className={ROLE_CHIP[user.role] || ui.chip}>
                           {ROLE_LABELS[user.role] || user.role}
                         </span>
                       </td>
-                      <td className={ui.right}>
+                      <td data-label="Кошелёк" className={ui.right}>
                         {WALLET_ROLES.has(user.role) ? (
                           <button
                             type="button"
@@ -253,7 +259,7 @@ const AdminUsers = () => {
                           <span className={ui.faint}>Нет кошелька</span>
                         )}
                       </td>
-                      <td className={ui.right}>
+                      <td data-label="Сменить роль" className={ui.right}>
                         {locked ? (
                           <span className={ui.faint}>Не меняется</span>
                         ) : (
@@ -284,7 +290,7 @@ const AdminUsers = () => {
       {creditUser && (
         <WalletCreditDialog user={creditUser} onClose={() => setCreditUser(null)} />
       )}
-    </div>
+    </Desk>
   );
 };
 

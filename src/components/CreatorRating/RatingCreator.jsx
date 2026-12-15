@@ -1,5 +1,6 @@
+import Icon from '../shared/Icon/Icon';
 import React, { useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useRequest } from '../AppHome/useRequest';
 import { plural } from '../AppHome/homeStats';
 import { errorMessage } from '../../shared/auth';
@@ -21,6 +22,7 @@ const SKELETON_COLUMNS = [
 /** Страница креатора в рейтинге: место и сколько он получил по каждому объявлению. */
 const RatingCreator = () => {
   const { userId } = useParams();
+  const page = useLocation().state?.page;
   const loader = useCallback(() => loadRatingCreator(userId), [userId]);
   const { data, error, loading } = useRequest(true, loader);
   const notFound = error?.response?.status === 404;
@@ -28,13 +30,13 @@ const RatingCreator = () => {
 
   return (
     <div className={ui.page}>
-      <Link to="/app/rating" className={ui.backLink}>
-        ← Рейтинг креаторов
+      <Link to={Number.isSafeInteger(page) && page > 1 ? '/app/rating?page=' + page : '/app/rating'} className={ui.backLink}>
+        <Icon name="arrowLeft" size={16} /> Рейтинг креаторов
       </Link>
 
-      {error ? (
-        <div className={ui.empty}>
-          <p className={ui.emptyTitle}>{notFound ? 'Креатора нет в рейтинге' : 'Ошибка'}</p>
+      {error || (!loading && !data) ? (
+        <div className={ui.empty} role="alert">
+          <h1 className={ui.emptyTitle}>{notFound ? 'Креатора нет в рейтинге' : 'Профиль недоступен'}</h1>
           <p className={ui.emptyText}>
             {notFound
               ? 'В рейтинг попадают креаторы, которым уже начислили деньги за просмотры.'
@@ -65,7 +67,7 @@ const RatingCreator = () => {
               </span>
             </div>
             <div className={ui.stat}>
-              <span className={ui.statLabel}>Объявлений с начислениями</span>
+              <span className={ui.statLabel}>Офферов с начислениями</span>
               <span className={ui.statValue}>
                 {loading ? <Skeleton width="2ch" /> : campaigns.length}
               </span>
@@ -85,14 +87,20 @@ const RatingCreator = () => {
           )}
 
           <div className={ui.sectionHead}>
-            <h2 className={ui.sectionTitle}>Заработок по объявлениям</h2>
+            <h2 className={ui.sectionTitle}>Начисления по офферам</h2>
           </div>
+          {!loading && campaigns.length === 0 ? (
+            <div className={ui.empty} role="status">
+              <p className={ui.emptyTitle}>Список офферов пуст</p>
+              <p className={ui.emptyText}>Детализация начислений пока недоступна.</p>
+            </div>
+          ) : (
           <section className={ui.card}>
             <div className={ui.tableWrap}>
-              <table className={ui.table}>
+              <table className={[ui.table, styles.breakdown].join(" ")}>
                 <thead>
                   <tr>
-                    <th>Объявление</th>
+                    <th>Оффер</th>
                     <th className={ui.right}>Начислений</th>
                     <th className={ui.right}>Последнее</th>
                     <th className={ui.right}>Получил</th>
@@ -112,14 +120,14 @@ const RatingCreator = () => {
                             <span className={ui.muted}>{row.campaignTitle}</span>
                           )}
                         </td>
-                        <td className={ui.right}>
+                        <td data-label="Начислений" className={ui.right}>
                           {row.accruals}{' '}
                           <span className={ui.muted}>
                             {plural(row.accruals, ['раз', 'раза', 'раз'])}
                           </span>
                         </td>
-                        <td className={ui.right}>{formatShortDate(row.lastEarningAt) || '—'}</td>
-                        <td className={`${ui.right} ${ui.money} ${ui.success}`}>
+                        <td data-label="Последнее" className={ui.right}>{formatShortDate(row.lastEarningAt) || '—'}</td>
+                        <td data-label="Получил" className={`${ui.right} ${ui.money} ${ui.success}`}>
                           {formatRubles(row.earnedKopecks)}
                         </td>
                       </tr>
@@ -128,6 +136,7 @@ const RatingCreator = () => {
               </table>
             </div>
           </section>
+          )}
           {!loading && data?.updatedAt && (
             <p className={ui.hint}>Данные обновлены {formatUpdated(data.updatedAt)}, пересчёт раз в час.</p>
           )}

@@ -4,6 +4,7 @@ import apiClient from '../../apiClient';
 import Field from '../shared/Field/Field';
 import { errorMessage } from '../../shared/auth';
 import { formatDate } from '../../shared/dictionaries';
+import Desk, { Empty, Retry, metrics } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './AdminBroadcasts.module.css';
 
@@ -126,22 +127,21 @@ const AdminBroadcasts = () => {
   };
 
   return (
-    <div className={ui.page}>
+    <Desk>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Администрирование</span>
           <h1 className={ui.title}>Рассылки и уведомления</h1>
           <p className={ui.subtitle}>
-            Бот сам пишет людям о событиях: креатору — что ролик одобрили или отклонили,
-            рекламодателю — что пришёл новый ролик. У кого нет Telegram — письмо на почту.
-            Здесь можно позвать всех вернуться на площадку.
+            Выберите аудиторию, канал и отправьте пробное сообщение себе. Уведомления о роликах
+            приходят автоматически в Telegram или на почту.
           </p>
         </div>
       </header>
 
-      {pageError && <p className={ui.errorBanner}>{pageError}</p>}
+      {pageError && <Retry onRetry={load}>{pageError}</Retry>}
 
-      <div className={ui.grid4}>
+      {!pageError && <div className={metrics}>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Креаторы</span>
           <span className={ui.statValue}>{loading ? '—' : number(creators.total)}</span>
@@ -172,7 +172,7 @@ const AdminBroadcasts = () => {
           </span>
           <span className={ui.statNote}>Есть Telegram или почта</span>
         </div>
-      </div>
+      </div>}
 
       <form className={`${ui.card} ${styles.formCard}`} onSubmit={(e) => e.preventDefault()} noValidate>
         <h2 className={ui.cardTitle}>Новая рассылка</h2>
@@ -230,7 +230,7 @@ const AdminBroadcasts = () => {
         </div>
         <div className={styles.actions}>
           <span className={ui.muted}>
-            Получателей: <strong>{loading ? '…' : number(recipients)}</strong>
+            Получателей <strong>{pageError ? '—' : loading ? '…' : number(recipients)}</strong>
           </span>
           <div className={styles.buttons}>
             <button type="button" className={ui.btnSecondary} disabled={Boolean(busy)} onClick={() => submit(true)}>
@@ -250,8 +250,12 @@ const AdminBroadcasts = () => {
 
       <section className={`${ui.card} ${styles.formCard}`}>
         <h2 className={ui.cardTitle}>История</h2>
-        {!loading && history.length === 0 ? (
-          <p className={ui.message}>Рассылок пока не было.</p>
+        {pageError ? (
+          <p className={ui.message}>История сейчас недоступна.</p>
+        ) : loading ? (
+          <p role="status" className={ui.message}>Загружаем историю…</p>
+        ) : history.length === 0 ? (
+          <Empty title="Рассылок ещё нет" icon="bell">После отправки здесь появятся статус и число доставленных сообщений.</Empty>
         ) : (
           <div className={ui.tableWrap}>
             <table className={ui.table}>
@@ -269,13 +273,13 @@ const AdminBroadcasts = () => {
                   const done = b.sent + b.failed;
                   return (
                     <tr key={b.id}>
-                      <td>
+                      <td data-label="Рассылка">
                         <div className={styles.who}>
                           <span className={ui.strong}>{b.title}</span>
                           <span className={ui.faint}>{formatDate(b.createdAt)}</span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Кому">
                         <div className={styles.who}>
                           <span>{AUDIENCES.find((a) => a.value === b.audience)?.label || b.audience}</span>
                           <span className={ui.faint}>
@@ -283,10 +287,10 @@ const AdminBroadcasts = () => {
                           </span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Статус">
                         <span className={`${ui.chip} ${status.chip}`}>{status.label}</span>
                       </td>
-                      <td className={ui.right}>
+                      <td data-label="Доставлено" className={ui.right}>
                         <div className={styles.who}>
                           <span>
                             {number(b.sent)} из {number(b.total)}
@@ -305,7 +309,7 @@ const AdminBroadcasts = () => {
           </div>
         )}
       </section>
-    </div>
+    </Desk>
   );
 };
 

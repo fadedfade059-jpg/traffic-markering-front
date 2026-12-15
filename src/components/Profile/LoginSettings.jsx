@@ -57,7 +57,7 @@ const LoginSettings = () => {
   };
 
   return (
-    <section className={ui.page}>
+    <section id="access" className={ui.page}>
       <div className={`${ui.card} ${styles.card}`}>
         <h2 className={ui.cardTitle}>Вход и уведомления</h2>
         {user.telegramOnly ? (
@@ -76,6 +76,7 @@ const LoginSettings = () => {
             >
               <input
                 type="email"
+                aria-label="Электронная почта"
                 className={ui.input}
                 placeholder="you@example.com"
                 autoComplete="email"
@@ -92,6 +93,7 @@ const LoginSettings = () => {
                   inputMode="numeric"
                   className={ui.input}
                   placeholder="Код из письма"
+                  aria-label="Код из письма"
                   autoComplete="one-time-code"
                   value={code}
                   disabled={busy}
@@ -120,12 +122,13 @@ const LoginSettings = () => {
                   </button>
                 )}
               </div>
-              {error && <p className={styles.error}>{error}</p>}
+              {error && <p role="alert" className={styles.error}>{error}</p>}
             </form>
           </>
         ) : (
           <p className={ui.muted}>
-            Почта: <b>{user.email || user.username}</b>. Входить можно по коду из письма или через Telegram.
+            {(user.email || user.username) && <><b>{user.email || user.username}</b><br /></>}
+            Входить можно по коду из письма или через Telegram.
           </p>
         )}
         <TelegramConnect telegramOnly={user.telegramOnly} />

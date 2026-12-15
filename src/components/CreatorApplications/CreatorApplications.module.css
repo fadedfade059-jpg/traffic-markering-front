@@ -62,3 +62,22 @@
     gap: 12px;
   }
 }
+
+.tabs {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list {
+  gap: 16px;
+}
+
+.attention {
+  padding: 15px;
+  border-radius: 14px;
+  line-height: 1.5;
+}
+
+.tabs button {
+  min-height: 44px;
+}

@@ -60,3 +60,13 @@
   opacity: 0.6;
   pointer-events: none;
 }
+
+.actions label:focus-within {
+  outline: 3px solid var(--color-accent-deep);
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .card { align-items: flex-start; gap: 14px; }
+  .avatar { width: 58px; height: 58px; }
+}

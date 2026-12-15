@@ -63,7 +63,7 @@ const DraftProgress = ({ campaign }) => {
   return missing.length ? (
     <p className={ui.hintWarn}>Осталось заполнить: {missing.join(', ')}</p>
   ) : (
-    <p className={ui.hintOk}>Всё заполнено — осталось запустить</p>
+    <p className={ui.hintOk}>Поля заполнены. Проверьте условия запуска.</p>
   );
 };
 

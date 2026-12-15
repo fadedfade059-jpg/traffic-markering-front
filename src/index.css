@@ -18,7 +18,7 @@
   --color-ink: #f5f6f3;
   --color-ink-soft: #d5d3ca;
   --color-muted: #a0a7a1;
-  --color-faint: #737c75;
+  --color-faint: #989f98;
   --color-border: #292c2a;
   --color-border-strong: #343834;
   --color-field-border: #343834;
@@ -207,4 +207,85 @@ select[aria-invalid='true']:focus {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Offer · Common colour, type, spacing and interaction tokens */
+
+:root {
+  --page-max-width: 1250px;
+  --sidebar-width: 248px;
+  --card-radius: 20px;
+  --field-radius: 12px;
+  --button-radius: 13px;
+  --title-tracking: -.035em;
+  --label-tracking: .07em;
+  --focus-ring: 0 0 0 4px #f65b212b;
+  --font-body: 'Manrope',system-ui,sans-serif;
+  --font-display: 'Unbounded','Vasted',system-ui,sans-serif;
+  --color-accent-deep: #ff925f;
+}
+
+:root[data-theme='light'] {
+  --color-page: #f6f6f2;
+  --color-page-deep: #eeefea;
+  --color-surface: #fff;
+  --color-surface-alt: #f0f1ed;
+  --color-ink: #191b1a;
+  --color-ink-soft: #424742;
+  --color-faint: #666b64;
+  --color-muted: #5b605a;
+  --color-border: #e7e8e1;
+  --color-border-strong: #dbddd5;
+  --color-field-border: #bdc1b9;
+  --color-field: #fff;
+  --color-accent: #f44b0f;
+  --color-accent-deep: #b63807;
+  --color-accent-soft: #ffe8da;
+  --color-success: #147141;
+  --color-warning: #845005;
+  --color-danger: #b22b21;
+  --card-shadow: 0 5px 16px -13px #17191c26;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+button:disabled, [aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .62;
+}
+
+:root :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-accent-deep);
+  outline-offset: 3px;
+}
+
+:root :is(input, textarea, select)[aria-invalid=true] {
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+:where(a, button, input, select, textarea, summary) {
+  touch-action: manipulation;
+  scroll-margin-block: 98px;
+}
+
+:where(main, section, article, form, fieldset, figure) {
+  min-width: 0;
+}
+
+:where(th, td) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width:768px) {
+  input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select, textarea {
+    min-height: 44px;
+  }
+}
+
+/* Direction indicators keep their shape even without system symbol fonts. */
+:where(a, button, span, dt) > svg[aria-hidden="true"] {
+  flex-shrink: 0;
+  vertical-align: middle;
 }

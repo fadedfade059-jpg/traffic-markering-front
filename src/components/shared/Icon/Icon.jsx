@@ -16,6 +16,7 @@ const PATHS = {
   close: 'M5 5L19 19M19 5L5 19',
   check: 'M4 12L9 17L20 6',
   plus: 'M12 5V19M5 12H19',
+  arrowDown: 'M12 5V19M6 13L12 19L18 13',
   arrowRight: 'M5 12H19M13 6L19 12L13 18',
   arrowLeft: 'M19 12H5M11 6L5 12L11 18',
   chevronRight: 'M9 5L16 12L9 19',

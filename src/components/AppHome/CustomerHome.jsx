@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon/Icon';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../apiClient';
@@ -112,7 +113,7 @@ const CustomerHome = () => {
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Рекламодатель</span>
           <h1 className={ui.title}>Обзор кампаний</h1>
-          <p className={ui.subtitle}>Все результаты вашего контента в одном месте.</p>
+          <p className={ui.subtitle}>Следите за расходами и проверяйте работы авторов.</p>
         </div>
         <div className={ui.pageHeadActions}>
           <Link to="/app/campaigns/new" className={ui.btnPrimary}>
@@ -125,7 +126,7 @@ const CustomerHome = () => {
         <Link key={row.key} to={row.to} className={styles.attention}>
           <span className={styles.attentionCount}>{row.count}</span>
           <span>{row.text}</span>
-          <span className={styles.attentionArrow}>→</span>
+          <span className={styles.attentionArrow}><Icon name="arrowRight" size={16} /></span>
         </Link>
       ))}
 
@@ -135,7 +136,7 @@ const CustomerHome = () => {
         </p>
       )}
 
-      <div className={ui.grid4}>
+      <div className={`${ui.grid4} ${styles.metrics}`}>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Подтверждённые просмотры</span>
           <span className={ui.statValue}>
@@ -262,7 +263,7 @@ const CustomerHome = () => {
       <div className={ui.sectionHead}>
         <h2 className={ui.sectionTitle}>Активные кампании</h2>
         <Link to="/app/campaigns" className={ui.sectionLink}>
-          Все кампании →
+          Все кампании <Icon name="arrowRight" size={16} />
         </Link>
       </div>
       <section className={ui.card}>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import Icon from '../shared/Icon/Icon';
 import apiClient from '../../apiClient';
 import { useSession } from '../../shared/session';
 import { errorMessage } from '../../shared/auth';
@@ -54,7 +55,7 @@ const AvatarSettings = () => {
 
   const user = session.user;
   const avatarUrl = override !== undefined ? override : user?.avatarUrl;
-  const initial = (user?.name || '').trim().charAt(0).toUpperCase() || '·';
+  const initial = (user?.name || '').trim().charAt(0).toUpperCase() || <Icon name="user" size={32} />;
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -107,7 +108,7 @@ const AvatarSettings = () => {
           {avatarUrl ? <img src={avatarUrl} alt="" className={styles.image} /> : initial}
         </span>
         <div className={styles.body}>
-          <h2 className={`${ui.cardTitle} ${styles.title}`}>Аватарка</h2>
+          <h2 className={`${ui.cardTitle} ${styles.title}`}>Фото профиля</h2>
           <div className={styles.actions}>
             <label
               className={`${ui.btnSecondary} ${ui.btnSmall} ${busy ? styles.disabled : ''}`}
@@ -132,7 +133,7 @@ const AvatarSettings = () => {
               </button>
             )}
           </div>
-          <p className={ui.hint}>JPEG, PNG или WebP. Картинка обрежется по центру до круга.</p>
+          <p className={ui.hint}>JPEG, PNG или WebP. Изображение обрежется по кругу.</p>
         </div>
       </div>
     </section>

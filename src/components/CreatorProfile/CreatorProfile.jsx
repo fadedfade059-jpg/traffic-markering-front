@@ -32,6 +32,7 @@ const CreatorProfile = () => {
   const [error, setError] = useState('');
 
   const loadProfile = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiClient.api.getCreatorProfile();
       setProfile(res.data);
@@ -103,7 +104,10 @@ const CreatorProfile = () => {
   if (pageError && !profile) {
     return (
       <div className={ui.page}>
-        <p className={ui.errorBanner}>{pageError}</p>
+        <div className={ui.errorBanner} role="alert">
+          {pageError}{' '}
+          <button type="button" className={ui.btnSecondary} onClick={loadProfile}>Повторить</button>
+        </div>
       </div>
     );
   }
@@ -112,10 +116,9 @@ const CreatorProfile = () => {
     <div className={ui.page}>
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
-          <span className={ui.eyebrow}>Креатор</span>
-          <h1 className={ui.title}>Профиль креатора</h1>
+          <h2 className={ui.sectionTitle}>Об авторе</h2>
           <p className={ui.subtitle}>
-            Имя учётной записи: {profile?.name || '—'}
+            {profile?.name || 'Укажите имя и расскажите, какие видео вы снимаете.'}
             {profile?.updatedAt ? ` · обновлён ${formatDate(profile.updatedAt)}` : ''}
           </p>
         </div>
@@ -139,14 +142,15 @@ const CreatorProfile = () => {
               value={form.bio}
               onChange={setField}
               className={ui.textarea}
-              rows={5}
+              rows={3}
             />
           </Field>
         </div>
 
-        {error && <p className={`${ui.errorText} ${styles.formError}`}>{error}</p>}
+        {error && <p role="alert" className={`${ui.errorText} ${styles.formError}`}>{error}</p>}
 
         <div className={styles.formActions}>
+          {dirty && !saving && <span className={ui.hint} role="status">Есть несохранённые изменения</span>}
           <button type="submit" className={ui.btnPrimary} disabled={saving || !dirty}>
             {saving ? 'Сохранение…' : 'Сохранить'}
           </button>

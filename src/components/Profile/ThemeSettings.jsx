@@ -8,7 +8,7 @@ const ThemeSettings = ({ children }) => {
   const preference = useThemePreference();
 
   return (
-    <section className={`${ui.page} ${styles.page}`}>
+    <section id="theme" className={`${ui.page} ${styles.page}`}>
       <div className={`${ui.card} ${styles.card}`}>
         <h2 className={ui.cardTitle}>Тема оформления</h2>
         <div className={ui.chips} role="group" aria-label="Тема оформления">

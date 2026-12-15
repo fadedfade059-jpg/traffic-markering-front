@@ -47,3 +47,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 560px) {
+  .buttons, .buttons > button { width: 100%; }
+}

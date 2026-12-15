@@ -129,7 +129,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
                 : application.ratePerThousandKopecks
             )}
           </b>
-          <span className={ui.muted}> / 1 000</span>
+          <span className={ui.muted}> за 1 000 просмотров</span>
           {application.contentTopic && <span className={ui.muted}> · {application.contentTopic}</span>}
         </span>
         {!awaitingVideo && (

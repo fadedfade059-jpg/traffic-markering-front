@@ -24,7 +24,7 @@ export const PlacementSummary = ({ placement }) => (
       <span>Работа ещё не подана</span>
     )}
     <span>
-      Ставка варианта: <b>{formatRubles(placement.selectedRatePerThousandKopecks)}</b> / 1 000
+      Ставка варианта: <b>{formatRubles(placement.selectedRatePerThousandKopecks)}</b> за 1 000 просмотров
     </span>
     {placement.retainUntil && <span>Держать до {formatDay(placement.retainUntil)}</span>}
   </div>

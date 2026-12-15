@@ -6,6 +6,7 @@ import Icon from '../Icon/Icon';
 import styles from './PublicLayout.module.css';
 
 const NAV = [
+  { to: '/#offers', label: 'Офферы' },
   { to: '/adv', label: 'Рекламодателям' },
   { to: '/creator', label: 'Креаторам' },
   { to: '/info', label: 'Как это работает' },
@@ -60,7 +61,12 @@ const PublicLayout = ({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
+      <header className={styles.header} onKeyDown={(e) => {
+        if (e.key === 'Escape' && menuOpen) {
+          e.currentTarget.querySelector('button[aria-expanded]')?.focus();
+          setMenuOpen(false);
+        }
+      }}>
         <div className={`${styles.headerInner} ${wide ? styles.wide : ''}`}>
           <Link to="/" className={styles.brand} aria-label="offer">
             <Logo withText />
