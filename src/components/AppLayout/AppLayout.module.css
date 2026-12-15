@@ -500,3 +500,123 @@
   .tab svg { flex: none; }
   .tabbar { min-height: 64px; }
 }
+
+/*
+ * Кабинет: сайдбар глубже фона страницы, активный раздел — оранжевая «таблетка»,
+ * как основная кнопка. Подписи без капслока.
+ */
+.sidebar {
+  border-right-color: var(--color-border);
+}
+
+.rolePill {
+  display: block;
+  width: fit-content;
+  align-self: flex-start;
+  margin: 0 0 16px 10px;
+  padding: 5px 12px;
+  border-radius: var(--pill-radius);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-deep);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rolePill::first-letter {
+  text-transform: uppercase;
+}
+
+.sidebar,
+.drawer {
+  background: var(--color-page-deep);
+}
+
+.navLink {
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+
+.navLink:hover {
+  background: var(--color-surface-alt);
+}
+
+.navLinkActive,
+.navLinkActive:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+  box-shadow: inset 0 -3px 0 rgba(19, 15, 46, 0.16), 0 10px 22px -14px rgba(255, 90, 31, 0.8);
+}
+
+.navLinkActive .navIcon,
+.navLinkActive:hover .navIcon {
+  color: var(--color-on-accent);
+}
+
+.help {
+  border: 1px dashed var(--color-border-strong);
+}
+
+.breadcrumb {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-muted);
+}
+
+.topbar {
+  border-bottom-color: var(--color-border);
+}
+
+.userAvatar {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    background: color-mix(in srgb, var(--color-page) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    backdrop-filter: saturate(1.4) blur(16px);
+  }
+
+  .backdrop {
+    background: rgba(8, 5, 30, 0.6);
+  }
+
+  .drawer {
+    background: var(--color-page-deep);
+  }
+
+  .tabbar {
+    background: color-mix(in srgb, var(--color-page-deep) 90%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    backdrop-filter: saturate(1.4) blur(16px);
+    border-top-color: var(--color-border);
+  }
+
+  .tab {
+    position: relative;
+  }
+
+  .tabActive {
+    color: var(--color-accent);
+    font-weight: 800;
+  }
+
+  .tabActive::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--color-accent);
+    transform: translateX(-50%);
+  }
+}

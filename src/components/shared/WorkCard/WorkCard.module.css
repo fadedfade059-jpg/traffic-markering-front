@@ -121,7 +121,7 @@
 
 .reminder_nudge,
 .reminder_urgent {
-  border-color: rgba(244, 75, 15, 0.35);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 .reminder_urgent {

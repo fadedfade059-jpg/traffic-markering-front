@@ -34,7 +34,7 @@ const Landing = () => (
   <PublicLayout>
     <section className={styles.hero}>
       <div>
-        <h1 className={styles.heroTitle}>Реклама в коротких <span>видео</span></h1>
+        <h1 className={styles.heroTitle}>Реклама в коротких видео</h1>
         <p className={styles.heroText}>
           Бренды предлагают условия, авторы выбирают задание.
           Стоимость размещения зависит от подтверждённых просмотров.

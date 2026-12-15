@@ -6,7 +6,7 @@
   padding: 14px 20px;
   border-radius: var(--card-radius);
   background: var(--color-accent-tint);
-  border: 1px solid rgba(244, 75, 15, 0.35);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
   font-size: 0.9rem;
   color: var(--color-ink);
   text-decoration: none;
@@ -354,37 +354,46 @@
   color: var(--color-accent-deep);
 }
 
+/* Деньги — оранжевый билет: корешок справа, вырезы по линии отрыва, кнопка тёмная */
 .balance {
-  background: #1b1e1b;
+  --stub: 22px;
+  --notch: 11px;
   position: relative;
-  overflow: hidden;
-  color: #fff;
+  min-width: 0;
   justify-content: center;
-  isolation: isolate;
-  border-radius: 20px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding-right: calc(var(--stub) + 28px);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
 }
-
-.balance:before {
+.balance::after {
   content: '';
   position: absolute;
   inset: 0 0 0 auto;
-  width: 14px;
-  background: #ff571c;
-  z-index: -1;
+  width: var(--stub);
+  background:
+    radial-gradient(circle, var(--color-page) 0 2.2px, transparent 2.7px) left top / 6px 12px repeat-y,
+    var(--color-accent-hover);
 }
+.balanceLabel, .balanceNote { color: var(--color-on-accent-soft); }
+.balanceLabel { font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.balanceNote { font-size: 15px; line-height: 1.5; font-weight: 600; }
+.balanceValue { font-size: clamp(30px, 3.4vw, 48px); font-weight: 800; letter-spacing: -0.05em; color: var(--color-on-accent); }
+.balance :is(button, a) {
+  background: var(--color-on-accent);
+  color: var(--color-paper);
+  border-color: transparent;
+  box-shadow: 0 12px 24px -14px rgba(19, 15, 46, 0.9);
+}
+.balance :is(button, a):hover:not(:disabled) { background: #2a2360; color: var(--color-paper); }
 
-.balanceLabel, .balanceNote {
-  color: #ebede6;
-}
-
-.balanceValue {
-  font-size: clamp(30px,3vw,44px);
-}
-
-.balanceRow a {
-  background: #ff662a;
-  color: #191b1a;
-}
 
 .creatorStats, .creatorTop, .customerMid {
   gap: 16px;

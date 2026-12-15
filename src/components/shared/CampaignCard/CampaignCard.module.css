@@ -1,27 +1,47 @@
+/*
+ * Карточка оффера — билет: тело с условиями и оранжевый корешок со ставкой.
+ * Между ними перфорация, а по краям линии отрыва — полукруглые вырезы (маска на всей карточке).
+ */
 .card {
+  --stub: clamp(164px, 31%, 200px);
+  --notch: 11px;
   position: relative;
   display: flex;
+  min-width: 0;
   min-height: 236px;
-  border-radius: 14px 0 0 14px;
   color: inherit;
   text-decoration: none;
-  transition: transform 0.15s ease;
+  isolation: isolate;
+  border-radius: var(--card-radius);
+  transition: transform 0.18s ease;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
 }
 
 .card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px) rotate(-0.4deg);
 }
 
 .card:hover .body {
-  border-color: var(--color-faint);
+  border-color: var(--color-field-border);
+}
+
+.card:hover .stub {
+  background: var(--color-accent-hover);
 }
 
 .card:focus {
   outline: none;
 }
 
-.card:focus-visible {
-  box-shadow: var(--focus-ring);
+/* Маска срезает внешнее кольцо фокуса, поэтому рисуем его внутри */
+.card:focus-visible .body {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
 .body {
@@ -29,216 +49,13 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  padding: 22px 20px 20px;
+  padding: 22px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-right: none;
-  border-radius: 14px 0 0 14px;
+  border-radius: var(--card-radius) 0 0 var(--card-radius);
+  box-shadow: var(--card-shadow);
   transition: border-color 0.15s ease;
-}
-
-.applied {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  max-width: 100%;
-  margin: 0 0 12px;
-  padding: 4px 10px;
-  border-radius: var(--pill-radius);
-  background: var(--color-success-soft);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-success);
-}
-
-.kicker {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: 0 0 6px;
-  font-size: 0.75rem;
-}
-
-.num {
-  font-weight: 700;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.customer {
-  font-weight: 700;
-  color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-.title {
-  margin: 0 0 14px;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--color-ink);
-  overflow-wrap: anywhere;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 22px;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--pill-radius);
-  background: var(--color-surface-alt);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-muted);
-  white-space: nowrap;
-}
-
-.chipIcon {
-  width: 1em;
-  height: 1em;
-  color: var(--color-muted);
-}
-
-.rate {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: 0 0 16px;
-}
-
-.rateValue {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--color-ink);
-  white-space: nowrap;
-}
-
-.rateUnit {
-  font-size: 0.76rem;
-  color: var(--color-muted);
-}
-
-.budget {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-  font-size: 0.75rem;
-}
-
-.budgetText {
-  color: var(--color-muted);
-  min-width: 0;
-}
-
-.budgetPercent {
-  font-weight: 700;
-  color: var(--color-success);
-}
-
-.track {
-  height: 5px;
-  border-radius: 3px;
-  background: var(--color-track);
-  overflow: hidden;
-}
-
-.fill {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--color-success);
-}
-
-.footer {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: auto 0 0;
-  padding-top: 18px;
-  font-size: 0.76rem;
-}
-
-.open {
-  font-weight: 600;
-  color: var(--color-success);
-}
-
-.closed {
-  font-weight: 600;
-  color: var(--color-faint);
-}
-
-.more {
-  font-weight: 700;
-  color: var(--color-accent);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.card:hover .more {
-  opacity: 1;
-}
-
-.stub {
-  --teeth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='18'%3E%3Cpath d='M0 0L8 9L0 18Z'/%3E%3C/svg%3E");
-  flex: none;
-  width: 80px;
-  background: var(--color-accent);
-  -webkit-mask: linear-gradient(#000, #000) left / calc(100% - 8px) 100% no-repeat, var(--teeth) right top / 8px 18px repeat-y;
-  mask: linear-gradient(#000, #000) left / calc(100% - 8px) 100% no-repeat, var(--teeth) right top / 8px 18px repeat-y;
-}
-
-@media (max-width: 480px) {
-  .stub {
-    width: 56px;
-  }
-
-  .body {
-    padding: 20px 16px 18px;
-  }
-
-  .more {
-    display: none;
-  }
-}
-
-.card {
-  min-width: 0;
-  isolation: isolate;
-}
-
-.body {
-  padding: 22px;
-  border-radius: 20px 0 0 20px;
-  box-shadow: 0 6px 12px -10px #17170912;
-}
-
-.stub {
-  width: 20px;
 }
 
 .artRow {
@@ -260,21 +77,44 @@
   min-width: 0;
 }
 
-.num {
+.applied {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border-radius: var(--pill-radius);
+  background: var(--color-success-soft);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+.customer {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--color-accent-deep);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .title {
   margin: 0;
-  font: 700 clamp(16px,1.35vw,21px)/1.22 var(--font-display);
-  letter-spacing: -.03em;
+  font: 700 clamp(16px, 1.35vw, 21px) / 1.22 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 
 .task {
+  margin: 7px 0 0;
   font-size: 14px;
   line-height: 1.45;
-  margin: 7px 0 0;
   color: var(--color-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -284,39 +124,31 @@
 }
 
 .chips {
-  margin: 18px 0 0;
-  gap: 6px;
+  display: flex;
   flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 29px;
-  font-size: 12px;
-  color: var(--color-ink-soft);
   padding: 5px 10px;
+  border-radius: var(--pill-radius);
+  background: var(--color-surface-alt);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
 }
 
-.rate {
-  padding-top: 17px;
-  border-top: 1px dashed var(--color-border-strong);
-  margin: 18px 0 12px;
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-}
-
-.rateValue {
-  font-size: clamp(20px,2.1vw,30px);
-  letter-spacing: -.035em;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.rateUnit, .budgetText {
-  font-size: 14px;
-  line-height: 1.45;
+.chipIcon {
+  width: 1em;
+  height: 1em;
   color: var(--color-muted);
 }
 
@@ -324,83 +156,254 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px 16px;
+  margin-top: 14px;
   font-size: 14px;
   line-height: 1.45;
+  color: var(--color-ink-soft);
+}
+
+.terms:empty {
+  display: none;
 }
 
 .terms b {
   font-weight: 800;
+  color: var(--color-ink);
   white-space: nowrap;
 }
 
-.notice {
-  color: var(--color-ink-soft);
-  margin: 10px 0 0;
-  padding-left: 9px;
-  border-left: 3px solid var(--color-accent);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
+.budget {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: auto 0 8px;
+  padding-top: 16px;
+  font-size: 14px;
 }
 
-.budget {
-  padding-top: 14px;
-  margin-top: auto;
+.budgetText {
+  min-width: 0;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.budgetPercent {
+  font-weight: 800;
+  color: var(--color-success);
+}
+
+.track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-success-deep), var(--color-success));
 }
 
 .footer {
-  margin-top: 16px;
-  padding-top: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-top: 14px;
   border-top: 1px solid var(--color-border);
   font-size: 14px;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
-.more {
-  opacity: 1;
-  display: inline;
-  color: var(--color-accent-deep);
+.open {
+  font-weight: 700;
+  color: var(--color-success);
 }
 
-.open:before {
+.open::before {
   display: inline-block;
   content: '';
-  border-radius: 50%;
   width: 7px;
   height: 7px;
   margin: 0 8px 1px 0;
+  border-radius: 50%;
   background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent);
 }
 
-@media (max-width:540px) {
-  .stub {
-    width: 14px;
+.closed {
+  font-weight: 600;
+  color: var(--color-faint);
+}
+
+/* Корешок */
+.stub {
+  position: relative;
+  flex: none;
+  width: var(--stub);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 22px 16px 22px 22px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-radius: 0 var(--card-radius) var(--card-radius) 0;
+  transition: background 0.18s ease;
+}
+
+/* Перфорация: ряд «дырочек» цвета страницы по линии отрыва */
+.stub::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--notch) + 6px);
+  bottom: calc(var(--notch) + 6px);
+  left: -3px;
+  width: 6px;
+  background: radial-gradient(circle, var(--color-page) 0 2.4px, transparent 2.9px) center top / 6px 12px repeat-y;
+}
+
+/* Штрихкод в углу корешка — как на настоящем билете */
+.stub::after {
+  content: '';
+  position: absolute;
+  top: 22px;
+  right: 18px;
+  width: 30px;
+  height: 46px;
+  opacity: 0.85;
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px, currentColor 5px 6px, transparent 6px 9px, currentColor 9px 13px, transparent 13px 15px);
+}
+
+.stubLoading {
+  background: var(--color-surface-alt);
+}
+
+.stubLoading::after {
+  display: none;
+}
+
+.rate {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+.rateValue {
+  font: 800 clamp(22px, 2.15vw, 30px) / 1.08 var(--font-display);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.ratePrefix {
+  display: block;
+  font-size: 0.5em;
+  letter-spacing: -0.01em;
+}
+
+.rateUnit {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-on-accent-soft);
+}
+
+/* На узких экранах корешок уходит вниз, линия отрыва становится горизонтальной */
+@media (max-width: 540px) {
+  .card {
+    --stub-h: 104px;
+    flex-direction: column;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub-h)), #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub-h)), #0000 97%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub-h)), #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub-h)), #0000 97%, #000) right / 51% 100% no-repeat;
   }
+
+  .card:hover {
+    transform: none;
+  }
+
   .body {
     padding: 16px;
+    border-right: 1px solid var(--color-border-strong);
+    border-bottom: none;
+    border-radius: var(--card-radius) var(--card-radius) 0 0;
   }
+
   .artRow {
     flex-direction: column;
     align-items: stretch;
     gap: 15px;
   }
+
   .photo {
     width: 100%;
   }
+
   .task {
     -webkit-line-clamp: 3;
   }
+
   .title {
     font-size: 19px;
   }
+
   .chip {
     padding: 5px 9px;
   }
-  .rateValue {
-    font-size: clamp(17px,5.4vw,25px);
-  }
+
   .footer {
     font-size: 13px;
+  }
+
+  .stub {
+    width: auto;
+    height: var(--stub-h);
+    justify-content: center;
+    padding: 16px 64px 16px 18px;
+    border-radius: 0 0 var(--card-radius) var(--card-radius);
+  }
+
+  .stub::before {
+    top: -3px;
+    bottom: auto;
+    left: calc(var(--notch) + 6px);
+    right: calc(var(--notch) + 6px);
+    width: auto;
+    height: 6px;
+    background-size: 12px 6px;
+    background-repeat: repeat-x;
+    background-position: left center;
+  }
+
+  .stub::after {
+    top: 50%;
+    right: 18px;
+    transform: translateY(-50%);
+  }
+
+  .rate {
+    gap: 4px;
+  }
+
+  .rateValue {
+    font-size: 24px;
+  }
+
+  .ratePrefix {
+    display: inline;
+    font-size: 0.6em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
   }
 }

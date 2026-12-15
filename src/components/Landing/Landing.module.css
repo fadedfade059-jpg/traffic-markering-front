@@ -6,7 +6,6 @@
   padding: clamp(32px, 4vw, 64px) 0;
   border-bottom: 1px solid var(--color-border-strong);
 }
-.heroTitle span, .pitch h1 span { color: var(--color-accent); }
 
 .heroTitle {
   margin: 0 0 28px;
@@ -49,12 +48,14 @@
 }
 
 .heroPrimary {
-  background: #ff6327;
-  color: #191b1a;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+  box-shadow: inset 0 -3px 0 rgba(19, 15, 46, 0.18), var(--accent-glow);
 }
 
 .heroPrimary:hover {
-  background: #ff7a47;
+  background: var(--color-accent-hover);
 }
 
 .heroSecondary {
@@ -171,38 +172,102 @@
   gap: clamp(20px, 3vw, 44px);
 }
 .pitch h1 {
-  font-size: clamp(29px, 4vw, 57px);
-  letter-spacing: -.05em;
-  line-height: 1.1;
+  font-size: clamp(30px, 4.4vw, 62px);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 .pitch h1 + p { color: var(--color-ink-soft); }
+/*
+ * Пример в первом экране — бумажный билет, как на доске: внутри перекрашиваем токены
+ * в «бумагу», справа оранжевый корешок, по линии отрыва полукруглые вырезы.
+ */
 .sample.sample {
+  --stub: 26px;
+  --notch: 10px;
+  --color-surface: var(--color-paper);
+  --color-surface-alt: #f8e9dc;
+  --color-page: #f6e4d4;
+  --color-field: #fffaf5;
+  --color-ink: var(--color-on-paper);
+  --color-ink-soft: #3d3768;
+  --color-muted: #5a5486;
+  --color-faint: #625c8e;
+  --color-border: #f0dfd0;
+  --color-border-strong: #e6d1bf;
+  --color-track: #efdccb;
+  --color-success: #0c7a54;
+  --color-success-soft: #d9f3e6;
+  --color-warning: #8a5800;
+  --color-warning-soft: #fdecc8;
+  --color-danger: #c21f4a;
+  --color-danger-soft: #fde3ea;
+  --color-accent-deep: #b8380a;
+  --color-accent-soft: #ffe1d2;
+  position: relative;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 0;
   border-radius: var(--card-radius);
-  box-shadow: var(--card-shadow);
-  border-inline-end: 8px solid #ff6327;
+  padding-inline-end: calc(var(--stub) + 26px);
+  box-shadow: none;
   overflow-wrap: anywhere;
+  transform: rotate(1.2deg);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+.sample.sample::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--stub);
+  background:
+    radial-gradient(circle, var(--color-paper) 0 2.2px, transparent 2.7px) left top / 6px 12px repeat-y,
+    var(--color-accent);
+  background-origin: border-box;
 }
 .action.action {
-  background: #ff6327;
-  color: #191b1a;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
   border-radius: var(--button-radius);
   min-height: 50px;
   white-space: normal;
   text-align: center;
-  padding: 12px 20px;
+  padding: 12px 22px;
+  box-shadow: inset 0 -3px 0 rgba(19, 15, 46, 0.18), var(--accent-glow);
+  transition: background 0.15s ease, transform 0.12s ease;
 }
-.action.action:hover { background: #ff7a47; opacity: 1; }
+.action.action:hover { background: var(--color-accent-hover); opacity: 1; transform: translateY(-1px); }
+.action.action:active { transform: translateY(1px); }
 .answers.answers { max-width: none; }
 .answers details[open] { border-color: var(--color-accent); }
 .answers summary { line-height: 1.45; }
-.bottom.bottom { background: #1a1c1b; padding: clamp(24px, 4vw, 56px); }
-.bottom h2 { font-size: clamp(22px, 3vw, 38px); line-height: 1.2; }
-.bottom p { color: #e3e5e2; }
+/* Финальный призыв — оранжевая плашка; кнопка на ней тёмная, чтобы не слиться с фоном */
+.bottom.bottom {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding: clamp(28px, 5vw, 64px);
+  border-radius: 28px;
+  box-shadow: 0 30px 60px -36px rgba(255, 90, 31, 0.7);
+}
+.bottom h2 { font-size: clamp(24px, 3.4vw, 44px); font-weight: 800; letter-spacing: -.05em; line-height: 1.1; color: var(--color-on-accent); }
+.bottom p { color: var(--color-on-accent-soft); font-weight: 600; }
+.bottom .action.action {
+  background: var(--color-on-accent);
+  color: var(--color-paper);
+  box-shadow: 0 14px 30px -14px rgba(19, 15, 46, 0.8);
+}
+.bottom .action.action:hover { background: #2a2360; }
 @media (max-width: 760px) {
   .heroActions { gap: 10px; }
   .pitch h1 { font-size: clamp(29px, 8.5vw, 46px); }
-  .sample.sample { padding: 18px; }
+  .sample.sample { padding: 18px; padding-inline-end: calc(var(--stub) + 16px); transform: none; }
   .pitch > div:first-child > div:last-of-type { width: 100%; }
   .sideTitle { font-size: 19px; }
 }

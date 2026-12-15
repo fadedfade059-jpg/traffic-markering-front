@@ -285,7 +285,7 @@ const AdvLanding = () => {
           ) : (
             <span className={styles.eyebrow}>Для брендов и блогеров</span>
           )}
-          <h1 className={styles.heroTitle}>Реклама с оплатой <span>за просмотры</span></h1>
+          <h1 className={styles.heroTitle}>Реклама с оплатой за просмотры</h1>
           <p className={styles.heroText}>
             Креаторы снимают ролики под ваш бриф и публикуют их в Shorts, TikTok и Reels. Бюджет
             списывается только за просмотры, которые подтвердил API площадки.

@@ -94,15 +94,25 @@
   }
 }
 
+/* Приглашение — бумажный билет на тёмном фоне, как пример оффера на лендинге */
 .invite {
-  background: #1b1e1b;
-  color: #fff;
-  border-inline-end: 10px solid #ff682d;
+  --color-surface: var(--color-paper);
+  --color-surface-alt: #f8e9dc;
+  --color-ink: var(--color-on-paper);
+  --color-ink-soft: #3d3768;
+  --color-muted: #5a5486;
+  --color-faint: #625c8e;
+  --color-border: #f0dfd0;
+  --color-border-strong: #e6d1bf;
+  background: var(--color-paper);
+  color: var(--color-on-paper);
+  border-inline-end: 14px solid var(--color-accent);
 }
 
-.inviteLabel { color: #ff956a; font-size: 12px; }
-.link { background: #333733; user-select: all; }
-.linkRow button { color: #191b1a; background: #ff682d; }
+.inviteLabel { color: #b8380a; font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.link { background: #f3e1d1; color: var(--color-on-paper); user-select: all; }
+.linkRow button { color: var(--color-on-accent); background: var(--color-accent); font-weight: 800; }
+.linkRow button:hover:not(:disabled) { background: var(--color-accent-hover); }
 .empty { padding: 12px; max-width: 64ch; margin-inline: auto; text-align: center; }
 .rewardLink { display: inline-flex; align-items: center; min-height: 44px; }
 

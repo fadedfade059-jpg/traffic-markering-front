@@ -134,16 +134,46 @@
   margin-top: 10px;
 }
 
+/* Деньги — оранжевый билет: корешок справа, вырезы по линии отрыва, кнопка тёмная */
 .balance {
-  min-width: 0; justify-content: center; border-radius: var(--card-radius);
-  background: #1b1e1b; border-right: 12px solid #ff6327; color: #fff;
+  --stub: 22px;
+  --notch: 11px;
+  position: relative;
+  min-width: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding-right: calc(var(--stub) + 28px);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
 }
-.balanceLabel, .balanceNote { color: #eceee8; }
-.balanceLabel { font-size: 12px; letter-spacing: .04em; }
-.balanceNote { font-size: 15px; line-height: 1.5; }
-.balance button { background: #ff692b; color: #191b1a; }
-.balanceValue { font-size: clamp(29px, 3.2vw, 44px); }
+.balance::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--stub);
+  background:
+    radial-gradient(circle, var(--color-page) 0 2.2px, transparent 2.7px) left top / 6px 12px repeat-y,
+    var(--color-accent-hover);
+}
+.balanceLabel, .balanceNote { color: var(--color-on-accent-soft); }
+.balanceLabel { font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.balanceNote { font-size: 15px; line-height: 1.5; font-weight: 600; }
+.balanceValue { font-size: clamp(30px, 3.4vw, 48px); font-weight: 800; letter-spacing: -0.05em; color: var(--color-on-accent); }
+.balance :is(button, a) {
+  background: var(--color-on-accent);
+  color: var(--color-paper);
+  border-color: transparent;
+  box-shadow: 0 12px 24px -14px rgba(19, 15, 46, 0.9);
+}
+.balance :is(button, a):hover:not(:disabled) { background: #2a2360; color: var(--color-paper); }
 @media (max-width: 640px) {
   .top { gap: 12px; }
-  .balance { padding: 19px; }
+  .balance { padding: 19px; padding-right: calc(var(--stub) + 19px); }
 }

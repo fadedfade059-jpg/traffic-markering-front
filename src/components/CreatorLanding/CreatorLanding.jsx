@@ -277,9 +277,9 @@ const CreatorLanding = () => {
     <PublicLayout nav={NAV} startTo={REGISTER_CREATOR} startLabel="Стать креатором">
       <section className={`${styles.hero} ${appearance.pitch}`}>
         <div className={styles.heroCopy}>
-          <span className={styles.eyebrow}>Для креаторов · Shorts · TikTok · Reels</span>
+          <span className={styles.eyebrow}>Для авторов Shorts, TikTok и Reels</span>
           <h1 className={styles.heroTitle}>
-            Получай оплату <span className={styles.accent}>за просмотры</span>
+            Получай оплату за просмотры
           </h1>
           <p className={styles.heroText}>
             Выбери оффер и опубликуй ролик с рекламой. Сумма зависит от ставки

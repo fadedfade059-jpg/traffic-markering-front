@@ -920,8 +920,8 @@
 }
 
 .stepperActive .stepperNum {
-  background: #ff6528;
-  color: #171a18;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .reviewBlock {

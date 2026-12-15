@@ -10,9 +10,9 @@ export default function Ticket() {
         <div className={styles.face}>
           <div className={styles.stamp}><Logo withText /><span>getoffer.now</span></div>
           <svg viewBox="0 0 310 148" fill="none" focusable="false">
-            <path d="M17 74Q155-46 293 74Q155 194 17 74Z" stroke="#181a18" strokeWidth="17"/>
+            <path d="M17 74Q155-46 293 74Q155 194 17 74Z" stroke="currentColor" strokeWidth="17"/>
             <g className={styles.play}>
-              <circle cx="155" cy="74" r="52" fill="#ff561a"/>
+              <circle cx="155" cy="74" r="52" style={{ fill: 'var(--color-accent)' }}/>
               <path d="M143 52Q139 50 139 55V93Q139 98 144 95L176 77Q181 74 176 71Z" fill="#fff"/>
             </g>
           </svg>

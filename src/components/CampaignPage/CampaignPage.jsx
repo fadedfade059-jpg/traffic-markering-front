@@ -346,6 +346,7 @@ const CampaignPage = () => {
             <CoverImage src={campaign.photoUrl} alt={campaign.title} />
           </div>
         )}
+        <div className={styles.heroStub} aria-hidden="true" />
       </section>
 
       <h2 className={styles.factTitle}>Условия в настройках оффера</h2>

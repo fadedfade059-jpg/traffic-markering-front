@@ -10,7 +10,7 @@
   padding: 14px 20px;
   border-radius: var(--card-radius);
   background: var(--color-accent-tint);
-  border: 1px solid rgba(244, 75, 15, 0.35);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
   font-size: 0.9rem;
   line-height: 1.45;
   color: var(--color-ink);

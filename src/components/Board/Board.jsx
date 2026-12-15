@@ -179,7 +179,7 @@ const Board = ({ embedded = false }) => {
       {!embedded ? (
         <section className={styles.intro}>
           <div className={styles.copy}>
-            <h1>Маркетплейс<br /><span>просмотров</span></h1>
+            <h1>Маркетплейс<br />просмотров</h1>
             <p>Авторы публикуют короткие видео с рекламой. Бренды платят за подтверждённые просмотры.</p>
             <div className={styles.paths}>
               <a className={ui.btnPrimary} href="#offers">Выбрать оффер <span aria-hidden="true"><Icon name="arrowDown" size={16} /></span></a>
@@ -288,7 +288,7 @@ const Board = ({ embedded = false }) => {
       {loading ? (
         <div className={styles.grid} aria-busy="true">
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-            <CampaignCardSkeleton key={index} index={index} />
+            <CampaignCardSkeleton key={index} />
           ))}
         </div>
       ) : visible.length === 0 && error ? null : visible.length === 0 ? (
@@ -299,12 +299,11 @@ const Board = ({ embedded = false }) => {
         </div>
       ) : (
         <div className={styles.grid}>
-          {visible.map((campaign, index) => (
+          {visible.map((campaign) => (
             <CampaignCard
               key={campaign.id || campaign.publicId}
               campaign={campaign}
               application={applied.get(campaign.publicId)}
-              index={index}
               boardSearch={params.toString()}
             />
           ))}

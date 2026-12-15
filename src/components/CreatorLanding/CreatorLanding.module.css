@@ -23,7 +23,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--color-muted);
 }
 
@@ -35,10 +35,6 @@
   line-height: 1.02;
   letter-spacing: -0.03em;
   color: var(--color-ink);
-}
-
-.accent {
-  color: var(--color-accent);
 }
 
 .heroText {
@@ -134,7 +130,7 @@
   content: '';
   position: absolute;
   inset: -48px 0;
-  background: radial-gradient(closest-side, rgba(244, 75, 15, 0.2), transparent);
+  background: radial-gradient(closest-side, rgba(255, 90, 31, 0.32), transparent);
   pointer-events: none;
 }
 
@@ -162,7 +158,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--color-faint);
 }
 

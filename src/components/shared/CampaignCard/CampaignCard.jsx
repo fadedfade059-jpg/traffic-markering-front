@@ -47,13 +47,11 @@ export const campaignAvailability = (campaign) => {
   };
 };
 
-const TicketStub = () => <div className={styles.stub} aria-hidden="true" />;
-
 // «Ссылка и промокод»: на доске показываем полную ставку — с обеими надбавками
 const bonusOf = (campaign, offered, value) =>
   campaign.paymentModel === 'SNAPSHOT' && offered !== false ? value ?? 0 : 0;
 
-const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
+const CampaignCard = ({ campaign, application, to, boardSearch }) => {
   if (!campaign) return null;
   const bonusRate =
     bonusOf(campaign, campaign.offersLink, campaign.linkBonusPerThousandKopecks) +
@@ -75,15 +73,10 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
             {application && (
               <span className={styles.applied}>
                 <Icon name="check" size={12} />
-                Вы откликнулись · {APPLICATION_STATUS_LABELS[application.status] || application.status}
+                Ваш отклик: {APPLICATION_STATUS_LABELS[application.status] || application.status}
               </span>
             )}
-            <p className={styles.kicker}>
-              {index != null && (
-                <span className={styles.num}>Оффер {String(index + 1).padStart(2, '0')}</span>
-              )}
-              {customer !== 'Заказчик' && <span className={styles.customer}>{customer}</span>}
-            </p>
+            {customer !== 'Заказчик' && <p className={styles.customer}>{customer}</p>}
             <h3 className={styles.title}>{campaign.title}</h3>
             <p className={styles.task}>{task || (campaign.paymentModel === 'SNAPSHOT' ? 'Опубликуйте ролик и зафиксируйте просмотры при подаче.' : campaign.materialsCount > 0 ? 'Снимите ролик по брифу с материалами бренда.' : 'Опубликуйте ролик по брифу и отправьте ссылку.')}</p>
           </div>
@@ -98,24 +91,6 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
           ))}
           {!isWorldRegion(region) && <li className={styles.chip}>{viewRegionLabel(region)}</li>}
         </ul>
-
-        <p className={styles.rate}>
-          <span className={styles.rateValue}>
-            {hasContentRates(campaign) ? (
-              campaignRateLabel(campaign)
-            ) : (
-              <>
-                {bonusRate > 0 ? 'до ' : ''}
-                {formatRubles((campaign.ratePerThousandKopecks ?? 0) + bonusRate)}
-              </>
-            )}
-          </span>
-          <span className={styles.rateUnit}>
-            за 1 000 просмотров
-            {hasContentRates(campaign) ? ' · по тематике ролика' : ''}
-            {bonusRate > 0 ? ' · со ссылкой и промокодом' : ''}
-          </span>
-        </p>
 
         <div className={styles.terms}>
           {campaign.minPaidViews > 0 && <span>Оплата от <b>{formatViews(campaign.minPaidViews)} просм.</b></span>}
@@ -143,19 +118,37 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
           <span className={availability.open ? styles.open : styles.closed}>
             {availability.label}
           </span>
-          <span className={styles.more}>Открыть <Icon name="arrowRight" size={16} /></span>
         </p>
       </div>
 
-      <TicketStub />
+      {/* Корешок билета: ставка — главное, ради чего открывают оффер */}
+      <div className={styles.stub}>
+        <p className={styles.rate}>
+          <span className={styles.rateValue}>
+            {hasContentRates(campaign) ? (
+              campaignRateLabel(campaign)
+            ) : (
+              <>
+                {bonusRate > 0 && <span className={styles.ratePrefix}>до </span>}
+                {formatRubles((campaign.ratePerThousandKopecks ?? 0) + bonusRate)}
+              </>
+            )}
+          </span>
+          <span className={styles.rateUnit}>
+            за 1 000 просмотров
+            {hasContentRates(campaign) ? ', зависит от тематики ролика' : ''}
+            {bonusRate > 0 ? ', со ссылкой и промокодом' : ''}
+          </span>
+        </p>
+      </div>
     </Link>
   );
 };
 
-export const CampaignCardSkeleton = ({ index }) => (
+export const CampaignCardSkeleton = () => (
   <div className={styles.card} aria-hidden="true">
     <div className={styles.body}>
-      <p className={styles.kicker}>
+      <p className={styles.customer}>
         <Skeleton width="16ch" />
       </p>
       <h2 className={styles.title}>
@@ -165,12 +158,6 @@ export const CampaignCardSkeleton = ({ index }) => (
         <Skeleton width="6.5rem" height={28} radius="999px" />
         <Skeleton width="5.5rem" height={28} radius="999px" />
       </div>
-      <p className={styles.rate}>
-        <span className={styles.rateValue}>
-          <Skeleton width="5ch" />
-        </span>
-        <Skeleton width="9rem" />
-      </p>
       <div className={styles.budget}>
         <Skeleton width="14rem" />
         <Skeleton width="3ch" />
@@ -180,7 +167,7 @@ export const CampaignCardSkeleton = ({ index }) => (
         <Skeleton width="12rem" />
       </p>
     </div>
-    <TicketStub />
+    <div className={`${styles.stub} ${styles.stubLoading}`} />
   </div>
 );
 
