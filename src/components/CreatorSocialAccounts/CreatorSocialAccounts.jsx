@@ -48,19 +48,6 @@ const errorText = (err, fallback) =>
 const formatFollowers = (value) =>
   typeof value === 'number' ? value.toLocaleString('ru-RU') : null;
 
-const renderGeographyStatus = (account) => {
-  // Привязка по коду географию не даёт вовсе, переподключение тут не поможет.
-  if (account.platform !== 'YOUTUBE_SHORTS' || account.linkMethod === MODE_SCRAPE) return null;
-  if (account.reportsViewGeography) {
-    return <span className={styles.geo}>География просмотров: да</span>;
-  }
-  return (
-    <span className={styles.geoWarn}>
-      География просмотров: нет — переподключите, чтобы учитывались кампании с регионом
-    </span>
-  );
-};
-
 const CreatorSocialAccounts = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [accounts, setAccounts] = useState([]);
@@ -395,7 +382,6 @@ const CreatorSocialAccounts = () => {
                               {STATUS_LABELS[account.status] || account.status}
                               {followers ? ` · ${followers} подписчиков` : ''}
                             </span>
-                            {renderGeographyStatus(account)}
                           </span>
                           <button
                             type="button"

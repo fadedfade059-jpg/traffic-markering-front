@@ -10,7 +10,6 @@ import PlacementReview from '../shared/Placement/PlacementReview';
 import SegmentComparison from '../shared/SegmentComparison/SegmentComparison';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
-import { DEFAULT_VIEW_REGION, viewRegionLabel } from '../../shared/viewRegion';
 import { formatRubles, formatViews } from '../../shared/money';
 import { formatDay } from '../../shared/dates';
 import { pluralize } from '../../shared/requirements';
@@ -289,10 +288,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
             {remainingKopecks != null ? 'Осталось на просмотры' : budgetKopecks != null ? 'Выделено на кампанию' : 'Бюджет недоступен'}
           </p>
           {hasBudgetStats && <BudgetBar budgetKopecks={budgetKopecks} spentKopecks={spentKopecks} />}
-          <p className={layout.region}>
-            Регион просмотров: {viewRegionLabel(campaign.viewRegion || DEFAULT_VIEW_REGION)}
-            {end ? ` · приём до ${end}` : ''}
-          </p>
+          {end && <p className={layout.deadline}>Приём откликов до {end}</p>}
         </section>
         <section className={ui.card}>
           <h2 className={ui.cardTitle}>Воронка кампании</h2>
@@ -431,19 +427,6 @@ const CampaignOverview = ({ campaign, onReload }) => {
                         <p className={styles.appMeta}>
                           Проверил: {application.moderatedByName}
                           {timestamp(application.moderatedAt) ? `, ${formatDate(application.moderatedAt)}` : ''}
-                        </p>
-                      )}
-                      {application.campaignViewRegion && application.campaignViewRegion !== 'WORLD' && (
-                        <p className={styles.appMeta}>
-                          {application.viewsGeographyKnown === false ? (
-                            <span className={ui.hintWarn}>
-                              География недоступна: просмотры в расчёт не идут
-                            </span>
-                          ) : (
-                            <>
-                              Просмотры к оплате: <b>{formatViews(application.payableViews)}</b>
-                            </>
-                          )}
                         </p>
                       )}
                       {application.placement && (

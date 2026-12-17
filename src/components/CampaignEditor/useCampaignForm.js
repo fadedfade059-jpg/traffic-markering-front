@@ -150,7 +150,6 @@ const useCampaignForm = (initialCampaign) => {
 
   const setRate = (rateRub) => updateField('rateRub', rateRub);
 
-  const setViewRegion = (region) => updateField('viewRegion', region);
   const setPaymentModel = (model) => updateField('paymentModel', model);
   // Найденная поиском или только что добавленная тематика в топ не входит — запоминаем её
   const rememberTopic = (picked) =>
@@ -424,7 +423,6 @@ const useCampaignForm = (initialCampaign) => {
     fillAvailableBudget,
     setIntField,
     togglePlatform,
-    setViewRegion,
     setPaymentModel,
     removeContentRate,
     setContentRate,
