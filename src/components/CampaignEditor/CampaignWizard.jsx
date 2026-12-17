@@ -6,7 +6,6 @@ import Icon from '../shared/Icon/Icon';
 import { errorMessage } from '../../shared/auth';
 import { formatRubles, rubToKopecks } from '../../shared/money';
 import { describePeriod, endOfDayIso, startOfDayIso } from '../../shared/dates';
-import { viewRegionLabel } from '../../shared/viewRegion';
 import { pluralize } from '../../shared/requirements';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import CampaignPreview from './CampaignPreview';
@@ -55,7 +54,6 @@ const reviewRows = (form, topic) => ({
   ],
   terms: [
     ['Площадки', orDash(form.platforms.map((p) => PLATFORM_LABELS[p] || p).join(', '))],
-    ['Регион просмотров', viewRegionLabel(form.viewRegion)],
     [
       'Приём работ',
       describePeriod(startOfDayIso(form.startsOn), endOfDayIso(form.endsOn)) || 'сразу, без срока',

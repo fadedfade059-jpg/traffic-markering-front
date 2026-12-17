@@ -216,9 +216,6 @@ const AdminFraud = () => {
                       Просмотров: <b>{formatViews(application.views ?? 0)}</b>
                     </span>
                     <span>
-                      В расчёт: <b>{formatViews(application.payableViews ?? 0)}</b>
-                    </span>
-                    <span>
                       Начислено: <b>{formatRubles(application.accruedKopecks ?? 0)}</b>
                     </span>
                     <span>

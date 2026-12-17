@@ -2,7 +2,6 @@ import React from 'react';
 import CoverImage from '../shared/CoverImage/CoverImage';
 import apiClient from '../../apiClient';
 import { formatRubles, rubToKopecks } from '../../shared/money';
-import { viewRegionLabel } from '../../shared/viewRegion';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatCompactViews } from './campaignForm';
 import ui from '../../shared/ui.module.css';
@@ -49,7 +48,6 @@ const CampaignPreview = ({ editor, hideOnMobile = false }) => {
         <p className={styles.previewTitle}>{form.title.trim() || 'Название кампании'}</p>
         <p className={styles.previewMeta}>
           {customerName || 'Бренд'}
-          {form.viewRegion ? ` · ${viewRegionLabel(form.viewRegion)}` : ''}
         </p>
         <p className={styles.previewRate}>
           {rateKopecks > 0 ? (

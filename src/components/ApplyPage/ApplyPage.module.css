@@ -78,23 +78,6 @@
   height: 1em;
 }
 
-.regionNote,
-.regionNoteAccent {
-  margin: 16px 0 0;
-  padding: 12px 14px;
-  border-radius: var(--field-radius);
-  background: var(--color-surface-alt);
-  border-left: 3px solid transparent;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--color-muted);
-}
-
-.regionNoteAccent {
-  border-left-color: var(--color-accent);
-  color: var(--color-ink-soft);
-}
-
 @media (max-width: 960px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);

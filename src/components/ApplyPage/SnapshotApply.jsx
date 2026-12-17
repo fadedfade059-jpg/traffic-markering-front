@@ -34,12 +34,6 @@ const QuoteView = ({ quote }) => (
       label="Просмотры на момент расчёта"
       value={`${formatViews(quote.views ?? 0)} · ${formatDate(quote.capturedAt)}`}
     />
-    {quote.payableViews !== quote.views && (
-      <Row
-        label="Из региона объявления"
-        value={quote.geographyKnown ? formatViews(quote.payableViews ?? 0) : 'география неизвестна'}
-      />
-    )}
     <Row
       label="К оплате, округлено до сотен"
       value={`${formatViews(quote.billableViews ?? 0)}${quote.cappedForNewCreator ? ' (лимит новичка)' : ''}`}

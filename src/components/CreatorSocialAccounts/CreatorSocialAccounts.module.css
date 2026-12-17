@@ -100,20 +100,6 @@
   color: var(--color-muted);
 }
 
-.geo,
-.geoWarn {
-  font-size: 0.76rem;
-  line-height: 1.4;
-}
-
-.geo {
-  color: var(--color-faint);
-}
-
-.geoWarn {
-  color: var(--color-warning);
-}
-
 .connect {
   margin-top: auto;
 }
@@ -177,4 +163,4 @@
 .platform .account { flex-wrap: wrap; }
 .account .accountInfo { flex-basis: 110px; }
 .codeRow .code { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
-.platform .accountMeta, .geo, .geoWarn { font-size: 13px; }
+.platform .accountMeta { font-size: 13px; }
