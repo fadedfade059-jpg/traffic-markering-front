@@ -8,6 +8,7 @@ import PlacementReview from '../shared/Placement/PlacementReview';
 import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import ModeratorRoster from './ModeratorRoster';
+import CampaignMemo from './CampaignMemo';
 import { formatRubles } from '../../shared/money';
 import { PLATFORM_LABELS, formatDate } from '../../shared/dictionaries';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
@@ -110,6 +111,7 @@ const AdminModeration = () => {
                       <TrustBadge level={application.creatorTrustLevel} />
                     </div>
                     <div className={styles.badges}>
+                      <CampaignMemo campaignId={application.campaignId} title={application.campaignTitle} disabled={busy} />
                       <FraudBadge status={application.fraudStatus} score={application.fraudScore} />
                       <span className={ui.chipOutline}>{application.publicId}</span>
                     </div>

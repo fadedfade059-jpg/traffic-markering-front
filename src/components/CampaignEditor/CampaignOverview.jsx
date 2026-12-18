@@ -22,6 +22,7 @@ import {
 } from '../../shared/dictionaries';
 import { formatCompactViews } from './campaignForm';
 import CampaignTransfer, { canTransferCampaigns } from './CampaignTransfer';
+import CampaignMemo from '../AdminModeration/CampaignMemo';
 import { waitsForBudget } from '../AppHome/homeStats';
 import { campaignRates, isSnapshot, rateRange } from '../../shared/placement';
 import FitRubles from '../shared/FitRubles/FitRubles';
@@ -224,6 +225,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
           </p>
         </div>
         <div className={ui.pageHeadActions}>
+          <CampaignMemo campaignId={campaign.id} title={campaign.title} disabled={deleting} />
           <CampaignTransfer campaign={campaign} onTransferred={onReload} disabled={deleting} />
           <button type="button" className={ui.btnDanger} onClick={handleDelete} disabled={deleting}>
             {deleting ? 'Удаление…' : 'Удалить'}

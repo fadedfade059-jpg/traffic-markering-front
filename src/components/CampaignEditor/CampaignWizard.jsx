@@ -11,6 +11,7 @@ import { pluralize } from '../../shared/requirements';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import CampaignPreview from './CampaignPreview';
 import CampaignTransfer, { canTransferCampaigns } from './CampaignTransfer';
+import CampaignMemo from '../AdminModeration/CampaignMemo';
 import { waitsForBudget } from '../AppHome/homeStats';
 import { RequiredNote, STEP_FIELDS } from './CampaignSections';
 import {
@@ -275,6 +276,7 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
           </p>
         </div>
         <div className={ui.pageHeadActions}>
+          <CampaignMemo campaignId={editor.campaign.id} title={editor.form.title} disabled={busy} />
           <CampaignTransfer
             campaign={editor.campaign}
             beforeOpen={async () => Boolean(await editor.save({ fields: current.fields }))}
