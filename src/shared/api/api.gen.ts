@@ -2218,8 +2218,13 @@ export interface ModerationDecisionDTO {
   moderatorLabel?: string;
   /** APPROVED или REJECTED */
   decision?: string;
-  /** Причина отказа */
+  /** Причина отказа или снижения выплаты */
   reason?: string;
+  /**
+   * Процент снижения при одобрении
+   * @format int32
+   */
+  payoutReductionPercent?: number;
   /**
    * Когда заявка пришла менеджеру
    * @format date-time

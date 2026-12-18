@@ -240,6 +240,8 @@ const ModeratorRoster = () => {
             </thead>
             <tbody>
               {decisions.map((decision) => {
+                const reduced = decision.decision === 'APPROVED' && decision.payoutReductionPercent > 0;
+                const chip = decision.decision === 'APPROVED' ? ui.chipSuccess : ui.chipDanger;
                 const changed =
                   decision.applicationStatus &&
                   decision.applicationStatus !== decision.decision &&
@@ -259,9 +261,10 @@ const ModeratorRoster = () => {
                       {decision.campaignTitle && <div className={ui.muted}>{decision.campaignTitle}</div>}
                     </td>
                     <td data-label="Решение">
-                      <span className={decision.decision === 'APPROVED' ? ui.chipSuccess : ui.chipDanger}>
+                      <span className={reduced ? ui.chipWarning : chip}>
                         {DECISION_LABELS[decision.decision] || decision.decision}
                       </span>
+                      {reduced && <div>Выплата снижена на {decision.payoutReductionPercent}%</div>}
                       {decision.reason && <div className={ui.muted}>{decision.reason}</div>}
                     </td>
                     <td data-label="Сейчас">
