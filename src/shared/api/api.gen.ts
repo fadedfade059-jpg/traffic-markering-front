@@ -1109,6 +1109,62 @@ export interface TopUpPaidRequestDTO {
   proofKeys: string[];
 }
 
+/** Проверка отправки и приёмки видео без создания оплачиваемого отклика */
+export interface ModerationTrialRequest {
+  /**
+   * @minLength 0
+   * @maxLength 64
+   */
+  moderatorUsername: string;
+  /**
+   * @minLength 0
+   * @maxLength 1024
+   */
+  videoUrl: string;
+  /**
+   * Без оффера используем тестовую ставку 1 $ за 1 000 просмотров
+   * @format uuid
+   */
+  campaignId?: string;
+  /**
+   * @minLength 0
+   * @maxLength 64
+   */
+  contentTopic?: string;
+  /**
+   * Не задано — попытаться получить просмотры с площадки
+   * @format int64
+   * @min 0
+   * @max 10000000000
+   */
+  views?: number;
+  /**
+   * @minLength 0
+   * @maxLength 1024
+   */
+  statsRecordingKey?: string;
+}
+
+/** Статус тестовой заявки. Все суммы расчётные, деньги не перемещаются */
+export interface ModerationTrialDTO {
+  /** @format int64 */
+  id?: number;
+  publicId?: string;
+  moderatorUsername?: string;
+  campaignTitle?: string;
+  videoUrl?: string;
+  /** @format int64 */
+  views?: number;
+  /** @format int64 */
+  payoutKopecks?: number;
+  status?: string;
+  /** @format int32 */
+  payoutReductionPercent?: number;
+  reason?: string;
+  /** @format date-time */
+  createdAt?: string;
+}
+
 export interface StudioPresignRequestDTO {
   /**
    * @minLength 0
@@ -3350,6 +3406,42 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags SuperAdminModerators
+     * @name ListTrials
+     * @summary Последние тестовые заявки текущего супер-админа
+     * @request GET:/api/superadmin/moderation/tests
+     * @secure
+     */
+    listTrials: (params: RequestParams = {}) =>
+      this.request<ModerationTrialDTO[], any>({
+        path: `/api/superadmin/moderation/tests`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SuperAdminModerators
+     * @name SubmitTrial
+     * @summary Отправить тестовый ролик выбранному менеджеру без начислений
+     * @request POST:/api/superadmin/moderation/tests
+     * @secure
+     */
+    submitTrial: (data: ModerationTrialRequest, params: RequestParams = {}) =>
+      this.request<ModerationTrialDTO, any>({
+        path: `/api/superadmin/moderation/tests`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
      * @description Presigned PUT: файл уходит в хранилище напрямую с тем же Content-Type. purpose: SOURCE | BANNER | BACKGROUND
      *
      * @tags Studio
@@ -5232,6 +5324,23 @@ export class Api<
       this.request<FraudApplicationDTO, any>({
         path: `/api/admin/fraud/applications/${id}`,
         method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SuperAdminModerators
+     * @name CancelTrial
+     * @summary Отозвать свою активную тестовую заявку
+     * @request DELETE:/api/superadmin/moderation/tests/{id}
+     * @secure
+     */
+    cancelTrial: (id: number, params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/superadmin/moderation/tests/${id}`,
+        method: "DELETE",
         secure: true,
         ...params,
       }),

@@ -11,7 +11,6 @@ import FieldError from '../shared/FieldError/FieldError';
 import ui from '../../shared/ui.module.css';
 import styles from './ModerationTests.module.css';
 
-const TESTS = '/api/superadmin/moderation/tests';
 const isPending = ({ status }) => status === 'SENDING' || status === 'DELIVERED';
 const STATUS = {
   SENDING: ['Отправляем в Telegram', ui.chipWarning],
@@ -75,7 +74,7 @@ const ModerationTests = () => {
     let retry = true;
     const load = async () => {
       try {
-        const { data } = await apiClient.instance.get(TESTS);
+        const { data } = await apiClient.api.listTrials();
         if (!current) return;
         setTests(data);
         setHistoryError('');
@@ -106,7 +105,7 @@ const ModerationTests = () => {
   // Занятость меняется при выдаче и закрытии заявки.
   useEffect(() => {
     let current = true;
-    apiClient.instance.get('/api/superadmin/moderators')
+    apiClient.api.list()
       .then(({ data }) => {
         if (!current) return;
         setRoster(data);
@@ -136,7 +135,7 @@ const ModerationTests = () => {
     setError('');
     setBusy('sending');
     try {
-      const { data } = await apiClient.instance.post(TESTS, {
+      const { data } = await apiClient.api.submitTrial({
         campaignId: campaignId || undefined,
         contentTopic: rates.length ? contentTopic : undefined,
         moderatorUsername: moderator,
@@ -157,7 +156,7 @@ const ModerationTests = () => {
   const cancel = async (id) => {
     setBusy('cancelling');
     try {
-      await apiClient.instance.delete(`${TESTS}/${id}`);
+      await apiClient.api.cancelTrial(id);
       toast.success('Тестовая заявка отменена');
     } catch (err) {
       toast.error(errorMessage(err, 'Не удалось отменить заявку'));
