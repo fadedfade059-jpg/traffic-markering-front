@@ -10,6 +10,7 @@ import PlacementReview from '../shared/Placement/PlacementReview';
 import SegmentComparison from '../shared/SegmentComparison/SegmentComparison';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
+import { DEFAULT_VIEW_REGION, viewRegionLabel } from '../../shared/viewRegion';
 import { formatRubles, formatViews } from '../../shared/money';
 import { formatDay } from '../../shared/dates';
 import { pluralize } from '../../shared/requirements';
@@ -288,7 +289,10 @@ const CampaignOverview = ({ campaign, onReload }) => {
             {remainingKopecks != null ? 'Осталось на просмотры' : budgetKopecks != null ? 'Выделено на кампанию' : 'Бюджет недоступен'}
           </p>
           {hasBudgetStats && <BudgetBar budgetKopecks={budgetKopecks} spentKopecks={spentKopecks} />}
-          {end && <p className={layout.deadline}>Приём откликов до {end}</p>}
+          <p className={layout.region}>
+            Регион просмотров: {viewRegionLabel(campaign.viewRegion || DEFAULT_VIEW_REGION)}
+            {end ? ` · приём до ${end}` : ''}
+          </p>
         </section>
         <section className={ui.card}>
           <h2 className={ui.cardTitle}>Воронка кампании</h2>

@@ -13,6 +13,7 @@ import { formatRubles, formatViews } from '../../shared/money';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay } from '../../shared/dates';
 import { campaignRequirements, formatSeconds } from '../../shared/requirements';
+import { DEFAULT_VIEW_REGION, isWorldRegion, viewRegionHint, viewRegionLabel } from '../../shared/viewRegion';
 import PlacementRates from '../shared/Placement/PlacementRates';
 import { campaignRates, fullRate, isSnapshot, rateVariants } from '../../shared/placement';
 import ui from '../../shared/ui.module.css';
@@ -198,6 +199,7 @@ const CampaignPage = () => {
 
   const customer = campaign.customerCompany || campaign.customerName || 'Заказчик';
   const platforms = Array.isArray(campaign.platforms) ? campaign.platforms : [];
+  const region = campaign.viewRegion || DEFAULT_VIEW_REGION;
   const materials = Array.isArray(campaign.materials) ? campaign.materials : [];
   const requirements = campaignRequirements(campaign);
   const availability = campaignAvailability(campaign);
@@ -317,6 +319,7 @@ const CampaignPage = () => {
           <h1 className={ui.title}>{campaign.title}</h1>
           <p className={styles.crumbs}>
             Офферы{customer === 'Заказчик' ? '' : ' / ' + customer}
+            {!isWorldRegion(region) ? ` / ${viewRegionLabel(region)}` : ''}
           </p>
         </div>
         <div className={ui.pageHeadActions}>{renderCta()}</div>
@@ -351,6 +354,7 @@ const CampaignPage = () => {
         {campaign.maxPaidViews > 0 && <div>Лимит за ролик<strong>{formatViews(campaign.maxPaidViews)} просм.</strong></div>}
         {campaign.minVideoSeconds > 0 && <div>Длина ролика<strong>от {formatSeconds(campaign.minVideoSeconds)}</strong></div>}
       </div>
+      {region === 'CIS' && <p className={styles.region}><b>Регион просмотров — {viewRegionLabel(region)}.</b> {viewRegionHint(region)}</p>}
       <div className={styles.columns}>
         <section className={ui.card}>
           <div className={ui.chips}>
@@ -360,6 +364,7 @@ const CampaignPage = () => {
                 {PLATFORM_LABELS[platform] || platform}
               </span>
             ))}
+            {!isWorldRegion(region) && <span className={ui.chip}>{viewRegionLabel(region)}</span>}
             <span className={availability.open ? ui.chipSuccess : ui.chipOutline}>
               {availability.label}
             </span>

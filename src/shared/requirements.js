@@ -1,5 +1,6 @@
 import { formatViews } from './money';
 import { describePeriod } from './dates';
+import { DEFAULT_VIEW_REGION, isWorldRegion, viewRegionHint, viewRegionLabel } from './viewRegion';
 
 export const pluralize = (n, [one, few, many]) => {
   const abs = Math.abs(Number(n) || 0);
@@ -31,6 +32,15 @@ export const formatFileSize = (bytes) => {
 export const campaignRequirements = (campaign) => {
   if (!campaign) return [];
   const rows = [];
+  const region = campaign.viewRegion || DEFAULT_VIEW_REGION;
+  const regionLabel = viewRegionLabel(region);
+  rows.push({
+    key: 'region',
+    label: 'регион просмотров',
+    value: regionLabel,
+    short: isWorldRegion(region) ? '' : `просмотры: ${regionLabel}`,
+    hint: viewRegionHint(region),
+  });
   if (campaign.minVideoSeconds) {
     const length = `от ${formatSeconds(campaign.minVideoSeconds)}`;
     rows.push({ key: 'length', label: 'длина ролика', value: length, short: length });

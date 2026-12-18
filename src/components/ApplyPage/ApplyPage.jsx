@@ -10,6 +10,7 @@ import { formatRubles } from '../../shared/money';
 import { CAMPAIGN_STATUS_LABELS, PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay, periodState } from '../../shared/dates';
 import { campaignRequirements } from '../../shared/requirements';
+import { isWorldRegion, viewRegionHint } from '../../shared/viewRegion';
 import { detectPlatform } from '../../shared/video';
 import { isSnapshot, rateRange, workRates } from '../../shared/placement';
 import { campaignRateLabel, hasContentRates } from '../../shared/contentRates';
@@ -154,6 +155,8 @@ const ApplyPage = () => {
   const hasAccount =
     accounts === null ||
     accounts.some((account) => account.platform === platform && account.status === 'ACTIVE');
+  const worldRegion = isWorldRegion(campaign?.viewRegion);
+  const regionHint = viewRegionHint(campaign?.viewRegion);
 
   const setField = (e) => {
     const { name, value } = e.target;
@@ -455,6 +458,9 @@ const ApplyPage = () => {
                     <span className={ui.kvValue}>{row.value}</span>
                   </div>
                 ))}
+                <p className={worldRegion ? styles.regionNote : styles.regionNoteAccent}>
+                  {regionHint}
+                </p>
               </section>
             </aside>
           </div>

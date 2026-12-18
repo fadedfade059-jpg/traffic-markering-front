@@ -7,6 +7,7 @@ import Icon from '../Icon/Icon';
 import { formatRubles, formatViews } from '../../../shared/money';
 import { APPLICATION_STATUS_LABELS, PLATFORM_LABELS } from '../../../shared/dictionaries';
 import { formatDay, periodState } from '../../../shared/dates';
+import { DEFAULT_VIEW_REGION, isWorldRegion, viewRegionLabel } from '../../../shared/viewRegion';
 import styles from './CampaignCard.module.css';
 import { campaignRateLabel, hasContentRates } from '../../../shared/contentRates';
 
@@ -61,6 +62,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
   const customer = campaign.customerCompany || campaign.customerName || 'Заказчик';
   const target = to || `/campaigns/${campaign.publicId}`;
   const platforms = Array.isArray(campaign.platforms) ? campaign.platforms : [];
+  const region = campaign.viewRegion || DEFAULT_VIEW_REGION;
   const { known, budget, spent, percent, remaining } = budgetProgress(campaign);
   const availability = campaignAvailability(campaign);
 
@@ -94,6 +96,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
               {PLATFORM_LABELS[platform] || platform}
             </li>
           ))}
+          {!isWorldRegion(region) && <li className={styles.chip}>{viewRegionLabel(region)}</li>}
         </ul>
 
         <p className={styles.rate}>

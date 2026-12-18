@@ -1,3 +1,4 @@
+import { DEFAULT_VIEW_REGION, VIEW_REGIONS } from '../../shared/viewRegion';
 import {
   formatIntInput,
   formatRubInput,
@@ -22,6 +23,7 @@ export const emptyForm = {
   contentRates: [],
   budgetRub: '',
   platforms: [],
+  viewRegion: DEFAULT_VIEW_REGION,
   minVideoSeconds: '',
   minPaidViews: '',
   maxPaidViews: '',
@@ -70,7 +72,7 @@ export const CAMPAIGN_STEPS = [
     id: 'terms',
     title: 'Площадки и условия',
     heading: 'Где и как снимать',
-    fields: ['platforms', 'startsOn', 'endsOn', 'minVideoSeconds'],
+    fields: ['platforms', 'viewRegion', 'startsOn', 'endsOn', 'minVideoSeconds'],
   },
   {
     id: 'budget',
@@ -115,6 +117,11 @@ const REQUIRED = {
     label: 'площадки',
     message: 'Выберите хотя бы одну площадку',
     filled: (form) => form.platforms.length > 0,
+  },
+  viewRegion: {
+    label: 'регион просмотров',
+    message: 'Выберите регион просмотров',
+    filled: (form) => VIEW_REGIONS.includes(form.viewRegion),
   },
   rateRub: {
     label: 'ставка',
@@ -361,6 +368,7 @@ export const formFromCampaign = (campaign) => ({
     : [],
   budgetRub: kopecksToInput(campaign.budgetKopecks),
   platforms: Array.isArray(campaign.platforms) ? campaign.platforms : [],
+  viewRegion: campaign.viewRegion || DEFAULT_VIEW_REGION,
   minVideoSeconds: intToInput(campaign.minVideoSeconds),
   minPaidViews: intToInput(campaign.minPaidViews),
   maxPaidViews: intToInput(campaign.maxPaidViews),
@@ -392,6 +400,7 @@ export const formToRequest = (form) => ({
   })),
   budgetKopecks: rubToKopecks(form.budgetRub),
   platforms: form.platforms,
+  viewRegion: form.viewRegion,
   minVideoSeconds: parseIntInput(form.minVideoSeconds),
   minPaidViews: parseIntInput(form.minPaidViews),
   maxPaidViews: parseIntInput(form.maxPaidViews),
@@ -417,7 +426,7 @@ export const isUnfinishedDraft = (campaign) =>
   campaign.status === 'DRAFT' && !(campaign.applicationsCount > 0);
 
 const CONTENT_FIELDS = FORM_FIELDS.filter(
-  (field) => field !== 'platforms' && field !== 'paymentModel'
+  (field) => field !== 'platforms' && field !== 'viewRegion' && field !== 'paymentModel'
 );
 
 export const isBlankDraft = (campaign) => {
