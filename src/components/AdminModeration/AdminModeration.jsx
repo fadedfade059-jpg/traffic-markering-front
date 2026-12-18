@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { FraudBadge, TrustBadge } from '../shared/FraudBadge/FraudBadge';
@@ -19,14 +19,44 @@ import styles from '../AdminFraud/AdminFraud.module.css';
 const MODERATION_URL = '/api/admin/moderation/applications';
 
 const AdminModeration = () => {
+  const { user } = useSession();
+  // При смене аккаунта не переносим открытую форму, результаты тестов и права.
+  if (!user) return null;
+  return <ModerationPage key={`${user.id ?? user.username}:${user.role}`} role={user.role} />;
+};
+
+const ModerationPage = ({ role }) => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [rejecting, setRejecting] = useState(null);
   const [testing, setTesting] = useState(false);
-  const { user } = useSession();
-  const superAdmin = user?.role === 'SUPER_ADMIN';
+  const [trialOptions, setTrialOptions] = useState(null);
+  const [optionsError, setOptionsError] = useState('');
+  const optionsRequest = useRef(0);
+  const superAdmin = role === 'SUPER_ADMIN';
+  const canTest = superAdmin || (role === 'ADMIN' && trialOptions?.allowed === true);
+
+  const refreshOptions = useCallback(async () => {
+    if (!superAdmin && role !== 'ADMIN') return false;
+    const request = ++optionsRequest.current;
+    try {
+      const { data } = await apiClient.api.trialOptions();
+      if (request !== optionsRequest.current) return false;
+      setTrialOptions(data);
+      setOptionsError('');
+      const allowed = superAdmin || data?.allowed === true;
+      if (!allowed) setTesting(false);
+      return allowed;
+    } catch (err) {
+      if (request !== optionsRequest.current) return false;
+      setTrialOptions(null);
+      setOptionsError(errorMessage(err, 'Не удалось загрузить менеджеров'));
+      if (!superAdmin) setTesting(false);
+      return superAdmin;
+    }
+  }, [role, superAdmin]);
 
   const load = useCallback(async () => {
     try {
@@ -42,7 +72,9 @@ const AdminModeration = () => {
 
   useEffect(() => {
     load();
-  }, [load]);
+    refreshOptions();
+    return () => { optionsRequest.current += 1; };
+  }, [load, refreshOptions]);
 
   const decide = async (application, status, reason) => {
     setBusyId(application.id);
@@ -76,7 +108,7 @@ const AdminModeration = () => {
           </p>
         </div>
         <div className={ui.pageHeadActions}>
-          {superAdmin && (
+          {canTest && (
             <button
               type="button"
               className={ui.btnPrimary}
@@ -93,6 +125,7 @@ const AdminModeration = () => {
             onClick={() => {
               setLoading(true);
               load();
+              refreshOptions();
             }}
             disabled={loading}
           >
@@ -101,7 +134,14 @@ const AdminModeration = () => {
         </div>
       </header>
 
-      {superAdmin && testing && <ModerationTests />}
+      {canTest && testing && (
+        <ModerationTests
+          superAdmin={superAdmin}
+          options={trialOptions}
+          optionsError={optionsError}
+          refreshOptions={refreshOptions}
+        />
+      )}
 
       <section className={ui.card}>
         {pageError ? (

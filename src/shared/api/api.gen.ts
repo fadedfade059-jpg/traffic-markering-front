@@ -2769,6 +2769,19 @@ export interface CurrentUserDTO {
   telegramOnly?: boolean;
 }
 
+/** Доступ к тестовой подаче и подключённые получатели без данных рабочих заявок */
+export interface ModerationTrialOptions {
+  allowed?: boolean;
+  botEnabled?: boolean;
+  botUsername?: string;
+  moderators?: Recipient[];
+}
+
+export interface Recipient {
+  username?: string;
+  busy?: boolean;
+}
+
 import type {
   AxiosInstance,
   AxiosRequestConfig,
@@ -3410,7 +3423,7 @@ export class Api<
      *
      * @tags SuperAdminModerators
      * @name ListTrials
-     * @summary Последние тестовые заявки текущего супер-админа
+     * @summary Последние тестовые заявки текущего пользователя
      * @request GET:/api/superadmin/moderation/tests
      * @secure
      */
@@ -5249,6 +5262,23 @@ export class Api<
     myApplications: (params: RequestParams = {}) =>
       this.request<ApplicationDTO[], any>({
         path: `/api/applications/my`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminModeration
+     * @name TrialOptions
+     * @summary Доступ к тестовой подаче и получатели в Telegram
+     * @request GET:/api/admin/moderation/trial-options
+     * @secure
+     */
+    trialOptions: (params: RequestParams = {}) =>
+      this.request<ModerationTrialOptions, any>({
+        path: `/api/admin/moderation/trial-options`,
         method: "GET",
         secure: true,
         ...params,

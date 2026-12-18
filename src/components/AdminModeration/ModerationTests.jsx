@@ -48,12 +48,10 @@ const TestResult = ({ test, busy, onCancel }) => {
   );
 };
 
-const ModerationTests = () => {
+const ModerationTests = ({ superAdmin, options, optionsError, refreshOptions }) => {
   const [campaigns, setCampaigns] = useState([]);
-  const [roster, setRoster] = useState(null);
   const [tests, setTests] = useState(null);
   const [revision, setRevision] = useState(0);
-  const [loadError, setLoadError] = useState('');
   const [historyError, setHistoryError] = useState('');
   const [campaignId, setCampaignId] = useState('');
   const [contentTopic, setContentTopic] = useState('');
@@ -64,14 +62,16 @@ const ModerationTests = () => {
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const refresh = () => setRevision((n) => n + 1);
+  const refresh = async () => {
+    if (await refreshOptions()) setRevision((n) => n + 1);
+  };
   const pending = (tests || []).filter(isPending);
-  const pendingIds = pending.map((test) => test.id).join(',');
 
   useEffect(() => {
     let current = true;
     let timer;
     let retry = true;
+    let waiting = [];
     const load = async () => {
       try {
         const { data } = await apiClient.api.listTrials();
@@ -79,7 +79,11 @@ const ModerationTests = () => {
         setTests(data);
         setHistoryError('');
         retry = true;
-        if (data.some(isPending)) timer = setTimeout(load, 5000);
+        // Если менеджер ответил в боте, обновляем его занятость для повторной подачи.
+        const active = data.filter(isPending).map((test) => test.id);
+        if (waiting.some((id) => !active.includes(id))) refreshOptions();
+        waiting = active;
+        if (active.length) timer = setTimeout(load, 5000);
       } catch (err) {
         if (!current) return;
         setHistoryError(errorMessage(err, 'Не удалось обновить результаты'));
@@ -92,7 +96,7 @@ const ModerationTests = () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [revision]);
+  }, [revision, refreshOptions]);
 
   useEffect(() => {
     let current = true;
@@ -102,30 +106,15 @@ const ModerationTests = () => {
     return () => { current = false; };
   }, [revision]);
 
-  // Занятость меняется при выдаче и закрытии заявки.
-  useEffect(() => {
-    let current = true;
-    apiClient.api.list()
-      .then(({ data }) => {
-        if (!current) return;
-        setRoster(data);
-        setLoadError('');
-      })
-      .catch((err) => {
-        if (current) setLoadError(errorMessage(err, 'Не удалось загрузить менеджеров'));
-      });
-    return () => { current = false; };
-  }, [revision, pendingIds]);
-
-  const managers = (roster?.moderators || []).filter((item) => item.enabled && item.linked);
-  const occupied = (item) => item.activeApplication || pending.some((test) => test.moderatorUsername === item.username);
+  const managers = options?.moderators || [];
+  const occupied = (item) => item.busy || pending.some((test) => test.moderatorUsername === item.username);
   const recipient = managers.find((item) => item.username === moderator);
   const campaign = campaigns.find((item) => item.id === campaignId);
   const rates = contentRatesOf(campaign);
   const count = views.replace(/\s/g, '');
   const invalidViews = count && (!/^\d+$/.test(count) || Number(count) > 10_000_000_000);
   const invalidUrl = videoUrl.trim() && !detectPlatform(videoUrl);
-  const canSend = !busy && !uploading && !loadError && roster?.botEnabled && recipient && !occupied(recipient)
+  const canSend = !busy && !uploading && !optionsError && options?.botEnabled && recipient && !occupied(recipient)
     && videoUrl.trim() && !invalidUrl && !invalidViews && (!campaignId || campaign)
     && (!rates.length || rates.some((rate) => rate.name === contentTopic));
 
@@ -219,7 +208,7 @@ const ModerationTests = () => {
           <div>
             <label className={ui.label} htmlFor="test-manager">Кому отправить в Telegram</label>
             <select id="test-manager" className={ui.input} required value={moderator}
-              onChange={(e) => setModerator(e.target.value)} disabled={!!busy || !roster?.botEnabled}>
+              onChange={(e) => setModerator(e.target.value)} disabled={!!busy || !options?.botEnabled}>
               <option value="">{managers.length ? 'Выберите менеджера' : 'Нет подключённых менеджеров'}</option>
               {managers.map((item) => (
                 <option key={item.username} value={item.username} disabled={!!occupied(item)}>
@@ -227,18 +216,21 @@ const ModerationTests = () => {
                 </option>
               ))}
             </select>
-            {roster?.botEnabled === false ? <FieldError>Бот модерации ещё не настроен.</FieldError> : (
+            {options?.botEnabled === false ? <FieldError>Бот модерации ещё не настроен.</FieldError> : (
               <span className={ui.hint}>
-                Чтобы получить тест самому, добавьте свой ник в список менеджеров ниже и нажмите /start в{' '}
-                {roster?.botUsername ? (
-                  <a href={`https://t.me/${roster.botUsername}`} target="_blank" rel="noreferrer">
-                    @{roster.botUsername}
+                {superAdmin
+                  ? 'Чтобы получить тест самому, добавьте свой ник в список менеджеров ниже.'
+                  : 'Чтобы получить тест самому, попросите супер-админа добавить ваш ник в список менеджеров.'}
+                {' '}После добавления нажмите /start в{' '}
+                {options?.botUsername ? (
+                  <a href={`https://t.me/${options.botUsername}`} target="_blank" rel="noreferrer">
+                    @{options.botUsername}
                   </a>
                 ) : 'боте модерации'}. Затем нажмите «Обновить данные». Тест придёт даже во время паузы.
               </span>
             )}
           </div>
-          <FieldError>{loadError || error}</FieldError>
+          <FieldError>{optionsError || error}</FieldError>
           {busy === 'sending' && !count && (
             <span className={ui.hint} role="status">Запрашиваем просмотры. Это может занять до 45 секунд.</span>
           )}
