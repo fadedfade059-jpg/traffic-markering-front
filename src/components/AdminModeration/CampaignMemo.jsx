@@ -17,13 +17,12 @@ const MemoDialog = ({ campaignId, title, onClose }) => {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const url = `/api/admin/moderation/campaigns/${campaignId}/memo`;
 
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal();
     let active = true;
     setError('');
-    apiClient.instance.get(url)
+    apiClient.api.memo(campaignId)
       .then(({ data }) => {
         if (!active) return;
         const memo = data.memo ?? '';
@@ -34,7 +33,12 @@ const MemoDialog = ({ campaignId, title, onClose }) => {
         if (active) setError(errorMessage(err, 'Не удалось загрузить памятку'));
       });
     return () => { active = false; };
-  }, [url, attempt]);
+  }, [campaignId, attempt]);
+
+  const edit = (value) => {
+    setDraft(value);
+    setError('');
+  };
 
   const memo = draft.trim();
   const canSave = original !== null && memo !== original && draft.length <= MEMO_LIMIT && !saving;
@@ -46,7 +50,7 @@ const MemoDialog = ({ campaignId, title, onClose }) => {
     setSaving(true);
     setError('');
     try {
-      await apiClient.instance.put(url, { memo });
+      await apiClient.api.updateMemo(campaignId, { memo });
       toast.success(removing ? 'Памятка удалена' : 'Памятка сохранена');
       dialog.current?.close();
     } catch (err) {
@@ -96,7 +100,7 @@ const MemoDialog = ({ campaignId, title, onClose }) => {
               className={ui.textarea}
               rows={5}
               value={draft}
-              onChange={(event) => { setDraft(event.target.value); setError(''); }}
+              onChange={(event) => edit(event.target.value)}
               maxLength={MEMO_LIMIT}
               placeholder="Баннер со звуком в первой половине ролика. Сверить географию и просмотры по записи экрана."
               aria-describedby="memo-hint"
@@ -109,7 +113,7 @@ const MemoDialog = ({ campaignId, title, onClose }) => {
             <FieldError>{error}</FieldError>
             <div className={styles.actions}>
               {original && !removing && (
-                <button type="button" className={ui.linkMuted} onClick={() => { setDraft(''); setError(''); }} disabled={saving}>
+                <button type="button" className={ui.linkMuted} onClick={() => edit('')} disabled={saving}>
                   Очистить
                 </button>
               )}

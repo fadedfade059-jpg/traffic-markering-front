@@ -944,6 +944,16 @@ export interface PlacementProofRequestDTO {
   proofUrl?: string;
 }
 
+/** Внутренняя памятка по проверке роликов объявления */
+export interface ModerationMemoDTO {
+  /**
+   * Краткие правила для менеджера. Пустая строка или null очищает памятку
+   * @minLength 0
+   * @maxLength 500
+   */
+  memo: string;
+}
+
 /** Заявка заказчика на пополнение: сколько он собирается перевести */
 export interface TopUpCreateRequestDTO {
   /**
@@ -3199,6 +3209,46 @@ export class Api<
     ) =>
       this.request<ApplicationDTO, any>({
         path: `/api/applications/${id}/placements/${kind}/proof`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminModeration
+     * @name Memo
+     * @summary Памятка для модераторов по объявлению
+     * @request GET:/api/admin/moderation/campaigns/{id}/memo
+     * @secure
+     */
+    memo: (id: string, params: RequestParams = {}) =>
+      this.request<ModerationMemoDTO, any>({
+        path: `/api/admin/moderation/campaigns/${id}/memo`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminModeration
+     * @name UpdateMemo
+     * @summary Задать или очистить памятку без изменения публичного описания
+     * @request PUT:/api/admin/moderation/campaigns/{id}/memo
+     * @secure
+     */
+    updateMemo: (
+      id: string,
+      data: ModerationMemoDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<ModerationMemoDTO, any>({
+        path: `/api/admin/moderation/campaigns/${id}/memo`,
         method: "PUT",
         body: data,
         secure: true,
