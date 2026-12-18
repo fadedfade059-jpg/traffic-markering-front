@@ -350,6 +350,11 @@ export interface CampaignCreateUpdateRequestDTO {
    */
   platforms?: ("TELEGRAM" | "INSTAGRAM" | "TIKTOK" | "YOUTUBE_SHORTS")[];
   /**
+   * На какую аудиторию рассчитан оффер: CIS (СНГ), WORLD (весь мир); null — весь мир. Ориентир для креаторов: при подаче и в расчёте не проверяется, оплачиваются все просмотры
+   * @example "CIS"
+   */
+  viewRegion?: "CIS" | "WORLD";
+  /**
    * Минимальная длина ролика в секундах; null — без ограничения
    * @format int32
    * @example 30
@@ -547,6 +552,13 @@ export interface CampaignDTO {
   statusDescription?: string;
   /** Площадки, с которых принимаются ролики: INSTAGRAM, TIKTOK, YOUTUBE_SHORTS */
   platforms?: string[];
+  /** На какую аудиторию рассчитан оффер: CIS, WORLD; на оплату не влияет */
+  viewRegion?: string;
+  /**
+   * Человекочитаемый регион аудитории
+   * @example "СНГ"
+   */
+  viewRegionDescription?: string;
   /**
    * Минимальная длина ролика в секундах; null — без ограничения
    * @format int32
@@ -2444,6 +2456,13 @@ export interface CampaignBoardDTO {
   remainingKopecks?: number;
   /** Площадки, с которых принимаются ролики: INSTAGRAM, TIKTOK, YOUTUBE_SHORTS */
   platforms?: string[];
+  /** На какую аудиторию рассчитан оффер: CIS, WORLD; на оплату не влияет */
+  viewRegion?: string;
+  /**
+   * Человекочитаемый регион аудитории
+   * @example "СНГ"
+   */
+  viewRegionDescription?: string;
   /**
    * Минимальная длина ролика в секундах; null — без ограничения
    * @format int32

@@ -10,6 +10,11 @@ export const PLATFORM_LABELS = {
   YOUTUBE_SHORTS: 'YouTube Shorts',
 };
 
+export const VIEW_REGION_LABELS = {
+  CIS: 'СНГ',
+  WORLD: 'весь мир',
+};
+
 export const CAMPAIGN_STATUS_LABELS = {
   DRAFT: 'черновик',
   ACTIVE: 'активно',

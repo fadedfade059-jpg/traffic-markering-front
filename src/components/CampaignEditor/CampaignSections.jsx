@@ -7,6 +7,10 @@ import SocialIcon from '../shared/SocialIcon/SocialIcon';
 import Icon from '../shared/Icon/Icon';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import { VIDEO_PLATFORMS } from '../../shared/video';
+import {
+  VIEW_REGIONS,
+  viewRegionLabel,
+} from '../../shared/viewRegion';
 import { formatRubles, formatViews, rubToKopecks } from '../../shared/money';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
@@ -566,6 +570,32 @@ export const TermsFields = ({ editor }) => {
         </div>
         <FieldError>{errors.platforms}</FieldError>
         <span className={ui.hint}>Креатор сможет подать ролик только с выбранных площадок.</span>
+      </div>
+
+      <div className={styles.field}>
+        <FieldLabel field="viewRegion">Регион просмотров</FieldLabel>
+        <div className={ui.chips} role="radiogroup" aria-label="Регион просмотров">
+          {VIEW_REGIONS.map((region) => {
+            const selected = form.viewRegion === region;
+            return (
+              <button
+                key={region}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={selected ? ui.chipActive : ui.chip}
+                onClick={() => editor.setViewRegion(region)}
+              >
+                {viewRegionLabel(region)}
+              </button>
+            );
+          })}
+        </div>
+        <FieldError>{errors.viewRegion}</FieldError>
+        <span className={ui.hint}>
+          Креаторы увидят регион в карточке оффера. Автоматически географию просмотров не проверяем —
+          при подаче оплачиваются все просмотры ролика.
+        </span>
       </div>
 
       <div className={styles.fieldGrid}>

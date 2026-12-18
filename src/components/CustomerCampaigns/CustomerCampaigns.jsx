@@ -7,6 +7,7 @@ import PlatformList from '../shared/PlatformList/PlatformList';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import { formatRubles, formatViews } from '../../shared/money';
 import { CAMPAIGN_STATUS_LABELS, formatDate } from '../../shared/dictionaries';
+import { DEFAULT_VIEW_REGION, viewRegionLabel } from '../../shared/viewRegion';
 import { formFromCampaign, missingLabels } from '../CampaignEditor/campaignForm';
 import ui from '../../shared/ui.module.css';
 import styles from './CustomerCampaigns.module.css';
@@ -201,6 +202,7 @@ const CustomerCampaigns = () => {
                   <p className={styles.meta}>
                     <span>Откликов: {campaign.applicationsCount ?? 0}</span>
                     <span>Просмотров: {formatViews(campaign.totalViews ?? 0)}</span>
+                    <span>{viewRegionLabel(campaign.viewRegion || DEFAULT_VIEW_REGION)}</span>
                     <span>Создано {formatDate(campaign.createdAt)}</span>
                   </p>
                 </div>

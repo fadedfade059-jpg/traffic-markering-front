@@ -11,7 +11,7 @@
   overflow-wrap: anywhere;
 }
 
-.deadline {
+.region {
   margin: 14px 0 0;
   color: var(--color-muted);
   font-size: 14px;
