@@ -62,6 +62,7 @@ const hintOf = (application) => {
 
 const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
   const snapshot = Boolean(application.placement);
+  const reduced = ['APPROVED', 'COMPLETED'].includes(application.status) && application.payoutReductionPercent > 0;
   const stage = stageOf(application);
   const percent = Math.round((stage / STAGES.length) * 100);
   const chip = STATUS_CHIP[application.status] || {
@@ -118,7 +119,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
 
       <div className={styles.numbers}>
         <span>
-          <span className={ui.muted}>Ставка </span>
+          <span className={ui.muted}>{reduced ? 'Ставка до снижения ' : 'Ставка '}</span>
           <b>
             {formatRubles(
               snapshot
@@ -149,6 +150,12 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
         )}
       </div>
 
+      {reduced && (
+        <p className={styles.reduction}>
+          <strong>Выплата снижена на {application.payoutReductionPercent}%.</strong>
+          {application.payoutReductionReason && ` ${application.payoutReductionReason}`}
+        </p>
+      )}
       {reminder ? (
         <p className={`${styles.reminder} ${styles[`reminder_${reminder.tone}`] || ''}`}>
           {reminder.text}

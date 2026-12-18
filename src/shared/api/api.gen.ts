@@ -776,6 +776,13 @@ export interface ApplicationDTO {
   moderatedByName?: string;
   /** Причина отказа; есть только у REJECTED */
   rejectionReason?: string;
+  /**
+   * На сколько процентов снижена выплата (1–99), иначе null
+   * @format int32
+   */
+  payoutReductionPercent?: number;
+  /** Причина снижения для креатора */
+  payoutReductionReason?: string;
   /** Как платит объявление: CONTINUOUS или SNAPSHOT («ссылка и промокод») */
   paymentModel?: string;
   /** Условия и состояние работы «ссылка и промокод»: ставки, снимок при подаче, материалы, надбавки */
