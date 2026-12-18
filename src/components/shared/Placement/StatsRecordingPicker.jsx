@@ -9,13 +9,14 @@ import {
 } from '../../../shared/statsRecording';
 
 /** Запись экрана из аналитики площадки: менеджер на модерации сверяет просмотры, гео и возраст */
-const StatsRecordingPicker = ({ value, onChange, disabled = false }) => (
+const StatsRecordingPicker = ({ value, onChange, disabled = false, optional = false, onUploadingChange }) => (
   <ProofPicker
     value={value}
     onChange={onChange}
     disabled={disabled}
-    label={STATS_RECORDING_LABEL}
-    hint={STATS_RECORDING_HINT}
+    label={optional ? 'Запись статистики · необязательно' : STATS_RECORDING_LABEL}
+    hint={optional ? 'MP4, MOV или WebM до 200 МБ. Бот пришлёт запись перед карточкой.' : STATS_RECORDING_HINT}
+    onUploadingChange={onUploadingChange}
     validate={statsRecordingTypeError}
     upload={uploadStatsRecording}
     accept={STATS_ACCEPT}

@@ -8,6 +8,7 @@ import PlacementReview from '../shared/Placement/PlacementReview';
 import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import ModeratorRoster from './ModeratorRoster';
+import ModerationTests from './ModerationTests';
 import CampaignMemo from './CampaignMemo';
 import { formatRubles } from '../../shared/money';
 import { PLATFORM_LABELS, formatDate } from '../../shared/dictionaries';
@@ -23,7 +24,9 @@ const AdminModeration = () => {
   const [pageError, setPageError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [rejecting, setRejecting] = useState(null);
+  const [testing, setTesting] = useState(false);
   const { user } = useSession();
+  const superAdmin = user?.role === 'SUPER_ADMIN';
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +76,17 @@ const AdminModeration = () => {
           </p>
         </div>
         <div className={ui.pageHeadActions}>
+          {superAdmin && (
+            <button
+              type="button"
+              className={ui.btnPrimary}
+              aria-expanded={testing}
+              aria-controls={testing ? 'moderation-tests' : undefined}
+              onClick={() => setTesting(!testing)}
+            >
+              {testing ? 'Скрыть тест' : 'Тестовая заявка'}
+            </button>
+          )}
           <button
             type="button"
             className={ui.btnSecondary}
@@ -86,6 +100,8 @@ const AdminModeration = () => {
           </button>
         </div>
       </header>
+
+      {superAdmin && testing && <ModerationTests />}
 
       <section className={ui.card}>
         {pageError ? (
@@ -185,7 +201,7 @@ const AdminModeration = () => {
         )}
       </section>
 
-      {user?.role === 'SUPER_ADMIN' && <ModeratorRoster />}
+      {superAdmin && <ModeratorRoster />}
 
       <RejectDialog
         subject={rejecting && `${rejecting.creatorName} · ${rejecting.campaignTitle}`}
