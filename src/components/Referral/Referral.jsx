@@ -52,14 +52,14 @@ function Entry({ item, people, wallet, open }) {
   );
 }
 
-function Dashboard({ partner }) {
+export function Dashboard({ partner, preview }) {
   const [dialog, open] = useState(null);
   const [tab, setTab] = useState('people');
   const [audience, setAudience] = useState('ALL');
   const [filter, setFilter] = useState('all');
   const [visible, setVisible] = useState(10);
   const board = useRef(null);
-  const url = inviteLink(partner.code);
+  const url = preview ? 'https://offer.example/register?ref='+partner.code : inviteLink(partner.code);
   const people = tab === 'people';
   const wallet = tab === 'wallet';
   const list = rowsFor(partner, tab, audience, filter);

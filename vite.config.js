@@ -74,6 +74,7 @@ export default defineConfig(({ mode }) => {
   const tiktokCode = process.env.TIKTOK_SITE_VERIFICATION || env.TIKTOK_SITE_VERIFICATION || '';
 
   return {
+    build: { rollupOptions: { input: ['index.html', 'rules-preview.html', 'partners-preview.html'] } },
     plugins: [react(), markdownPages(), tiktokSiteVerification(tiktokCode)],
     server: {
       // 0.0.0.0 — чтобы дев-сервер был виден из докера и с телефона в той же сети
