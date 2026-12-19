@@ -42,7 +42,7 @@ export function downloadSourceReport(rows, days, asOf) {
   downloadReport(sourceReport(rows, days, asOf), `offer-sources-${asOf.slice(0, 10)}.json`);
 }
 
-function downloadReport(report, filename) {
+export function downloadReport(report, filename) {
   const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

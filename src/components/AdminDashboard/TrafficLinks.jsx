@@ -100,6 +100,8 @@ function Activity({ funnel: f }) {
     <div className={styles.activity}>
       <p>Действия после регистрации на сегодня. Проценты считаем от регистраций в каждой роли.</p>
       <ActivityGroup title="Креаторы" registered={f.creatorRegistrations} telegram={f.telegramCreators} people={[
+        ['По приглашению партнёра', f.invitedCreators],
+        ['По приглашению с первым оплачиваемым роликом', f.activatedCreators],
         ['С привязанной соцсетью', f.creatorsWithAccounts],
         ['Взяли оффер', f.creatorsWithApplications],
         ['Прислали видео', f.creatorsWithVideos],
@@ -111,6 +113,8 @@ function Activity({ funnel: f }) {
         ['Просмотры всех видео', f.videoViews],
       ]} />
       <ActivityGroup title="Рекламодатели" registered={f.advertiserRegistrations} telegram={f.telegramAdvertisers} people={[
+        ['По приглашению партнёра', f.invitedAdvertisers],
+        ['По приглашению с первым пополнением', f.activatedAdvertisers],
         ['С оффером', f.advertisersWithCampaigns],
         ['С активным оффером', f.advertisersWithActiveCampaigns],
         ['Вернулись спустя 24 ч и позже', f.returnedAdvertisers],

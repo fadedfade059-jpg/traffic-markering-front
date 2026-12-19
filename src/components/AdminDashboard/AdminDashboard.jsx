@@ -4,6 +4,7 @@ import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import VideoAnalytics from './VideoAnalytics';
 import TrafficLinks from './TrafficLinks';
+import ReferralAnalytics from './ReferralAnalytics';
 import { formatRubles, formatRublesCompact, formatViews } from '../../shared/money';
 import { formatDate } from '../../shared/dictionaries';
 import { plural } from '../AppHome/homeStats';
@@ -119,6 +120,7 @@ const TABLE_COLUMNS = [
   { key: 'adTurnoverKopecks', label: 'Оборот', format: money('adTurnoverKopecks') },
   { key: 'topUpsKopecks', label: 'Пополнения', format: money('topUpsKopecks') },
   { key: 'commissionKopecks', label: 'Комиссия', format: money('commissionKopecks') },
+  { key: 'partnerRewardsKopecks', label: 'Партнёрам', format: money('partnerRewardsKopecks') },
   { key: 'platformIncomeKopecks', label: 'Доход', format: money('platformIncomeKopecks') },
 ];
 
@@ -200,6 +202,7 @@ const Dashboard = ({ superAdmin }) => {
   const sections = [
     { key: 'videos', label: 'Видео и аккаунты' },
     { key: 'links', label: 'Источники' },
+    { key: 'referrals', label: 'Приглашения' },
     ...(superAdmin ? [{ key: 'finances', label: 'Финансы и аудитория' }] : []),
   ];
   const [days, setDays] = useState(30);
@@ -250,7 +253,7 @@ const Dashboard = ({ superAdmin }) => {
             ))}
           </div>
         </div>
-        {section !== 'links' && (
+        {['videos', 'finances'].includes(section) && (
           <div className={styles.filter}>
             <span className={styles.filterLabel}>Шаг графиков</span>
             <div className={ui.chips} role="group" aria-label="Шаг графиков">
@@ -277,11 +280,17 @@ const Dashboard = ({ superAdmin }) => {
 
       {section === 'videos' && <VideoAnalytics days={days} step={step} tz={TIME_ZONE} />}
       {section === 'links' && <TrafficLinks days={days} tz={TIME_ZONE} />}
+      {section === 'referrals' && <ReferralSection days={days} />}
       {section === 'finances' && superAdmin && (
         <PlatformDashboard days={days} step={step} selectPeriod={selectPeriod} />
       )}
     </Desk>
   );
+};
+
+const ReferralSection = ({ days }) => {
+  const request = useFetch('/api/admin/analytics/referrals', { days: days ?? undefined });
+  return <ReferralAnalytics request={request} />;
 };
 
 // Этот раздел и его запросы доступны только супер-администратору.
@@ -452,7 +461,7 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
           </div>}
           {data && (
             <p className={styles.footnote}>
-              Доход — комиссия за вычетом партнёрских вознаграждений:{' '}
+              Из комиссии уже вычтены начисления партнёрам за приглашённых креаторов и рекламодателей. Партнёрам начислено{' '}
               {formatRubles(data.partnerRewardsKopecks.total)} за всё время
               {showDelta && `, ${formatRubles(data.partnerRewardsKopecks.period)} ${periodText(days)}`}.
             </p>

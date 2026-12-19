@@ -2,6 +2,7 @@
 const counts = [
   'creatorRegistrations', 'advertiserRegistrations', 'telegramCreators', 'telegramAdvertisers',
   'returnedCreators', 'returnedAdvertisers',
+  'invitedCreators', 'activatedCreators', 'invitedAdvertisers', 'activatedAdvertisers',
   'creatorsWithAccounts', 'creatorsWithApplications', 'creatorsWithVideos', 'creatorsWithApprovedVideos',
   'submittedVideos', 'approvedVideos', 'videoViews',
   'advertisersWithCampaigns', 'advertisersWithActiveCampaigns',
@@ -63,6 +64,8 @@ export const sourceReport = (rows, days, asOf) => ({
     funnel: 'Дальнейшая активность привлечённых пользователей на дату отчёта. Значение null означает, что данные недоступны.',
     telegramCreators: 'Как и telegramAdvertisers, число регистраций через бота или мини-приложение Telegram. Остальные регистрации прошли по почте.',
     returnedCreators: 'Как и returnedAdvertisers, число пользователей этой роли, снова открывших сайт с авторизацией через 24 часа или позже после регистрации.',
+    invitedCreators: 'Регистрации по приглашению партнёра среди пользователей этого источника. Аналогично для invitedAdvertisers.',
+    activatedCreators: 'Из приглашённых креаторов с первым одобренным роликом с положительным начислением. Для activatedAdvertisers нужно первое подтверждённое пополнение.',
     creatorsWithAccounts: 'Креаторы с активными привязками соцсетей.',
     creatorsWithApplications: 'Креаторы, взявшие хотя бы один оффер.',
     submittedVideos: 'Видео от привлечённых креаторов. В approvedVideos входят одобренные и завершённые. В videoViews входят просмотры всех поданных видео.',
