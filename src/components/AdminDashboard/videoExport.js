@@ -1,3 +1,5 @@
+import { sourceReport } from './sourceReport.mjs';
+
 // Явный состав выгрузки сохраняет только агрегаты, даже если API расширится.
 const metrics = ({ submitted, creators, pending, approved, reduced, rejected, views, approvedViews, accruedKopecks }) => ({
   submitted, creators, pending, approved, reduced, rejected, views, approvedViews, accruedUsdCents: accruedKopecks,
@@ -37,14 +39,7 @@ export function downloadVideoReport(data) {
 }
 
 export function downloadSourceReport(rows, days, asOf) {
-  downloadReport({
-    version: 1,
-    asOf,
-    days,
-    definition: 'Счётчик открытий за последние дни и за всё время. Повторные визиты учитываются. Пустое days означает весь период.',
-    sources: rows.map(({ name, enabled, createdAt, totalVisits, periodVisits }) =>
-      ({ name, enabled, createdAt, totalVisits, periodVisits })),
-  }, `offer-sources-${asOf.slice(0, 10)}.json`);
+  downloadReport(sourceReport(rows, days, asOf), `offer-sources-${asOf.slice(0, 10)}.json`);
 }
 
 function downloadReport(report, filename) {
