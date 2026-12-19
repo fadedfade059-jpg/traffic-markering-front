@@ -7,8 +7,11 @@ import { SessionProvider } from './shared/session';
 import { initTheme } from './shared/theme';
 import { loadMiniApp } from './shared/miniApp';
 import MiniAppGate from './components/MiniApp/MiniAppGate';
+import config from './config';
+import { recordLanding } from './shared/trafficSource.mjs';
 import './index.css';
 
+recordLanding(config.apiUrl);
 initTheme();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
