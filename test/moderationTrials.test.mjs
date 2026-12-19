@@ -11,7 +11,7 @@ test('the trial API returns the final amount once. A reduction is not applied a 
 });
 
 test('unknown views and undelivered tests do not become payouts, zero views are valid', () => {
-  for (const status of ['EXPIRED', 'FAILED', 'CANCELLED']) {
+  for (const status of ['EXPIRED', 'FAILED', 'CANCELLED', 'SKIPPED']) {
     assert.equal(trialPayout({ ...trial, status }).amount, null);
   }
   assert.equal(trialPayout({ ...trial, views: null, payoutKopecks: 0 }).amount, null);
@@ -23,6 +23,7 @@ test('a manager can be released before the first poll, even if another trial rep
   const waiting = new Set([trial.id]);
   assert.equal(trialProgress(waiting, [{ ...trial, status: 'DELIVERED' }]).finished, false);
   assert.equal(trialProgress(waiting, [trial]).finished, true);
+  assert.equal(trialProgress(waiting, [{ ...trial, status: 'SKIPPED' }]).finished, true);
   const replacement = { ...trial, id: 9, status: 'SENDING' };
   const changed = trialProgress(waiting, [replacement, trial]);
   assert.equal(changed.finished, true);

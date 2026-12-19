@@ -19,6 +19,7 @@ const STATUS = {
   REJECTED: ['Отклонено', ui.chipDanger],
   FAILED: ['Ошибка доставки', ui.chipDanger],
   EXPIRED: ['Время вышло', ui.chipOutline],
+  SKIPPED: ['Пропущена', ui.chipOutline],
   CANCELLED: ['Отменено', ui.chipOutline],
 };
 
