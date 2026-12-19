@@ -36,6 +36,18 @@ test('zero registrations, no clicks and unavailable attribution are different ou
   assert.equal(sourceReport([legacy], null, asOf).sources[0].funnel, null);
 });
 
+test('a missing metric in an older API reply never produces a misleading zero, partial total or NaN', () => {
+  const older = { ...row, funnel: { creatorRegistrations: 1, advertiserRegistrations: 0 } };
+  const totals = sourceTotals([older, row]);
+  assert.equal(totals.funnel.creatorRegistrations, 4);
+  assert.equal(totals.funnel.telegramCreators, null);
+  const report = sourceReport([older, row], 7, asOf);
+  assert.equal(report.total.funnel.conversionPercent, 12.5);
+  assert.equal(report.sources[0].funnel.campaignVideos, null);
+  assert.equal(report.total.funnel.campaignVideos, null);
+  assert.equal(registrationStats({ ...row, funnel: {} }), null);
+});
+
 test('total converts combined counts, including historical clicks on paused links, and exports only aggregates', () => {
   const paused = { ...row, name: 'Канал', enabled: false, periodVisits: 80 };
   const report = sourceReport([row, paused], 7, asOf);

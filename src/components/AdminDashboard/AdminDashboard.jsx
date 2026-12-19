@@ -52,12 +52,12 @@ const CONTENT_CHARTS = [
   {
     key: 'creators',
     title: 'Новые креаторы',
-    rows: [{ label: 'подтвердили почту', format: count('creators') }],
+    rows: [{ label: 'подтвердили аккаунт', format: count('creators') }],
   },
   {
     key: 'customers',
     title: 'Новые заказчики',
-    rows: [{ label: 'подтвердили почту', format: count('customers') }],
+    rows: [{ label: 'подтвердили аккаунт', format: count('customers') }],
   },
   {
     key: 'publishedVideos',
@@ -123,27 +123,28 @@ const TABLE_COLUMNS = [
 ];
 
 const useFetch = (url, params) => {
-  const [state, setState] = useState({ data: null, error: null, loading: true });
+  const [state, setState] = useState(null);
   const key = JSON.stringify(params);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
     apiClient.instance
       .get(url, { params: JSON.parse(key) })
       .then((res) => {
-        if (!cancelled) setState({ data: res.data, error: null, loading: false });
+        if (!cancelled) setState({ key, attempt, data: res.data });
       })
       .catch((err) => {
-        if (!cancelled) setState((prev) => ({ ...prev, error: err, loading: false }));
+        if (!cancelled) setState({ key, attempt, error: err });
       });
     return () => {
       cancelled = true;
     };
   }, [url, key, attempt]);
 
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
+  // Числа и подписи должны относиться к одному периоду даже при медленном ответе.
+  const current = state?.key === key && state.attempt === attempt ? state : null;
+  return { ...current, loading: !current, retry: () => setAttempt((n) => n + 1) };
 };
 
 // Прирост за период: «+3 за 30 дней» или «+1 500 $ за 30 дней».
@@ -297,7 +298,6 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
   const points = series.error ? [] : series.data?.points || [];
   const showCharts = !series.error && (series.loading || points.length > 0);
   const seriesStep = series.data?.step ?? step;
-  const refreshing = (summary.loading && data) || (series.loading && series.data);
 
   const chartSummary = (key, isMoney) =>
     series.data
@@ -347,7 +347,7 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
         </section>
       )}
 
-      {(empty || data || points.length > 0) && <div className={`${styles.sections} ${refreshing ? styles.refreshing : ''}`}>
+      {(empty || data || points.length > 0) && <div className={styles.sections}>
         <section>
           <div className={ui.sectionHead}>
             <h2 className={ui.sectionTitle}>Аудитория и контент</h2>

@@ -82,7 +82,7 @@ function ActivityGroup({ title, registered, telegram, people, volumes }) {
         {people.map(([label, count]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{formatViews(count)}{registered > 0 && <span> · {rate(percent(count, registered))}</span>}</dd>
+            <dd>{formatViews(count)}{registered > 0 && count != null && <span> · {rate(percent(count, registered))}</span>}</dd>
           </div>
         ))}
       </dl>
@@ -104,22 +104,23 @@ function Activity({ funnel: f }) {
         ['Взяли оффер', f.creatorsWithApplications],
         ['Прислали видео', f.creatorsWithVideos],
         ['С одобренным видео', f.creatorsWithApprovedVideos],
-      ]} volumes={[
         ['Вернулись спустя 24 ч и позже', f.returnedCreators],
+      ]} volumes={[
         ['Прислано видео', f.submittedVideos],
         ['Из них одобрено', f.approvedVideos],
         ['Просмотры всех видео', f.videoViews],
       ]} />
       <ActivityGroup title="Рекламодатели" registered={f.advertiserRegistrations} telegram={f.telegramAdvertisers} people={[
-        ['Создали оффер', f.advertisersWithCampaigns],
+        ['С оффером', f.advertisersWithCampaigns],
         ['С активным оффером', f.advertisersWithActiveCampaigns],
-      ]} volumes={[
         ['Вернулись спустя 24 ч и позже', f.returnedAdvertisers],
+      ]} volumes={[
         ['Офферы с учётом черновиков', f.campaigns],
         ['Из них активны', f.activeCampaigns],
         ['Получено видео по офферам', f.campaignVideos],
         ['Просмотры полученных видео', f.campaignViews],
       ]} />
+      <p>Офферы и полученные по ним видео относим к текущему владельцу, в том числе после передачи оффера.</p>
     </div>
   );
 }
@@ -183,7 +184,7 @@ export default function TrafficLinks({ days }) {
   const [rows, setRows] = useState(null);
   const [asOf, setAsOf] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const sequence = useRef(0);
@@ -207,12 +208,17 @@ export default function TrafficLinks({ days }) {
 
   useEffect(() => {
     setRows(null);
-    refresh();
+    setAsOf(null);
+  }, [days]);
+
+  useEffect(() => {
+    // При смене периода во время сохранения загружаем статистику только после ответа на POST/PATCH.
+    if (!busy) refresh();
     return () => { sequence.current += 1; };
-  }, [refresh]);
+  }, [refresh, busy]);
 
   const save = async (item) => {
-    if (busy) return;
+    if (busy || loading) return;
     setError('');
     setBusy(true);
     try {
@@ -224,7 +230,7 @@ export default function TrafficLinks({ days }) {
         const { data } = await apiClient.api.createTrafficLink({ name: name.trim() });
         setName('');
         setSort('recent');
-        setRows((current) => [data, ...(current || []).filter((row) => row.code !== data.code)]);
+        setRows((current) => current && [data, ...current.filter((row) => row.code !== data.code)]);
         toast.success('Ссылка готова. Скопируйте её ниже');
       }
     } catch (e) {
@@ -264,7 +270,7 @@ export default function TrafficLinks({ days }) {
             <button type="button" className={ui.btnSecondary} onClick={refresh} disabled={busy || loading}>
               <Icon name="refresh" size={16} /> Обновить
             </button>
-            <button type="button" className={ui.btnSecondary} disabled={!rows?.length || busy || loading || !!loadError}
+            <button type="button" className={ui.btnSecondary} disabled={!rows?.length || !asOf || busy || loading || !!loadError}
               onClick={() => downloadSourceReport(rows, days, asOf)}>
               <Icon name="download" size={16} /> Скачать JSON
             </button>
@@ -274,9 +280,10 @@ export default function TrafficLinks({ days }) {
           <details className={styles.help}>
             <summary>Как считаем клики и регистрации</summary>
             <p>Считаем все клики за выбранный период, включая повторные и анонимные. На паузе ссылки открываются без учёта новых кликов.</p>
-            <p>Регистрацию учитываем после подтверждения и только с согласия пользователя на аналитику.
-              На сайте берём последний переход в том же браузере за 30 дней до регистрации.
-              Привязка действует до 12 месяцев или до отзыва согласия.</p>
+            <p>Период выбирает клики. Регистрацию учитываем с согласия пользователя, если он подтвердил аккаунт
+              в течение 30 дней после клика. Поэтому у недавних кликов конверсия ещё может вырасти.</p>
+            <p>На сайте берём последний переход в том же браузере.
+              Привязка действует до 12 месяцев со дня клика или до отзыва согласия.</p>
             <p>До запуска учёта регистраций сохранились только клики. Поэтому за старые периоды конверсия может быть занижена.</p>
           </details>
           {rows?.length > 1 && (
