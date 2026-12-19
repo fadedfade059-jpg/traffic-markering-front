@@ -1,9 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import apiClient from '../../apiClient';
 import OperationRows from '../shared/OperationRows/OperationRows';
 import Skeleton from '../shared/Skeleton/Skeleton';
-import { errorMessage } from '../../shared/auth';
-import { formatRubles } from '../../shared/money';
+import Icon from '../shared/Icon/Icon';
+import useLiveOperations from '../../shared/useLiveOperations';
+import { payoutFee } from '../../shared/payout.mjs';
+import { pendingFirst, totalPayout } from '../../shared/payoutQueue.mjs';
+import PayoutBot from './PayoutBot';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './FinancePayouts.module.css';
@@ -15,37 +18,24 @@ const FILTERS = [
   { key: 'ALL', label: 'Все', match: () => true },
 ];
 
+const request = async () => {
+  const res = await apiClient.api.financePayouts();
+  if (!Array.isArray(res.data)) throw new Error('Не удалось получить список выплат');
+  return res;
+};
+
 const FinancePayouts = () => {
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState('');
   const [filter, setFilter] = useState('OPEN');
-
-  const load = useCallback(async () => {
-    try {
-      const res = await apiClient.api.financePayouts();
-      setRows(Array.isArray(res.data) ? res.data : []);
-      setPageError('');
-    } catch (err) {
-      setPageError(errorMessage(err, 'Не удалось загрузить заявки'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const current = FILTERS.find((item) => item.key === filter) || FILTERS[0];
-  const visible = useMemo(() => rows.filter(current.match), [rows, current]);
-  const pendingTotal = useMemo(
-    () =>
-      rows
-        .filter((row) => row.status === 'PENDING')
-        .reduce((sum, row) => sum + Math.abs(row.amountKopecks || 0), 0),
-    [rows]
+  const { data, load, pageError, loading } = useLiveOperations(
+    request, 'Не удалось загрузить заявки', () => true
   );
+  const rows = data || [];
+  const current = FILTERS.find((item) => item.key === filter) || FILTERS[0];
+  const visible = useMemo(() => {
+    const filtered = rows.filter(current.match);
+    return current.key === 'ALL' ? filtered : filtered.sort(pendingFirst);
+  }, [rows, current]);
+  const pendingTotal = totalPayout(rows, 'PENDING');
   const pendingCount = rows.filter((row) => row.status === 'PENDING').length;
 
   return (
@@ -58,13 +48,18 @@ const FinancePayouts = () => {
             {pageError ? 'Не удалось обновить список заявок.' : loading ? (
               <Skeleton width="min(20rem, 80%)" />
             ) : pendingCount ? (
-              `Ждут отправки: ${pendingCount} на ${formatRubles(pendingTotal)}.`
+              `Ждут отправки — ${pendingCount}. К переводу — ${payoutFee(pendingTotal)}.`
             ) : (
               'Нет заявок, которые ждут отправки.'
             )}
           </p>
         </div>
+        <button type="button" className={ui.btnSecondary} onClick={load} disabled={loading}>
+          <Icon name="refresh" size={16} /> Обновить
+        </button>
       </header>
+
+      <PayoutBot />
 
       <div className={`${ui.chips} ${styles.filters}`} role="group" aria-label="Фильтр заявок">
         {FILTERS.map((item) => {
@@ -98,6 +93,7 @@ const FinancePayouts = () => {
           </Empty>
         ) : (
           <OperationRows
+            payoutQueue
             rows={visible}
             loading={loading}
             linkFor={(row) => `/app/finance/payouts/${row.publicId}`}

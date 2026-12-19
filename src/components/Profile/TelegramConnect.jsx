@@ -16,8 +16,10 @@ const telegramLinkApi = {
  * Привязка Telegram для любой роли: через бота приходят уведомления о роликах и вход без почты.
  * Ссылка в бота готовится заранее — это обычная ссылка, браузер не блокирует её как всплывающее окно.
  */
-const TelegramConnect = ({ telegramOnly }) => {
+const TelegramConnect = ({ telegramOnly, onLinked }) => {
   const [status, setStatus] = useState(null);
+  const [statusFailed, setStatusFailed] = useState(false);
+  const [linkFailed, setLinkFailed] = useState(false);
   const [linkUrl, setLinkUrl] = useState(null);
   const [waiting, setWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,10 +29,14 @@ const TelegramConnect = ({ telegramOnly }) => {
       telegramLinkApi
         .status()
         .then((s) => {
+          setStatusFailed(false);
           setStatus(s);
           return s;
         })
-        .catch(() => null),
+        .catch(() => {
+          setStatusFailed(true);
+          return null;
+        }),
     []
   );
 
@@ -38,7 +44,9 @@ const TelegramConnect = ({ telegramOnly }) => {
     load();
   }, [load]);
 
-  const needsLink = Boolean(status?.botEnabled && !status?.linked);
+  // Для финансовых уведомлений требуется подтверждённая привязка.
+  const linked = Boolean(status?.linked && (!onLinked || status.linkedAt));
+  const needsLink = Boolean(status?.botEnabled && !linked);
   useEffect(() => {
     if (!needsLink) {
       setLinkUrl(null);
@@ -51,12 +59,16 @@ const TelegramConnect = ({ telegramOnly }) => {
         .link()
         .then((link) => {
           if (cancelled) return;
+          setLinkFailed(false);
           setLinkUrl(link.url);
           const left = new Date(link.expiresAt).getTime() - Date.now() - 2 * 60 * 1000;
           timer = setTimeout(prepare, Math.max(left, 30 * 1000));
         })
         .catch(() => {
-          if (!cancelled) timer = setTimeout(prepare, 30 * 1000);
+          if (cancelled) return;
+          setLinkFailed(true);
+          setLinkUrl(null);
+          timer = setTimeout(prepare, 30 * 1000);
         });
     prepare();
     return () => {
@@ -70,7 +82,7 @@ const TelegramConnect = ({ telegramOnly }) => {
     if (!waiting) return undefined;
     const check = () =>
       load().then((s) => {
-        if (s?.linked) {
+        if (s?.linked && (!onLinked || s.linkedAt)) {
           setWaiting(false);
           toast.success('Telegram привязан');
         }
@@ -81,8 +93,23 @@ const TelegramConnect = ({ telegramOnly }) => {
       clearInterval(timer);
       window.removeEventListener('focus', check);
     };
-  }, [waiting, load]);
+  }, [waiting, load, onLinked]);
 
+  useEffect(() => {
+    if (linked) onLinked?.();
+  }, [linked, onLinked]);
+
+  if (onLinked && !status) {
+    return statusFailed ? (
+      <button type="button" className={ui.btnSecondary} onClick={load}>
+        Повторить проверку Telegram
+      </button>
+    ) : <span className={ui.hint}>Проверяем Telegram…</span>;
+  }
+
+  if (onLinked && status && !status.botEnabled) {
+    return <span className={ui.hint}>Бот для привязки Telegram не настроен.</span>;
+  }
   if (!status || !status.botEnabled) return null;
 
   const unlink = async () => {
@@ -97,6 +124,34 @@ const TelegramConnect = ({ telegramOnly }) => {
       setBusy(false);
     }
   };
+
+  const connect = (
+    <>
+      <div className={styles.actions}>
+        {linkUrl ? (
+          <a
+            className={ui.btnPrimary}
+            href={linkUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setWaiting(true)}
+          >
+            {waiting ? 'Открыть бота ещё раз' : 'Привязать Telegram'}
+          </a>
+        ) : (
+          <button type="button" className={ui.btnPrimary} disabled>
+            Привязать Telegram
+          </button>
+        )}
+      </div>
+      {waiting && <p className={ui.muted}>Нажмите Start в боте — статус обновится сам.</p>}
+    </>
+  );
+
+  if (onLinked && linkFailed) {
+    return <span className={ui.hint}>Не удалось получить ссылку. Повторим через 30 секунд.</span>;
+  }
+  if (onLinked) return linked ? null : connect;
 
   return (
     <div className={styles.telegram}>
@@ -126,24 +181,7 @@ const TelegramConnect = ({ telegramOnly }) => {
             Привяжите Telegram — бот будет сообщать о новых роликах и решениях по ним, а входить можно без кода
             из письма.
           </p>
-          <div className={styles.actions}>
-            {linkUrl ? (
-              <a
-                className={ui.btnPrimary}
-                href={linkUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setWaiting(true)}
-              >
-                {waiting ? 'Открыть бота ещё раз' : 'Привязать Telegram'}
-              </a>
-            ) : (
-              <button type="button" className={ui.btnPrimary} disabled>
-                Привязать Telegram
-              </button>
-            )}
-          </div>
-          {waiting && <p className={ui.muted}>Нажмите Start в боте — статус обновится сам.</p>}
+          {connect}
         </>
       )}
     </div>

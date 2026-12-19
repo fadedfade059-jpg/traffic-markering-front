@@ -15,3 +15,22 @@
   font-weight: 700;
   color: inherit;
 }
+
+.bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border-radius: var(--card-radius);
+  background: var(--color-surface-alt);
+  font-size: 0.9rem;
+}
+
+.bot p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
