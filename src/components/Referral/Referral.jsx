@@ -147,7 +147,7 @@ function Dashboard({ partner, url, createLink }) {
   );
 }
 
-function ReferralPage({ api, buildLink }) {
+export function ReferralPage({ api, buildLink }) {
   const [attempt, retry] = useState(0);
   const [view, setView] = useState(null);
   const [error, setError] = useState('');
