@@ -1653,6 +1653,8 @@ export interface TelegramWebAppRequestDTO {
    */
   action?: string;
   referralCode?: string;
+  /** UUID перехода по ссылке источника. Учитывается только для новой учётки в течение 30 дней */
+  trafficEventId?: string;
 }
 
 /** Результат входа из мини-приложения Telegram */
@@ -1684,6 +1686,8 @@ export interface TelegramAuthStartRequestDTO {
    * @maxLength 64
    */
   referralCode?: string;
+  /** UUID перехода по ссылке источника. Учитывается только для новой учётки в течение 30 дней */
+  trafficEventId?: string;
 }
 
 /** Попытка входа через Telegram: ссылка в бота и секрет, по которому браузер ждёт результат */
@@ -1757,6 +1761,8 @@ export interface RegisterRequestDTO {
    * @example "K7Q2M9XA"
    */
   referralCode?: string;
+  /** UUID перехода по ссылке источника. Учитывается только для новой учётки в течение 30 дней */
+  trafficEventId?: string;
 }
 
 export interface EmailCodeDTO {
@@ -2017,6 +2023,43 @@ export interface CreateTrafficLinkRequest {
   name?: string;
 }
 
+export interface TrafficFunnel {
+  /** @format int64 */
+  creatorRegistrations?: number;
+  /** @format int64 */
+  advertiserRegistrations?: number;
+  /** @format int64 */
+  returnedCreators?: number;
+  /** @format int64 */
+  returnedAdvertisers?: number;
+  /** @format int64 */
+  creatorsWithAccounts?: number;
+  /** @format int64 */
+  creatorsWithApplications?: number;
+  /** @format int64 */
+  creatorsWithVideos?: number;
+  /** @format int64 */
+  creatorsWithApprovedVideos?: number;
+  /** @format int64 */
+  submittedVideos?: number;
+  /** @format int64 */
+  approvedVideos?: number;
+  /** @format int64 */
+  videoViews?: number;
+  /** @format int64 */
+  advertisersWithCampaigns?: number;
+  /** @format int64 */
+  advertisersWithActiveCampaigns?: number;
+  /** @format int64 */
+  campaigns?: number;
+  /** @format int64 */
+  activeCampaigns?: number;
+  /** @format int64 */
+  campaignVideos?: number;
+  /** @format int64 */
+  campaignViews?: number;
+}
+
 export interface TrafficLinkDTO {
   code?: string;
   name?: string;
@@ -2027,6 +2070,8 @@ export interface TrafficLinkDTO {
   totalVisits?: number;
   /** @format int64 */
   periodVisits?: number;
+  funnel?: TrafficFunnel;
+  telegramUrl?: string;
 }
 
 /** Отклик в очереди антифрода: сам отклик, последний замер и решение админа */
@@ -4593,7 +4638,7 @@ export class Api<
      *
      * @tags TrafficLinks
      * @name ListTrafficLinks
-     * @summary Переходы по источникам за всё время и за последние дни
+     * @summary Переходы по источникам, подтверждённые регистрации и действия привлечённых пользователей
      * @request GET:/api/admin/traffic-links
      * @secure
      */
@@ -5260,6 +5305,40 @@ export class Api<
       this.request<CampaignSegmentDTO, any>({
         path: `/api/public/campaigns/${publicId}/segment`,
         method: "GET",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SourceAnalytics
+     * @name SourceAnalyticsEnabled
+     * @summary Учитывается ли моя регистрация в статистике источника
+     * @request GET:/api/profile/source-analytics
+     * @secure
+     */
+    sourceAnalyticsEnabled: (params: RequestParams = {}) =>
+      this.request<boolean, any>({
+        path: `/api/profile/source-analytics`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SourceAnalytics
+     * @name RevokeSourceAnalytics
+     * @summary Отозвать согласие и удалить связь аккаунта с источником
+     * @request DELETE:/api/profile/source-analytics
+     * @secure
+     */
+    revokeSourceAnalytics: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/profile/source-analytics`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
 
