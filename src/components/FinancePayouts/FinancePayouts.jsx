@@ -5,7 +5,7 @@ import Skeleton from '../shared/Skeleton/Skeleton';
 import Icon from '../shared/Icon/Icon';
 import useLiveOperations from '../../shared/useLiveOperations';
 import { payoutFee } from '../../shared/payout.mjs';
-import { pendingFirst, totalPayout } from '../../shared/payoutQueue.mjs';
+import { pendingFirst, splitPayoutQueue, totalPayout } from '../../shared/payoutQueue.mjs';
 import PayoutBot from './PayoutBot';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
@@ -18,6 +18,8 @@ const FILTERS = [
   { key: 'ALL', label: 'Все', match: () => true },
 ];
 
+const TRIALS = { key: 'TRIALS', label: 'Тестовые' };
+
 const request = async () => {
   const res = await apiClient.api.financePayouts();
   if (!Array.isArray(res.data)) throw new Error('Не удалось получить список выплат');
@@ -29,12 +31,14 @@ const FinancePayouts = () => {
   const { data, load, pageError, loading } = useLiveOperations(
     request, 'Не удалось загрузить заявки', () => true
   );
-  const rows = data || [];
-  const current = FILTERS.find((item) => item.key === filter) || FILTERS[0];
+  const { rows, trials, activeTrial } = useMemo(() => splitPayoutQueue(data), [data]);
+  const filters = trials.length ? [...FILTERS, TRIALS] : FILTERS;
+  const current = filters.find((item) => item.key === filter) || FILTERS[0];
   const visible = useMemo(() => {
+    if (current === TRIALS) return trials;
     const filtered = rows.filter(current.match);
     return current.key === 'ALL' ? filtered : filtered.sort(pendingFirst);
-  }, [rows, current]);
+  }, [rows, trials, current]);
   const pendingTotal = totalPayout(rows, 'PENDING');
   const pendingCount = rows.filter((row) => row.status === 'PENDING').length;
 
@@ -59,18 +63,18 @@ const FinancePayouts = () => {
         </button>
       </header>
 
-      <PayoutBot />
+      <PayoutBot activeTrial={activeTrial} disabled={loading || Boolean(pageError)} />
 
       <div className={`${ui.chips} ${styles.filters}`} role="group" aria-label="Фильтр заявок">
-        {FILTERS.map((item) => {
-          const count = rows.filter(item.match).length;
+        {filters.map((item) => {
+          const count = item === TRIALS ? trials.length : rows.filter(item.match).length;
           return (
             <button
               key={item.key}
               type="button"
-              className={filter === item.key ? ui.chipActive : ui.chip}
+              className={current === item ? ui.chipActive : ui.chip}
               onClick={() => setFilter(item.key)}
-              aria-pressed={filter === item.key}
+              aria-pressed={current === item}
             >
               {item.label}
               <span className={styles.count}>{pageError ? '—' : loading ? <Skeleton width="1ch" /> : count}</span>
@@ -84,7 +88,7 @@ const FinancePayouts = () => {
           <Retry onRetry={load}>{pageError}</Retry>
         ) : !loading && !visible.length ? (
           <Empty
-            title={rows.length ? 'В этой группе нет заявок' : 'Заявок пока нет'}
+            title={rows.length ? 'В этой группе нет заявок' : 'Заявок от креаторов пока нет'}
             icon="wallet"
             reset={rows.length ? () => setFilter('ALL') : null}
             label="Все заявки"

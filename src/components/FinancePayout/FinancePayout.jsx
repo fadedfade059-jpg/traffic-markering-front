@@ -103,7 +103,7 @@ const SendForm = ({ transfer, payoutId, disabled, update }) => {
 };
 
 const PayoutDetail = ({ payoutId, userId }) => {
-  const request = useCallback(() => apiClient.api.financeOperation(payoutId), [payoutId]);
+  const request = useCallback(() => apiClient.api.financePayout(payoutId), [payoutId]);
   const { data: detail, load, loading, pageError, busy, update } = useLiveOperations(
     request, 'Не удалось загрузить заявку'
   );
@@ -114,9 +114,12 @@ const PayoutDetail = ({ payoutId, userId }) => {
     'Не удалось взять заявку'
   );
 
+  const trial = detail?.transfer?.trial === true;
+
   const release = () => {
-    if (!window.confirm(
-      'Проверьте историю кошелька. Вы уверены, что перевод не отправлен и не обрабатывается? Заявку сможет взять другой финансист.'
+    if (!window.confirm(trial
+      ? 'Вернуть тестовую заявку в очередь?'
+      : 'Проверьте историю кошелька. Вы уверены, что перевод не отправлен и не обрабатывается? Заявку сможет взять другой финансист.'
     )) return;
     update(
       () => apiClient.api.releasePayout(payoutId, { claimedAt: detail.transfer.claimedAt }),
@@ -126,18 +129,32 @@ const PayoutDetail = ({ payoutId, userId }) => {
   };
 
   const reject = () => {
-    const reason = window.prompt('Причина отклонения будет видна креатору. Деньги вернутся на его баланс.');
+    const reason = window.prompt(trial
+      ? 'Укажите причину отклонения тестовой заявки.'
+      : 'Причина отклонения будет видна креатору. Деньги вернутся на его баланс.');
     if (reason == null) return;
     if (!reason.trim()) {
       toast.error('Без причины отклонить нельзя');
       return;
     }
     update(
-      () => apiClient.api.rejectOperation(payoutId, { reason: reason.trim() }),
-      'Заявка отклонена, деньги возвращены креатору',
+      () => apiClient.api.rejectPayout(payoutId, { reason: reason.trim() }),
+      trial ? 'Тестовая заявка отклонена' : 'Заявка отклонена, деньги возвращены креатору',
       'Не удалось отклонить заявку'
     );
   };
+
+  const sendTrial = () => update(
+    () => apiClient.api.trialPayoutSent(payoutId, { claimedAt: detail.transfer.claimedAt }),
+    'Тестовая отправка отмечена',
+    'Не удалось отметить тестовую отправку'
+  );
+
+  const confirmTrial = () => update(
+    () => apiClient.api.confirmTrialPayout(payoutId),
+    'Тестовая выплата завершена',
+    'Не удалось завершить тестовую выплату'
+  );
 
   const backLink = (
     <Link to="/app/finance/payouts" className={ui.backLink}>
@@ -177,7 +194,12 @@ const PayoutDetail = ({ payoutId, userId }) => {
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Финансы</span>
-          <h1 className={ui.title}>Заявка на выплату · {payoutId}</h1>
+          <h1 className={ui.title}>{trial ? 'Тестовая выплата' : 'Заявка на выплату'} · {payoutId}</h1>
+          {trial && (
+            <p className={ui.subtitle}>
+              Проверка без списания денег. Переводить USDT и загружать чек не нужно.
+            </p>
+          )}
         </div>
         <button type="button" className={ui.btnSecondary} onClick={load} disabled={busy}>
           <Icon name="refresh" size={16} /> Обновить
@@ -191,8 +213,9 @@ const PayoutDetail = ({ payoutId, userId }) => {
           <div className={styles.sendForm}>
             {actions.claim && (
               <p className={styles.formText}>
-                Возьмите заявку в работу, чтобы увидеть реквизиты. После этого только вы сможете
-                отметить перевод на сайте или в боте.
+                {trial
+                  ? 'Возьмите заявку в работу здесь или в боте по команде /payouts. После этого можно проверить отправку.'
+                  : 'Возьмите заявку в работу, чтобы увидеть реквизиты. После этого только вы сможете отметить перевод на сайте или в боте.'}
               </p>
             )}
             {heldByOther && (
@@ -201,7 +224,12 @@ const PayoutDetail = ({ payoutId, userId }) => {
             {!heldByOther && !actions.claim && !actions.send && (
               <p className={ui.errorText}>Проверьте сумму, сеть и адрес. Перевод недоступен.</p>
             )}
-            {actions.send && (
+            {actions.send && trial && (
+              <p className={styles.formText}>
+                Отметьте тестовую отправку в боте или на сайте. Затем подтвердите получение за креатора.
+              </p>
+            )}
+            {actions.send && !trial && (
               <SendForm
                 key={transfer.claimedAt}
                 transfer={transfer}
@@ -214,6 +242,11 @@ const PayoutDetail = ({ payoutId, userId }) => {
               {actions.claim && (
                 <button type="button" className={ui.btnPrimary} onClick={claim} disabled={disabled}>
                   Взять в работу
+                </button>
+              )}
+              {actions.send && trial && (
+                <button type="button" className={ui.btnPrimary} onClick={sendTrial} disabled={disabled}>
+                  Отметить тестовую отправку
                 </button>
               )}
               {actions.release && (
@@ -229,7 +262,22 @@ const PayoutDetail = ({ payoutId, userId }) => {
             </div>
           </div>
         )}
-        {transaction.status === 'SENT' && (
+        {trial && transaction.status === 'SENT' && (
+          <div className={styles.sendForm}>
+            <p className={styles.formText}>
+              Тестовая отправка отмечена. Завершите проверку, подтвердив получение за креатора.
+            </p>
+            <div className={styles.actions}>
+              <button type="button" className={ui.btnPrimary} onClick={confirmTrial} disabled={disabled}>
+                Подтвердить получение
+              </button>
+            </div>
+          </div>
+        )}
+        {trial && ['CONFIRMED', 'REJECTED'].includes(transaction.status) && (
+          <p className={styles.formText}>Проверка завершена. В списке выплат можно создать новый тест.</p>
+        )}
+        {!trial && transaction.status === 'SENT' && (
           <p className={styles.formText}>
             Деньги уже отправлены. Ждём подтверждения от креатора.
           </p>

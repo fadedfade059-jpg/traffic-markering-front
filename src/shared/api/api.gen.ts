@@ -1045,6 +1045,9 @@ export interface TransferDTO {
   claimedById?: number;
   claimedByName?: string;
   claimedAt?: string;
+  trial?: boolean;
+  /** Самое раннее одобрение ролика в выплате, ISO-8601 */
+  approvedAt?: string;
   /** Крайний срок отправки выплаты креатору, ISO-8601 */
   dueAt?: string;
   sentAt?: string;
@@ -1500,6 +1503,11 @@ export interface PartnerRewardDTO {
   createdAt?: string;
 }
 
+export interface PayoutReleaseRequestDTO {
+  /** @format date-time */
+  claimedAt: string;
+}
+
 /** Финансист отметил, что USDT отправлены: номер транзакции и скриншоты */
 export interface TransferSentRequestDTO {
   /**
@@ -1529,11 +1537,6 @@ export interface TransferSentRequestDTO {
   claimedAt: string;
 }
 
-export interface PayoutReleaseRequestDTO {
-  /** @format date-time */
-  claimedAt: string;
-}
-
 /** Отклонение операции: деньги возвращаются туда, откуда ушли */
 export interface TransferRejectRequestDTO {
   /**
@@ -1543,6 +1546,10 @@ export interface TransferRejectRequestDTO {
    * @example "Адрес не похож на TRC-20, уточните кошелёк"
    */
   reason: string;
+}
+
+export interface PayoutTrialRequestDTO {
+  network: "TRC20" | "BEP20" | "TON";
 }
 
 /** Вывод из кошелька заказчика: USDT уже отправлены, финансист прикладывает документы */
@@ -2401,6 +2408,9 @@ export interface OperationRowDTO {
   claimedById?: number;
   claimedByName?: string;
   claimedAt?: string;
+  trial?: boolean;
+  /** Самое раннее одобрение ролика в выплате, ISO-8601 */
+  approvedAt?: string;
   /** Крайний срок отправки выплаты креатору, ISO-8601 */
   dueAt?: string;
 }
@@ -2810,6 +2820,7 @@ export interface CampaignSegmentMetricDTO {
 export interface PayoutBotDTO {
   botUsername?: string;
   linked?: boolean;
+  trialEnabled?: boolean;
 }
 
 /** Кошелёк креатора: сколько доступно к выводу и что уже было */
@@ -2841,7 +2852,7 @@ export interface CreatorWalletDTO {
    * @format int64
    */
   pendingKopecks?: number;
-  /** Хватает ли денег на заявку: доступно не меньше минимальной суммы вывода */
+  /** Можно подать заявку хотя бы в одной сети с учётом минимума, комиссий и ограничений */
   payoutAvailable?: boolean;
   /**
    * Минимальная сумма заявки на вывод, в центах
@@ -4131,6 +4142,46 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags Finance
+     * @name TrialPayoutSent
+     * @summary Имитировать отправку тестовой выплаты
+     * @request POST:/api/finance/payouts/{publicId}/trial-sent
+     * @secure
+     */
+    trialPayoutSent: (
+      publicId: string,
+      data: PayoutReleaseRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/trial-sent`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name ConfirmTrialPayout
+     * @summary Завершить тестовую выплату от лица креатора
+     * @request POST:/api/finance/payouts/{publicId}/trial-confirm
+     * @secure
+     */
+    confirmTrialPayout: (publicId: string, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/trial-confirm`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
      * @description Только из PENDING для исполнителя. Номер транзакции и скриншоты обязательны; заявка переходит в SENT и ждёт подтверждения креатора
      *
      * @tags Finance
@@ -4180,6 +4231,29 @@ export class Api<
      * No description
      *
      * @tags Finance
+     * @name RejectPayout
+     * @summary Отклонить свободную заявку на выплату
+     * @request POST:/api/finance/payouts/{publicId}/reject
+     * @secure
+     */
+    rejectPayout: (
+      publicId: string,
+      data: TransferRejectRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/reject`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
      * @name ClaimPayout
      * @summary Взять выплату в работу
      * @request POST:/api/finance/payouts/{publicId}/claim
@@ -4190,6 +4264,25 @@ export class Api<
         path: `/api/finance/payouts/${publicId}/claim`,
         method: "POST",
         secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name TrialPayout
+     * @summary Пробная выплата без движения денег на тестовом сервере
+     * @request POST:/api/finance/payouts/trial
+     * @secure
+     */
+    trialPayout: (data: PayoutTrialRequestDTO, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/trial`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
 
@@ -4386,7 +4479,7 @@ export class Api<
       }),
 
     /**
-     * @description Только пока финансист её не отправил (PENDING); деньги возвращаются в доступные
+     * @description Пока заявка в очереди и финансист не взял её в работу. Весь резерв возвращается на баланс
      *
      * @tags Earnings
      * @name CancelPayout
@@ -5500,6 +5593,23 @@ export class Api<
     financePayouts: (params: RequestParams = {}) =>
       this.request<OperationRowDTO[], any>({
         path: `/api/finance/payouts`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name FinancePayout
+     * @summary Выплата креатору
+     * @request GET:/api/finance/payouts/{publicId}
+     * @secure
+     */
+    financePayout: (publicId: string, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}`,
         method: "GET",
         secure: true,
         ...params,

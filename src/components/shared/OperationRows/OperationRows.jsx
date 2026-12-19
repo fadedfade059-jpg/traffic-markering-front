@@ -57,9 +57,13 @@ export const MoneyFlow = ({ source, destination }) => (
   </span>
 );
 
-export const PayoutDeadline = ({ transaction, dueAt = transaction.dueAt }) => {
+export const PayoutDeadline = ({ transaction, dueAt = transaction.dueAt, labelled = false }) => {
   const due = payoutDue({ ...transaction, dueAt });
-  if (!due) return null;
+  if (!due) {
+    return transaction.type === 'PAYOUT' && transaction.status === 'PENDING'
+      ? <span className={styles.deadline}>{labelled ? '—' : 'Срок выплаты —'}</span>
+      : null;
+  }
   return (
     <span className={`${styles.deadline} ${styles[due.urgency] || ''}`}>
       {due.urgency === 'overdue' ? 'Срок истёк ' : 'Отправить до '}
@@ -73,7 +77,7 @@ const SKELETON_ROWS = 4;
 
 const HeaderRow = ({ payoutQueue }) => (
   <div className={`${styles.row} ${styles.header}`} role="row">
-    <span role="columnheader">Дата</span>
+    <span role="columnheader">{payoutQueue ? 'Подана' : 'Дата'}</span>
     <span role="columnheader">Операция</span>
     <span role="columnheader">Откуда и куда</span>
     <span role="columnheader" className={styles.right}>
@@ -137,11 +141,12 @@ const OperationRows = ({ rows, loading, error, linkFor, emptyText, payoutQueue =
         return (
           <Link key={row.publicId} to={linkFor(row)} className={styles.row} role="row">
             <span className={styles.date} role="cell">
+              {payoutQueue && <span className={styles.mobileLabel}>Подана </span>}
               {isPayout ? payoutDate(row.createdAt) : formatDate(row.createdAt)}
             </span>
             <span className={styles.what} role="cell">
               <span className={styles.title}>
-                {WALLET_TRANSACTION_LABELS[row.type] || row.title || row.type}
+                {isPayout && row.trial ? 'Тестовая выплата' : WALLET_TRANSACTION_LABELS[row.type] || row.title || row.type}
               </span>
               {isPayout && <span className={styles.subtitle}>№ {row.publicId}</span>}
               {isPayout && row.status === 'PENDING' && isClaimed(row) && (
@@ -153,6 +158,9 @@ const OperationRows = ({ rows, loading, error, linkFor, emptyText, payoutQueue =
             </span>
             <span role="cell" className={styles.flowCell}>
               <MoneyFlow source={row.source} destination={destination} />
+              {isPayout && row.approvedAt && (
+                <span className={styles.deadline}>Первое одобрение {payoutDate(row.approvedAt)}</span>
+              )}
               {isPayout && <PayoutDeadline transaction={row} />}
             </span>
             <span

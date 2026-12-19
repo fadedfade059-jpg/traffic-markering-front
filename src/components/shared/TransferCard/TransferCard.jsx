@@ -69,6 +69,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
   if (!transaction) return null;
 
   const isPayout = transaction.type === 'PAYOUT';
+  const trial = isPayout && transfer?.trial === true;
   const pending = isPayout && transaction.status === 'PENDING';
   const address = isPayout ? payoutAddress(transfer) : transfer?.tronAddress;
   const destination = isPayout
@@ -77,7 +78,8 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
   const isTopUp = transaction.type === 'TOP_UP';
   const showBalanceAfter = !isTopUp || SETTLED_STATUSES.includes(transaction.status);
   const timeline = [
-    { label: 'Создана', at: transaction.createdAt },
+    isPayout && transfer?.approvedAt && { label: 'Первое одобрение', at: transfer.approvedAt },
+    { label: isPayout ? 'Заявка подана' : 'Создана', at: transaction.createdAt },
     isPayout && transfer?.claimedAt && { label: 'Взята в работу', at: transfer.claimedAt },
     transfer?.sentAt && { label: SENT_LABEL[transaction.type] || 'Отправлена', at: transfer.sentAt },
     transfer?.confirmedAt && {
@@ -96,7 +98,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
       <div className={styles.head}>
         <div className={styles.headMain}>
           <span className={styles.type}>
-            {WALLET_TRANSACTION_LABELS[transaction.type] ||
+            {trial ? 'Тестовая выплата' : WALLET_TRANSACTION_LABELS[transaction.type] ||
               transaction.typeDescription ||
               transaction.type}
           </span>
@@ -133,7 +135,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
         {pending && (
           <>
             <dt>Срок выплаты</dt>
-            <dd><PayoutDeadline transaction={transaction} dueAt={transfer?.dueAt} /></dd>
+            <dd><PayoutDeadline transaction={transaction} dueAt={transfer?.dueAt} labelled /></dd>
           </>
         )}
         {showOwner && pending && isClaimed(transfer) && (
@@ -174,7 +176,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
             <dd>{transaction.campaignTitle}</dd>
           </>
         )}
-        {address && (!pending || !showOwner || showPayoutAddress) && (
+        {!trial && address && (!pending || !showOwner || showPayoutAddress) && (
           <>
             <dt>{isPayout ? 'Адрес получателя' : isTopUp ? 'Адрес для оплаты' : 'Кошелёк TRON'}</dt>
             <dd className={styles.addressRow}>
@@ -196,7 +198,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
             <dd>{formatDate(transfer.expiresAt)}</dd>
           </>
         )}
-        {transfer?.txId && (
+        {!trial && transfer?.txId && (
           <>
             <dt>Номер транзакции</dt>
             <dd className={styles.addressRow}>
@@ -230,7 +232,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
             <dd>{transfer.processedByName}</dd>
           </>
         )}
-        {showBalanceAfter && (
+        {!trial && showBalanceAfter && (
           <>
             <dt>Остаток после</dt>
             <dd>{formatRubles(transaction.balanceAfterKopecks ?? 0)}</dd>

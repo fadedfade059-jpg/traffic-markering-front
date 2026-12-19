@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { payoutStats } from '../src/components/AppHome/homeStats.js';
+import { payoutStats, pendingPayouts } from '../src/components/AppHome/homeStats.js';
 import {
   isClaimed, netPayout, payoutActions, payoutAddress, payoutDate, payoutDue,
-  payoutHashError, pendingFirst, totalPayout,
+  payoutHashError, pendingFirst, splitPayoutQueue, totalPayout,
 } from '../src/shared/payoutQueue.mjs';
 
 const transaction = {
@@ -84,25 +84,31 @@ test('net totals exclude sent payouts from the send queue and preserve historica
   }
 });
 
-test('the 168-hour deadline starts at creation and changes warning exactly at 24 hours and zero', () => {
-  const tx = { ...transaction, ...assigned };
-  const expected = '2027-01-01T21:15:00.000Z';
+test('uses only the server deadline for video and manual credits and changes warning exactly at 24 hours and zero', () => {
+  const expected = '2026-12-29T21:15:00.000Z';
+  const tx = { ...transaction, ...assigned, approvedAt: '2026-12-22T21:15:00Z', dueAt: expected };
+  assert.equal(payoutDue(transaction), null);
+  assert.equal(payoutDue({ ...tx, dueAt: null }), null);
+  assert.equal(payoutDue({ ...tx, dueAt: 'invalid' }), null);
   const end = Date.parse(expected);
   assert.deepEqual(payoutDue(tx, end - 86_400_001), { dueAt: expected, urgency: 'normal' });
   assert.equal(payoutDue(tx, end - 86_400_000).urgency, 'soon');
   assert.equal(payoutDue(tx, end).urgency, 'overdue');
-  const override = { ...tx, dueAt: '2027-01-02T21:15:00Z' };
+  const override = { ...tx, approvedAt: null, dueAt: '2026-12-30T21:15:00Z' };
   assert.equal(payoutDue(override, end).urgency, 'soon');
-  assert.match(payoutDate(expected), /02\.01\.27.*00:15 МСК/);
+  assert.match(payoutDate(expected), /30\.12\.26.*00:15 МСК/);
 });
 
-test('oldest pending payouts come first, SENT stays after pending', () => {
+test('soonest deadline comes first, then oldest submission within the same deadline, then SENT', () => {
   const rows = [
     { ...transaction, publicId: 'A', status: 'SENT' },
     { ...transaction, publicId: 'B', createdAt: '2026-12-28T15:00:00Z' },
     { ...transaction, publicId: 'C' },
+    { ...transaction, publicId: 'D', dueAt: '2026-12-31T12:00:00Z' },
+    { ...transaction, publicId: 'E', createdAt: '2026-12-28T11:00:00Z', dueAt: '2026-12-29T12:00:00Z' },
+    { ...transaction, publicId: 'F', dueAt: '2026-12-29T12:00:00Z' },
   ];
-  assert.deepEqual(rows.sort(pendingFirst).map((row) => row.publicId), ['C', 'B', 'A']);
+  assert.deepEqual(rows.sort(pendingFirst).map((row) => row.publicId), ['F', 'E', 'D', 'C', 'B', 'A']);
 });
 
 test('hash field rejects empty values, spaces and control characters', () => {
@@ -110,4 +116,31 @@ test('hash field rejects empty values, spaces and control characters', () => {
     assert.ok(payoutHashError(invalid));
   }
   assert.equal(payoutHashError(' 0x' + 'a'.repeat(64) + ' '), '');
+});
+
+test('trial payouts stay out of real totals, counts and tasks while preserving access to an active trial', () => {
+  const real = { ...transaction, ...transfer };
+  const trial = { ...real, publicId: 'DEMO', trial: true };
+  const closed = { ...trial, publicId: 'DONE', status: 'CONFIRMED' };
+  const sent = { ...trial, status: 'SENT' };
+  const rows = [closed, trial, real];
+  assert.deepEqual(splitPayoutQueue(rows), { rows: [real], trials: [closed, trial], activeTrial: trial });
+  assert.equal(splitPayoutQueue([closed, sent]).activeTrial, sent);
+  assert.equal(splitPayoutQueue([closed]).activeTrial, undefined);
+  assert.deepEqual(payoutStats(rows), { open: 1, pendingKopecks: 8700, paidKopecks: 0 });
+  assert.equal(pendingPayouts(rows), 1);
+  assert.equal(totalPayout(rows, 'PENDING'), 8700);
+  assert.equal(totalPayout(rows, 'CONFIRMED'), 0);
+});
+
+test('only an explicitly marked trial can be processed without a wallet, after claim and with consistent fees', () => {
+  const trial = { ...transfer, trial: true, walletAddress: null };
+  const owned = { ...assigned, ...trial };
+  assert.deepEqual(payoutActions({ transaction, transfer: trial }, 7), { ...none, claim: true, reject: true });
+  assert.deepEqual(payoutActions({ transaction, transfer: owned }, 7), { ...none, send: true, release: true });
+  assert.deepEqual(payoutActions({ transaction, transfer: owned }, 8), none);
+  for (const invalid of [{ trial: false }, { trial: 'true' }, { network: null }, { transferKopecks: 8701 }]) {
+    const data = { ...owned, ...invalid };
+    assert.equal(payoutActions({ transaction, transfer: data }, 7).send, false);
+  }
 });

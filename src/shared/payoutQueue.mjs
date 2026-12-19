@@ -1,4 +1,4 @@
-import { payoutAddressError, payoutDeadline } from './payout.mjs';
+import { PAYOUT_NETWORKS, payoutAddressError } from './payout.mjs';
 
 const moscowDate = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow',
@@ -14,7 +14,8 @@ export const payoutDate = (iso) =>
 
 export const payoutDue = (row, now = Date.now()) => {
   if (row.type !== 'PAYOUT' || row.status !== 'PENDING') return null;
-  const dueAt = row.dueAt || payoutDeadline(row.createdAt);
+  // Дату определяет сервер по начислениям за ролики, а не по моменту создания заявки.
+  const dueAt = row.dueAt;
   const remaining = Date.parse(dueAt) - now;
   if (!Number.isFinite(remaining)) return null;
   const urgency = remaining <= 0 ? 'overdue' : remaining <= 86_400_000 ? 'soon' : 'normal';
@@ -24,6 +25,10 @@ export const payoutDue = (row, now = Date.now()) => {
 export const pendingFirst = (a, b) => {
   if (a.status !== 'PENDING') return b.status === 'PENDING' ? 1 : 0;
   if (b.status !== 'PENDING') return -1;
+  const aDeadline = Date.parse(a.dueAt);
+  const bDeadline = Date.parse(b.dueAt);
+  if (Number.isFinite(aDeadline) !== Number.isFinite(bDeadline)) return Number.isFinite(aDeadline) ? -1 : 1;
+  if (Number.isFinite(aDeadline) && aDeadline !== bDeadline) return aDeadline - bDeadline;
   return Date.parse(a.createdAt) - Date.parse(b.createdAt);
 };
 
@@ -34,10 +39,21 @@ export const netPayout = (transfer) => {
   return Number.isSafeInteger(net) && net > 0 ? net : null;
 };
 
+// Тесты доступны из той же очереди, но не попадают в реальные суммы и задачи.
+export const splitPayoutQueue = (data) => {
+  const all = Array.isArray(data) ? data : [];
+  const trials = all.filter((row) => row.trial);
+  return {
+    rows: all.filter((row) => !row.trial),
+    trials,
+    activeTrial: trials.find((row) => ['PENDING', 'SENT'].includes(row.status)),
+  };
+};
+
 export const totalPayout = (rows, status) => {
   let total = 0;
   for (const row of rows) {
-    if (row.status !== status) continue;
+    if (row.trial || row.status !== status) continue;
     const net = netPayout(row);
     if (net === null || !Number.isSafeInteger(total + net)) return null;
     total += net;
@@ -54,7 +70,8 @@ export const payoutActions = ({ transaction, transfer }, userId) => {
   const pending = transaction?.type === 'PAYOUT' && transaction.status === 'PENDING' && Boolean(transfer);
   const available = pending && !isClaimed(transfer);
   const owned = pending && userId != null && transfer.claimedById === userId && Boolean(transfer.claimedAt);
-  const valid = pending && !payoutAddressError(transfer.network, payoutAddress(transfer) || '') &&
+  const valid = pending && PAYOUT_NETWORKS.includes(transfer.network) &&
+    (transfer.trial === true || !payoutAddressError(transfer.network, payoutAddress(transfer) || '')) &&
     netPayout(transfer) != null && Number.isSafeInteger(transaction.amountKopecks) &&
     [transfer.commissionKopecks, transfer.networkFeeKopecks].every(
       (fee) => Number.isSafeInteger(fee) && fee >= 0

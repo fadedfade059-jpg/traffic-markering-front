@@ -92,7 +92,7 @@ export const awaitingPayoutConfirmations = (rows) =>
 // ---- Выплаты (financePayouts) ----
 
 export const payoutStats = (rows) => {
-  const list = asList(rows);
+  const list = asList(rows).filter((row) => !row.trial);
   return {
     open: countBy(list, (row) => row.status === 'PENDING' || row.status === 'SENT'),
     pendingKopecks: totalPayout(list, 'PENDING'),
@@ -101,7 +101,7 @@ export const payoutStats = (rows) => {
 };
 
 /** Заявки, которые финансисту ещё предстоит отправить — как pendingCount на странице выплат. */
-export const pendingPayouts = (rows) => countBy(asList(rows), (row) => row.status === 'PENDING');
+export const pendingPayouts = (rows) => countBy(asList(rows), (row) => !row.trial && row.status === 'PENDING');
 
 export const topUpsOnReview = (rows) => countBy(asList(rows), (row) => row.status === 'SENT');
 

@@ -35,11 +35,6 @@ export const networkTitle = (network) => {
 export const payoutFee = (kopecks) =>
   Number.isSafeInteger(kopecks) && kopecks >= 0 ? formatUsdt(kopecks / 100) : '—';
 
-export const payoutDeadline = (createdAt) => {
-  const end = new Date(Date.parse(createdAt) + 7 * 24 * 60 * 60 * 1000);
-  return Number.isFinite(end.getTime()) ? end.toISOString() : null;
-};
-
 // Тарифы берём из кошелька. Не показываем сеть с отсутствующим или неоднозначным тарифом.
 export const payoutOptions = (wallet) => {
   if (!Array.isArray(wallet?.payoutNetworks)) return [];

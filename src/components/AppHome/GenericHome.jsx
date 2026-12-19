@@ -106,7 +106,7 @@ const STRIPS = [
     title: 'Выплаты',
     to: '/app/finance/payouts',
     empty: 'Заявок на вывод пока не было.',
-    isEmpty: (data) => asList(data).length === 0,
+    isEmpty: (data) => !asList(data).some((row) => !row.trial),
     cells: (data) => {
       const stats = payoutStats(data);
       return [

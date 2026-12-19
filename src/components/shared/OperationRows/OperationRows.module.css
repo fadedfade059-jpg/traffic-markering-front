@@ -55,6 +55,10 @@ a.row:hover .title {
   text-align: right;
 }
 
+.mobileLabel {
+  display: none;
+}
+
 .date {
   font-size: 0.82rem;
   color: var(--color-muted);
@@ -214,6 +218,10 @@ a.row:hover .title {
 }
 
 @media (max-width: 1150px) {
+  .mobileLabel {
+    display: inline;
+  }
+
   .header {
     display: none;
   }

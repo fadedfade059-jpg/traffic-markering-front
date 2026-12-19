@@ -4,7 +4,6 @@ import {
   networkTitle,
   parsePayoutAmount,
   payoutAddressError,
-  payoutDeadline,
   payoutFee,
   payoutOptions,
   payoutQuote,
@@ -90,13 +89,10 @@ test('client checks address shapes per network before server checksum validation
   assert.equal(payoutAddressError('TON', 'EQ' + 'a/'.repeat(23)), '');
 });
 
-test('historical TRON payouts, USDT formatting and 168-hour deadlines', () => {
+test('historical TRON payouts and USDT formatting', () => {
   assert.equal(networkTitle(null), 'TRON (TRC-20)');
   assert.equal(networkTitle('BEP20'), 'BNB Smart Chain (BEP-20)');
   assert.equal(networkTitle('TON'), 'TON');
   assert.equal(payoutFee(550), '5,50 USDT');
   assert.equal(payoutFee(-550), '—');
-  assert.equal(payoutDeadline('2026-03-26T14:30:00+03:00'), '2026-04-02T11:30:00.000Z');
-  assert.equal(payoutDeadline(null), null);
-  assert.equal(payoutDeadline('unknown'), null);
 });
