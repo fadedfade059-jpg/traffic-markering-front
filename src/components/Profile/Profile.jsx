@@ -11,6 +11,7 @@ import AvatarSettings from './AvatarSettings';
 import ThemeSettings from './ThemeSettings';
 import PartnerOffer from './PartnerOffer';
 import LoginSettings from './LoginSettings';
+import SourceAnalyticsSettings from './SourceAnalyticsSettings';
 
 const PARTNER_ROLES = ['CUSTOMER', 'ADMIN'];
 
@@ -80,6 +81,9 @@ const Profile = () => {
         <AvatarSettings />
         <RoleProfile role={role} />
         <LoginSettings />
+        {user && ['CREATOR', 'CUSTOMER', 'ADMIN', 'SUPER_ADMIN'].includes(role) && (
+          <SourceAnalyticsSettings key={user.id} />
+        )}
         <ThemeSettings>{PARTNER_ROLES.includes(role) && <PartnerOffer />}</ThemeSettings>
       </div>
     </div>
