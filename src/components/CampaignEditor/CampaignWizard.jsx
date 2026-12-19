@@ -1,3 +1,4 @@
+import { cleanRules } from '../../shared/creatorRules.mjs';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -46,6 +47,7 @@ const reviewRows = (form, topic) => ({
       ? ['Тематики', form.contentRates.map((rate) => rate.name.trim()).join(', ')]
       : ['Тематика', orDash(topic?.description)],
     ['Описание', form.description.trim() ? 'заполнено' : '—'],
+    ['Правила оффера', String(cleanRules(form.creatorRules).length)],
     ['Обложка', form.photoKey ? 'загружена' : '—'],
     [
       'Материалы',

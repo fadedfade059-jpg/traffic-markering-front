@@ -1,3 +1,5 @@
+import CreatorRulesEditor from './CreatorRulesEditor';
+import { minimumConflict } from '../../shared/creatorRules.mjs';
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import CoverImage from '../shared/CoverImage/CoverImage';
@@ -425,18 +427,20 @@ export const BriefFields = ({ editor }) => {
 
       <div className={styles.field}>
         <FieldLabel field="description" htmlFor="campaign-description">
-          Описание и требования
+          Описание оффера
         </FieldLabel>
         <textarea
           id="campaign-description"
           onChange={editor.setField}
           rows={6}
-          placeholder="Опишите результат и обязательные детали. Оставьте креатору пространство для идеи."
+          placeholder="Расскажите о продукте и задаче. Обязательные правила добавьте отдельными пунктами ниже."
           {...inputProps(editor, 'description')}
           className={ui.textarea}
         />
         <FieldError>{errors.description}</FieldError>
       </div>
+
+      <CreatorRulesEditor editor={editor} />
 
       <div className={styles.field}>
         <FieldLabel field="photoKey">Обложка</FieldLabel>
@@ -780,7 +784,11 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
         </FieldLabel>
         <IntInput editor={editor} id="campaign-min-paid" name="minPaidViews" />
         <FieldError>{errors.minPaidViews}</FieldError>
-              {/(?:минимальное количество просмотров|минимум просмотров|от)\s*[—:-]?\s*(\d[\d \u00a0\u202f]*)(?=\s*просмотр|\.|$)/im.test(form.description || "") && (() => { const match=/(?:минимальное количество просмотров|минимум просмотров)\s*[—:-]?\s*(\d[\d \u00a0\u202f]*)/i.exec(form.description || ""); return match && Number(match[1].replace(/\s/g,"")) !== Number(String(form.minPaidViews || 1).replace(/\s/g,"")) ? <span role="alert" className={ui.hintWarn}>В описании другой минимум просмотров. Исправьте текст брифа. Для расчёта используется значение этого поля.</span> : null; })()}
+              {minimumConflict(form) && (
+                <span role="alert" className={ui.hintWarn}>
+                  В описании или правилах другой минимум просмотров. Для расчёта используется значение этого поля.
+                </span>
+              )}
         <span className={ui.hint}>
           Если ролик набрал меньше, он не оплачивается. Оставьте поле пустым, чтобы платить с первого просмотра.
         </span>

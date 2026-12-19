@@ -1,3 +1,5 @@
+import CreatorRules from '../shared/CreatorRules/CreatorRules';
+import { previewRules } from './CreatorRulesEditor';
 import React from 'react';
 import CoverImage from '../shared/CoverImage/CoverImage';
 import apiClient from '../../apiClient';
@@ -79,6 +81,7 @@ const CampaignPreview = ({ editor, hideOnMobile = false }) => {
             : 'Оценка по базовой ставке без надбавок. Фактическое число просмотров может отличаться.'}
         </p>
       </section>
+      <CreatorRules campaign={previewRules(form)} compact />
     </aside>
   );
 };
