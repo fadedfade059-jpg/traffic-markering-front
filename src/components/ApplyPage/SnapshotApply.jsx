@@ -36,7 +36,7 @@ const QuoteView = ({ quote }) => (
     />
     <Row
       label="К оплате, округлено до сотен"
-      value={`${formatViews(quote.billableViews ?? 0)}${quote.cappedForNewCreator ? ' (лимит новичка)' : ''}`}
+      value={`${formatViews(quote.billableViews ?? 0)}${quote.cappedForNewCreator ? ' (ограничение по репутации)' : ''}`}
     />
     <Row label="База за ролик" value={formatRubles(quote.baseKopecks ?? 0)} />
     {quote.withLink && <Row label="Надбавка за ссылку" value={`+ ${formatRubles(quote.linkKopecks ?? 0)}`} />}
