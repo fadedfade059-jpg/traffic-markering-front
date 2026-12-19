@@ -133,6 +133,40 @@ test('a later visit wins even when the previous request fails late', async (t) =
   assert.equal(trafficEventId(), second);
 });
 
+test('a failed pending click cannot delete an answer another tab has just saved', async (t) => {
+  const { storage, win } = page(t, 'https://offer.test/?src=' + code);
+  const key = 'offer_traffic_visit';
+  globalThis.fetch = async () => ({ ok: false });
+  for (const decision of [
+    { eventId: crypto.randomUUID(), savedAt: Date.now(), acceptedAt: Date.now() },
+    { declinedAt: Date.now() },
+  ]) {
+    storage.clear();
+    win.location = new URL('https://offer.test/?src=' + code);
+    recordLanding('https://api.test');
+    assert.equal(needsTrafficConsent(), true);
+    // localStorage уже изменён, а событие storage ещё не дошло до этой вкладки.
+    storage.set(key, JSON.stringify(decision));
+    await Promise.resolve();
+    assert.equal(needsTrafficConsent(), false);
+    assert.equal(storage.get(key), JSON.stringify(decision));
+    assert.equal(trafficEventId(), decision.eventId);
+  }
+});
+
+test('consenting in a stale tab keeps the most recent consented visit', (t) => {
+  const { storage } = page(t, 'https://offer.test/?src=' + code);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  recordLanding('https://api.test');
+  now += 1000;
+  const eventId = crypto.randomUUID();
+  storage.set('offer_traffic_visit', JSON.stringify({ eventId, savedAt: now, acceptedAt: now }));
+  chooseTrafficConsent(true);
+  assert.equal(trafficEventId(), eventId);
+  assert.equal(needsTrafficConsent(), false);
+});
+
 test('login consumes the visit permanently, including while its request is in flight', async (t) => {
   const { storage } = page(t, 'https://offer.test/?src=' + code);
   recordLanding('https://api.test');
@@ -154,6 +188,20 @@ test('signed-in clicks count without becoming registration sources, even on a hi
   assert.equal(posts.length, 1);
   assert.equal(trafficEventId(), undefined);
   assert.equal(needsTrafficConsent(), false);
+});
+
+test('opening a signed-in tab after logout preserves the guest click in another tab', (t) => {
+  const { doc, posts, storage } = page(t, 'https://offer.test/?src=' + code, 'hidden');
+  let signedIn = true;
+  recordLanding('https://api.test', () => signedIn);
+  signedIn = false;
+  const eventId = crypto.randomUUID();
+  storage.set('offer_traffic_visit', JSON.stringify({ eventId, savedAt: Date.now(), acceptedAt: Date.now() }));
+  doc.visibilityState = 'visible';
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(posts.length, 1);
+  assert.notEqual(JSON.parse(posts[0].opts.body).eventId, eventId);
+  assert.equal(trafficEventId(), eventId);
 });
 
 test('survive blocked storage and discard malformed saved values', (t) => {

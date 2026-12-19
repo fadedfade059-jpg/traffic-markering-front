@@ -53,6 +53,12 @@ export const needsTrafficConsent = () => Boolean(pending);
 
 export function chooseTrafficConsent(allow) {
   if (!pending) return;
+  // В другой вкладке могли уже подтвердить более поздний клик, пока событие storage ещё в очереди.
+  if (allow && preference()?.savedAt > pending.savedAt) {
+    pending = null;
+    notify();
+    return;
+  }
   save(allow ? { ...pending, acceptedAt: Date.now() } : { declinedAt: Date.now() });
 }
 
@@ -93,6 +99,8 @@ export function recordLanding(apiUrl, hasLiveToken = () => false) {
   }
 
   const signedIn = hasLiveToken();
+  // Скрытую вкладку могут показать уже после выхода и нового гостевого перехода.
+  if (signedIn) forgetVisit();
   const record = async () => {
     if (document.visibilityState !== 'visible') return;
     document.removeEventListener('visibilitychange', record);
@@ -100,8 +108,7 @@ export function recordLanding(apiUrl, hasLiveToken = () => false) {
     try {
       eventId = crypto.randomUUID();
       // Порядок кликов определяет сам переход, а не скорость ответа сервера.
-      if (signedIn || hasLiveToken()) forgetVisit();
-      else offerVisit(eventId);
+      if (!signedIn && !hasLiveToken()) offerVisit(eventId);
       const endpoint = apiUrl.replace(/\/+$/, '') + '/api/public/traffic-links/' + code + '/visit';
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -115,7 +122,14 @@ export function recordLanding(apiUrl, hasLiveToken = () => false) {
     } catch {
       // Доступность аналитики не должна влиять на открытие сайта.
     }
-    if (eventId && (pending?.eventId === eventId || trafficEventId() === eventId)) forgetVisit();
+    if (!eventId) return;
+    if (pending?.eventId === eventId) {
+      // Без ответа на баннер этот клик не сохранялся. Общий выбор других вкладок оставляем.
+      pending = null;
+      notify();
+    } else if (trafficEventId() === eventId) {
+      forgetVisit();
+    }
   };
   document.addEventListener('visibilitychange', record);
   record();

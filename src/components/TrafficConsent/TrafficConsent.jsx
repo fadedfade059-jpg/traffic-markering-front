@@ -1,5 +1,5 @@
 import React, { useEffect, useSyncExternalStore } from 'react';
-import { jwt_key } from '../../apiClient';
+import apiClient, { jwt_key } from '../../apiClient';
 import {
   chooseTrafficConsent,
   forgetVisit,
@@ -14,7 +14,7 @@ export default function TrafficConsent() {
   const show = useSyncExternalStore(subscribeTraffic, needsTrafficConsent);
   useEffect(() => {
     const sync = (event) => {
-      if (event.key === jwt_key && event.newValue) forgetVisit();
+      if (event.key === jwt_key && event.newValue && event.newValue === apiClient.getToken()) forgetVisit();
       else syncTrafficChoice(event);
     };
     window.addEventListener('storage', sync);
