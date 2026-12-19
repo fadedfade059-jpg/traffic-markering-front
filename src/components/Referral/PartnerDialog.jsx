@@ -77,7 +77,7 @@ function Rules({ group, open, partner }) {
   );
 }
 
-function Gain({ group, open }) {
+function Gain({ group, open, canInvite }) {
   const now = exampleShare(1000, group.rateBps);
   const future = exampleShare(1000, group.next.rateBps);
   return (
@@ -92,9 +92,11 @@ function Gain({ group, open }) {
       </div>
       <p>{group.labels.earnings} Прошлые начисления не пересчитываются.</p>
       <button className={styles.primary} onClick={() => open({ type: 'calculator', group })}>Рассчитать свою сумму</button>
-      <button className={styles.secondary} onClick={() => open({ type: 'share', group })}>
-        {group.role === 'CREATOR' ? 'Пригласить креатора' : 'Пригласить рекламодателя'}
-      </button>
+      {canInvite && (
+        <button className={styles.secondary} onClick={() => open({ type: 'share', group })}>
+          {group.role === 'CREATOR' ? 'Пригласить креатора' : 'Пригласить рекламодателя'}
+        </button>
+      )}
     </>
   );
 }
@@ -220,7 +222,7 @@ export default function PartnerDialog({ modal, partner, url, open, close }) {
         )}
         {type === 'rules' && <Rules group={current} open={open} partner={partner} />}
         {type === 'calculator' && <Calculator key={selected} group={current} commissionPercent={partner.commissionPercent} />}
-        {type === 'gain' && <Gain group={current} open={open} />}
+        {type === 'gain' && <Gain group={current} open={open} canInvite={Boolean(url)} />}
         {type === 'person' && <Person person={modal.person} partner={partner} open={open} />}
         {type === 'reward' && <Reward reward={modal.reward} partner={partner} open={open} />}
         {['preview', 'manual', 'help', 'share'].includes(type) && <Message key={selected} type={type} group={type === 'preview' ? null : current} url={url} close={close} />}

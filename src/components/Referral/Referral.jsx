@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import Icon from '../shared/Icon/Icon';
 import Skeleton, { SkeletonPageHead } from '../shared/Skeleton/Skeleton';
@@ -12,7 +11,8 @@ import { useSession } from '../../shared/session';
 import ui from '../../shared/ui.module.css';
 import Hero from './Hero';
 import PartnerDialog from './PartnerDialog';
-import { destination, percent, progress, roles, rowsFor } from './levels.mjs';
+import { destination, roles, rowsFor } from './levels.mjs';
+import { partnerView } from './partnerEntry.mjs';
 import styles from './Referral.module.css';
 
 const tabs = { people: 'Приглашённые', rewards: 'Начисления', wallet: 'Финансы' };
@@ -52,14 +52,13 @@ function Entry({ item, people, wallet, open }) {
   );
 }
 
-function Dashboard({ partner }) {
+function Dashboard({ partner, url, createLink }) {
   const [dialog, open] = useState(null);
   const [tab, setTab] = useState('people');
   const [audience, setAudience] = useState('ALL');
   const [filter, setFilter] = useState('all');
   const [visible, setVisible] = useState(10);
   const board = useRef(null);
-  const url = inviteLink(partner.code);
   const people = tab === 'people';
   const wallet = tab === 'wallet';
   const list = rowsFor(partner, tab, audience, filter);
@@ -82,7 +81,7 @@ function Dashboard({ partner }) {
 
   return (
     <div className={styles.dashboard}>
-      <Hero partner={partner} groups={partner.groups} url={url} open={open} finances={() => show('wallet')} />
+      <Hero partner={partner} groups={partner.groups} url={url} createLink={createLink} open={open} finances={() => show('wallet')} />
       <section className={styles.stats}>
         {stats.map(([icon, text, count, key]) => (
           <button key={key} onClick={() => key === 'wallet' ? show('wallet') : show('people', key)}>
@@ -148,53 +147,35 @@ function Dashboard({ partner }) {
   );
 }
 
-function Activate({ partner, onActivate }) {
-  const [joining, setJoining] = useState(false);
-  const join = async () => {
-    setJoining(true);
-    try {
-      const result = await apiClient.api.activatePartner();
-      onActivate(result.data);
-    } catch (e) {
-      toast.error(errorMessage(e, 'Не удалось подключить программу'));
-      setJoining(false);
-    }
-  };
-
-  return (
-    <div className={styles.activation}>
-      <div className={styles.vCap}>Партнёрская программа</div>
-      <h1>Приглашайте в Offer</h1>
-      <p>Одна ссылка для креаторов и рекламодателей. Чем больше активных участников в группе, тем выше ваша доля комиссии Offer.</p>
-      <div className={styles.paths}>
-        {partner.groups.map(group => (
-          <section key={group.role} className={styles.pathCard}>
-            <h2 className={styles.kind}>{group.labels.title} · {percent(group.rateBps)}–{percent(group.levels.at(-1).rateBps)}</h2>
-            <p>{group.labels.rule} {group.labels.earnings}</p>
-          </section>
-        ))}
-      </div>
-      <button className={styles.primary} onClick={join} disabled={joining}>
-        {joining ? 'Подключаем…' : 'Подключить и получить ссылку'}
-      </button>
-    </div>
-  );
-}
-
-function ReferralPage() {
+function ReferralPage({ api, buildLink }) {
   const [attempt, retry] = useState(0);
-  const [data, setData] = useState(null);
+  const [view, setView] = useState(null);
   const [error, setError] = useState('');
+  const mounted = useRef(false);
+
   useEffect(() => {
     let alive = true;
+    mounted.current = true;
     setError('');
-    apiClient.api.myPartner()
-      .then(result => { if (alive) setData(result.data); })
+    api.myPartner()
+      .then(({ data }) => { if (alive) setView(partnerView(data, buildLink)); })
       .catch(e => { if (alive) setError(errorMessage(e, 'Не удалось загрузить партнёрскую программу')); });
-    return () => { alive = false; };
-  }, [attempt]);
+    return () => {
+      alive = false;
+      mounted.current = false;
+    };
+  }, [api, buildLink, attempt]);
 
-  if (!error && !data) {
+  const createLink = async () => {
+    const { data } = await api.activatePartner();
+    if (!mounted.current) throw new Error('Страница закрыта');
+    const next = partnerView(data, buildLink);
+    if (!next.url) throw new Error('Не удалось создать ссылку. Попробуйте ещё раз.');
+    setView(next);
+    return next.url;
+  };
+
+  if (!error && !view) {
     return (
       <div className={ui.page} aria-busy="true">
         <SkeletonPageHead eyebrow="Партнёрская программа" title="Мои уровни" />
@@ -202,24 +183,23 @@ function ReferralPage() {
       </div>
     );
   }
-  if (error || !data?.groups?.length || (data.active && !data.code)) {
+  if (error) {
     return (
       <div className={ui.empty} role="alert">
         <h1 className={ui.emptyTitle}>Партнёрская программа недоступна</h1>
-        <p className={ui.emptyText}>{error || 'Обновляем условия программы. Попробуйте ещё раз через минуту.'}</p>
-        <button className={ui.btnSecondary} onClick={() => { setData(null); retry(n => n + 1); }}>Повторить</button>
+        <p className={ui.emptyText}>{error}</p>
+        <button className={ui.btnSecondary} onClick={() => { setError(''); retry(n => n + 1); }}>Повторить</button>
       </div>
     );
   }
-  const partner = { ...data, groups: data.groups.map(progress) };
   return (
     <div className={ui.page}>
-      {partner.active ? <Dashboard partner={partner} /> : <Activate partner={partner} onActivate={setData} />}
+      <Dashboard partner={view.partner} url={view.url} createLink={createLink} />
     </div>
   );
 }
 
 export default function Referral() {
   const { user } = useSession();
-  return <ReferralPage key={user?.id} />;
+  return <ReferralPage key={user?.id} api={apiClient.api} buildLink={inviteLink} />;
 }

@@ -1,16 +1,16 @@
 
-.dashboard, .activation {
+.dashboard {
   container: partners / inline-size;
   font-size: 15px;
   line-height: 1.48;
   letter-spacing: -.14px;
   min-width: 0;
 }
-:where(.dashboard, .activation) :is(h1,h2,h3) {
+:where(.dashboard) :is(h1,h2,h3) {
   font-family: var(--font-body);
   overflow-wrap: anywhere;
 }
-:where(.dashboard, .activation) button {
+:where(.dashboard) button {
   display:flex;
   align-items:center;
   justify-content:center;
@@ -24,9 +24,7 @@
   font-size:inherit;
   transition:background .16s, color .16s;
 }
-:where(.dashboard, .activation) button:disabled { cursor:wait; }
-.activation p { margin:12px 0; color:var(--color-muted); }
-.activation .primary { margin-top:20px; }
+:where(.dashboard) button:disabled { cursor:wait; }
 .vCap {
   display:flex;
   align-items:center;
@@ -46,6 +44,10 @@
 .inviteBlock { color:#181a18; }
 .inviteButtons { align-items:stretch; }
 .inviteButtons button { white-space:normal; }
+.inviteButtons button:only-child { grid-column:1 / -1; }
+.inviteHint, .inviteNotice { margin:0; color:#704431; line-height:1.45; }
+.inviteHint { font-size:14px; max-width:38ch; text-wrap:pretty; }
+.inviteNotice { font-size:13px; overflow-wrap:anywhere; }
 .paths { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px; }
 .pathCard,.stats,.allDetails,.history,.help {
   background:var(--color-surface);

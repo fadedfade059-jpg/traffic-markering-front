@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import Icon from '../shared/Icon/Icon';
 import { formatRubles } from '../../shared/money';
 import { activeWord, destination, exampleShare, filled, nearest, percent, plural } from './levels.mjs';
+import { errorMessage } from '../../shared/auth';
+import { copyCreatedLink } from './partnerEntry.mjs';
 import styles from './Referral.module.css';
 
 function Ticket() {
@@ -80,20 +82,46 @@ function NextLevel({ groups, open, finances }) {
   );
 }
 
-function Invitation({ url, code, open }) {
+function Invitation({ url, code, open, createLink }) {
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 2200);
-    } catch {
-      open({ type: 'manual' });
+    };
+  }, []);
+
+  const copy = async () => {
+    if (busy) return;
+    setBusy(true);
+    setNotice('');
+    setCopied(false);
+    clearTimeout(timer.current);
+    try {
+      if (url) {
+        await navigator.clipboard.writeText(url);
+      } else if (!(await copyCreatedLink(createLink()))) {
+        if (mounted.current) setNotice('Ссылка создана. Чтобы скопировать её, нажмите «Копировать ссылку».');
+        return;
+      }
+      if (!mounted.current) return;
+      setCopied(true);
+      timer.current = setTimeout(() => setCopied(false), 2500);
+    } catch (error) {
+      if (!mounted.current) return;
+      if (url) open({ type: 'manual' });
+      else setNotice(errorMessage(error, 'Не удалось создать ссылку. Попробуйте ещё раз.'));
+    } finally {
+      if (mounted.current) setBusy(false);
     }
   };
+
   return (
     <section className={styles.inviteBlock}>
       <Chain />
@@ -101,27 +129,43 @@ function Invitation({ url, code, open }) {
         <h2>Реферальная ссылка</h2>
         <p>Одна для креаторов и рекламодателей</p>
       </div>
-      <div className={styles.inviteField}>
-        <button className={styles.copyPath} onClick={copy} title="Копировать ссылку" aria-label={'Копировать ссылку ' + url}>
-          <Icon name="link" />
-          <span className={styles.pathText}>{url.replace(/^https?:\/\//, '').slice(0, -code.length)}<b>{code}</b></span>
-        </button>
-        <button className={styles.goInvite} onClick={() => open({ type: 'preview' })} aria-label="Посмотреть приглашение" title="Посмотреть приглашение">
-          <Icon name="arrowRight" />
-        </button>
-      </div>
-      <div className={styles.inviteButtons}>
-        <button className={styles.copyAction} data-copied={copied} onClick={copy} aria-live="polite">
-          <Icon name={copied ? 'check' : 'copy'} /> {copied ? 'Скопировано' : 'Копировать ссылку'}
-        </button>
-        <button className={styles.msgAction} onClick={() => open({ type: 'share' })}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 3 3 10.3l7 3.1L13.5 21 21 3Z M10 13.4 21 3" />
-          </svg>
-          Пригласить
-        </button>
-      </div>
+      {url ? (
+        <>
+          <div className={styles.inviteField}>
+            <button className={styles.copyPath} onClick={copy} disabled={busy} title="Копировать ссылку" aria-label={'Копировать ссылку ' + url}>
+              <Icon name="link" />
+              <span className={styles.pathText}>{url.replace(/^https?:\/\//, '').slice(0, -code.length)}<b>{code}</b></span>
+            </button>
+            <button className={styles.goInvite} onClick={() => open({ type: 'preview' })} aria-label="Посмотреть приглашение" title="Посмотреть приглашение">
+              <Icon name="arrowRight" />
+            </button>
+          </div>
+          <div className={styles.inviteButtons}>
+            <button className={styles.copyAction} data-copied={copied} onClick={copy} disabled={busy} aria-live="polite">
+              <Icon name={copied ? 'check' : 'copy'} /> {busy ? 'Копируем…' : copied ? 'Скопировано' : 'Копировать ссылку'}
+            </button>
+            <button className={styles.msgAction} onClick={() => open({ type: 'share' })}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 3 3 10.3l7 3.1L13.5 21 21 3Z M10 13.4 21 3" />
+              </svg>
+              Пригласить
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className={styles.inviteHint}>
+            Ссылка появится здесь и сразу скопируется в буфер обмена.
+          </p>
+          <div className={styles.inviteButtons}>
+            <button type="button" className={styles.copyAction} onClick={copy} disabled={busy} aria-live="polite">
+              <Icon name="link" /> {busy ? 'Создаём ссылку…' : 'Создать и скопировать'}
+            </button>
+          </div>
+        </>
+      )}
+      {notice && <p className={styles.inviteNotice} role="status">{notice}</p>}
     </section>
   );
 }
@@ -173,7 +217,7 @@ function Path({ group, open }) {
   );
 }
 
-export default function Hero({ partner, groups, url, open, finances }) {
+export default function Hero({ partner, groups, url, createLink, open, finances }) {
   return (
     <>
       <div className={styles.headlineV2}>
@@ -193,7 +237,7 @@ export default function Hero({ partner, groups, url, open, finances }) {
       </div>
       <div className={styles.topPair}>
         <NextLevel groups={groups} open={open} finances={finances} />
-        <Invitation url={url} code={partner.code} open={open} />
+        <Invitation url={url} code={partner.code} open={open} createLink={createLink} />
       </div>
       <div className={styles.paths}>
         {groups.map(g => <Path key={g.role} group={g} open={open} />)}
