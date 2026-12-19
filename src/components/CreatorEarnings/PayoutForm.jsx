@@ -183,7 +183,7 @@ const PayoutForm = ({ wallet, onClose }) => {
             <span className={ui.kvValue}>{selected ? `− ${payoutFee(selected.networkFeeKopecks)}` : '—'}</span>
           </div>
           <UsdtQuote kopecks={quote.transferKopecks} label="Получите на кошелёк" />
-          <span className={ui.hint}>Отправим перевод в течение 7 дней с момента подачи заявки.</span>
+          <span className={ui.hint}>Отправим перевод в течение 7 дней после проверки и одобрения ролика.</span>
           {error && <p className={ui.errorText} role="alert">{error}</p>}
           <div className={styles.formActions}>
             {!needsRefresh && (

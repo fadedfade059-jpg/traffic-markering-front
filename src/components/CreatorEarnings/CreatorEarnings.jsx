@@ -110,7 +110,7 @@ const CreatorEarnings = () => {
               {loading ? (
                 <Skeleton width="min(22rem, 90%)" />
               ) : canPayout ? (
-                'Принимаем заявки в любое время. Переводим USDT в течение 7 дней после подачи заявки.'
+                'Принимаем заявки в любое время. Переводим USDT в течение 7 дней после проверки и одобрения ролика.'
               ) : (
                 balance < minPayoutKopecks
                   ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум — ${formatRubles(minPayoutKopecks)} со всех офферов.`
@@ -188,7 +188,7 @@ const CreatorEarnings = () => {
         <section className={ui.card}>
           <p className={styles.infoTitle}>Вывод средств</p>
           <p className={styles.infoText}>
-            <ManagerLink>Менеджер финансов</ManagerLink> отправит USDT в течение 7 дней после подачи заявки.
+            <ManagerLink>Менеджер финансов</ManagerLink> отправит USDT в течение 7 дней после проверки и одобрения ролика.
             Проверьте поступление на кошелёк и подтвердите получение в истории операций.
             {options.length > 0 && (
               <>
