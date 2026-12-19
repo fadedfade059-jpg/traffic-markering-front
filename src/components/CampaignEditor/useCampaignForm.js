@@ -303,7 +303,7 @@ const useCampaignForm = (initialCampaign) => {
     handleAddLink();
   };
 
-  const dirty = FORM_FIELDS.some((key) => !sameValue(form[key], savedForm[key]));
+  const dirty = FORM_FIELDS.some((key) => !sameValue(form[key], savedForm[key], key));
 
   const savedBudgetKopecks = campaign.budgetKopecks ?? 0;
   const spentKopecks = campaign.spentKopecks ?? 0;
@@ -340,7 +340,7 @@ const useCampaignForm = (initialCampaign) => {
   };
 
   const persist = async (nextForm, status) => {
-    const changed = FORM_FIELDS.some((key) => !sameValue(nextForm[key], savedForm[key]));
+    const changed = FORM_FIELDS.some((key) => !sameValue(nextForm[key], savedForm[key], key));
     const changesStatus = Boolean(status) && status !== campaign.status;
     if (!changed && !changesStatus) {
       setError('');
@@ -419,6 +419,7 @@ const useCampaignForm = (initialCampaign) => {
     availableKopecks,
     savedBudgetKopecks,
     setField,
+    setCreatorRules: (rules) => updateField('creatorRules', rules),
     setMoneyField,
     setRate,
     fillAvailableBudget,

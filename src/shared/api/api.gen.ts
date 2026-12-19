@@ -315,6 +315,11 @@ export interface CampaignCreateUpdateRequestDTO {
   /** Что нужно снять: формат, хронометраж, требования; обязательно для запуска */
   description?: string;
   /**
+   * Правила для креаторов по порядку. При обновлении null сохраняет список, [] очищает
+   * @maxItems 20
+   */
+  creatorRules?: string[];
+  /**
    * Ключ загруженной фотографии из /api/files/campaign-photo/presign; обязателен для запуска
    * @minLength 0
    * @maxLength 512
@@ -505,6 +510,8 @@ export interface CampaignDTO {
   publicId?: string;
   title?: string;
   description?: string;
+  /** Публичные правила для креаторов в порядке показа */
+  creatorRules?: string[];
   /** Временная ссылка на фотографию; null — фото не загружено */
   photoUrl?: string;
   /** Ключ фотографии в хранилище; отправляется обратно при обновлении */
