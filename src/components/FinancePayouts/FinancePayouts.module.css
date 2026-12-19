@@ -67,3 +67,9 @@
     white-space: normal;
   }
 }
+
+.chatActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.chatActions input { width: 185px; max-width: 100%; font-size: 16px; }
+@media (max-width: 580px) {
+  .chatActions, .chatActions > *, .chatActions input { width: 100%; }
+}

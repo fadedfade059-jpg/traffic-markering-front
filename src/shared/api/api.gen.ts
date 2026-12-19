@@ -2828,6 +2828,7 @@ export interface PayoutBotDTO {
   botUsername?: string;
   linked?: boolean;
   trialEnabled?: boolean;
+  awaitingCode?: boolean;
 }
 
 /** Кошелёк креатора: сколько доступно к выводу и что уже было */
@@ -5618,6 +5619,33 @@ export class Api<
       this.request<OperationDetailDTO, any>({
         path: `/api/finance/payouts/${publicId}`,
         method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /** @request POST:/api/finance/payout-bot/link */
+    connectPayoutChat: (params: RequestParams = {}) =>
+      this.request<{ start: string }, any>({
+        path: "/api/finance/payout-bot/link",
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    confirmPayoutChat: (data: { code: string }, params: RequestParams = {}) =>
+      this.request<PayoutBotDTO, any>({
+        path: "/api/finance/payout-bot/confirm",
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        secure: true,
+        ...params,
+      }),
+
+    disconnectPayoutChat: (params: RequestParams = {}) =>
+      this.request<PayoutBotDTO, any>({
+        path: "/api/finance/payout-bot/link",
+        method: "DELETE",
         secure: true,
         ...params,
       }),
