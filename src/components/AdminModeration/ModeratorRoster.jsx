@@ -34,6 +34,7 @@ const ModeratorRoster = () => {
   const [decisions, setDecisions] = useState(null);
   const [decisionError, setDecisionError] = useState('');
   const [decisionsFor, setDecisionsFor] = useState('');
+  const [decisionAttempt, setDecisionAttempt] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -50,21 +51,19 @@ const ModeratorRoster = () => {
     load();
   }, [load]);
 
-  const loadDecisions = useCallback(async (username) => {
-    try {
-      const res = await apiClient.instance.get(`${MODERATORS_URL}/decisions`, {
-        params: { limit: 100, username: username || undefined },
-      });
-      setDecisions(Array.isArray(res.data) ? res.data : []);
-      setDecisionError('');
-    } catch (err) {
-      setDecisionError(errorMessage(err, 'Не удалось загрузить журнал решений'));
-    }
-  }, []);
-
   useEffect(() => {
-    loadDecisions(decisionsFor);
-  }, [loadDecisions, decisionsFor]);
+    let current = true;
+    setDecisions(null);
+    setDecisionError('');
+    apiClient.instance.get(`${MODERATORS_URL}/decisions`, {
+      params: { limit: 100, username: decisionsFor || undefined },
+    }).then(({ data }) => {
+      if (current) setDecisions(Array.isArray(data) ? data : []);
+    }).catch((err) => {
+      if (current) setDecisionError(errorMessage(err, 'Не удалось загрузить журнал решений'));
+    });
+    return () => { current = false; };
+  }, [decisionsFor, decisionAttempt]);
 
   const toggle = async (moderator) => {
     setToggling(moderator.username);
@@ -135,7 +134,7 @@ const ModeratorRoster = () => {
         Кого уберёте из списка — тому заявки больше не придут, а его текущая вернётся в очередь.
       </p>
       <div>
-        <button type="button" className={ui.btnPrimary} onClick={save} disabled={saving || !data}>
+        <button type="button" className={ui.btnPrimary} onClick={save} disabled={saving || toggling !== null || !data}>
           {saving ? 'Сохраняю…' : 'Сохранить список'}
         </button>
       </div>
@@ -184,7 +183,7 @@ const ModeratorRoster = () => {
                           type="button"
                           className={`${moderator.active ? ui.btnSecondary : ui.btnPrimary} ${ui.btnSmall}`}
                           onClick={() => toggle(moderator)}
-                          disabled={toggling === moderator.username}
+                          disabled={saving || toggling !== null}
                         >
                           {moderator.active ? 'Сделать неактивным' : 'Сделать активным'}
                         </button>
@@ -221,7 +220,7 @@ const ModeratorRoster = () => {
         </select>
       )}
       {decisionError ? (
-        <Retry onRetry={() => loadDecisions(decisionsFor)}>{decisionError}</Retry>
+        <Retry onRetry={() => setDecisionAttempt((n) => n + 1)}>{decisionError}</Retry>
       ) : !decisions ? (
         <p className={ui.message} role="status">Загружаем решения…</p>
       ) : decisions.length === 0 ? (

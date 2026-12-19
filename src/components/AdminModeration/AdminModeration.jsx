@@ -10,7 +10,7 @@ import { useSession } from '../../shared/session';
 import ModeratorRoster from './ModeratorRoster';
 import ModerationTests from './ModerationTests';
 import CampaignMemo from './CampaignMemo';
-import { formatRubles } from '../../shared/money';
+import { formatRubles, formatViews } from '../../shared/money';
 import { PLATFORM_LABELS, formatDate } from '../../shared/dictionaries';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
@@ -21,7 +21,7 @@ const MODERATION_URL = '/api/admin/moderation/applications';
 const AdminModeration = () => {
   const { user } = useSession();
   // При смене аккаунта не переносим открытую форму, результаты тестов и права.
-  if (!user) return null;
+  if (!['ADMIN', 'SUPER_ADMIN'].includes(user?.role)) return null;
   return <ModerationPage key={`${user.id ?? user.username}:${user.role}`} role={user.role} />;
 };
 
@@ -35,6 +35,7 @@ const ModerationPage = ({ role }) => {
   const [trialOptions, setTrialOptions] = useState(null);
   const [optionsError, setOptionsError] = useState('');
   const optionsRequest = useRef(0);
+  const queueRequest = useRef(0);
   const superAdmin = role === 'SUPER_ADMIN';
   const canTest = superAdmin || (role === 'ADMIN' && trialOptions?.allowed === true);
 
@@ -59,24 +60,30 @@ const ModerationPage = ({ role }) => {
   }, [role, superAdmin]);
 
   const load = useCallback(async () => {
+    const request = ++queueRequest.current;
     try {
       const res = await apiClient.instance.get(MODERATION_URL);
+      if (request !== queueRequest.current) return;
       setItems(Array.isArray(res.data) ? res.data : []);
       setPageError('');
     } catch (err) {
-      setPageError(errorMessage(err, 'Не удалось загрузить очередь модерации'));
+      if (request === queueRequest.current) setPageError(errorMessage(err, 'Не удалось загрузить очередь модерации'));
     } finally {
-      setLoading(false);
+      if (request === queueRequest.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     load();
     refreshOptions();
-    return () => { optionsRequest.current += 1; };
+    return () => {
+      optionsRequest.current += 1;
+      queueRequest.current += 1;
+    };
   }, [load, refreshOptions]);
 
   const decide = async (application, status, reason) => {
+    if (busyId != null) return;
     setBusyId(application.id);
     try {
       await apiClient.instance.patch(`${MODERATION_URL}/${application.id}`, { status, reason });
@@ -86,6 +93,8 @@ const ModerationPage = ({ role }) => {
         // У работы «ссылка и промокод» после ролика могут остаться надбавки на проверке
         await load();
       } else {
+        // Загрузка, начатая до решения, может вернуть прежнюю очередь.
+        queueRequest.current += 1;
         setItems((current) => current.filter((item) => item.id !== application.id));
       }
     } catch (err) {
@@ -127,13 +136,16 @@ const ModerationPage = ({ role }) => {
               load();
               refreshOptions();
             }}
-            disabled={loading}
+            disabled={loading || busyId != null}
           >
             Обновить
           </button>
         </div>
       </header>
 
+      {!canTest && optionsError && (
+        <Retry onRetry={refreshOptions}>Не удалось проверить доступ к тестовой заявке. {optionsError}</Retry>
+      )}
       {canTest && testing && (
         <ModerationTests
           superAdmin={superAdmin}
@@ -155,7 +167,9 @@ const ModerationPage = ({ role }) => {
         ) : (
           <ul className={styles.list}>
             {items.map((application) => {
-              const busy = busyId === application.id;
+              const busy = busyId != null;
+              const reduced = ['APPROVED', 'COMPLETED'].includes(application.status)
+                && application.payoutReductionPercent > 0;
               return (
                 <li key={application.id} className={styles.item}>
                   <div className={styles.itemHead}>
@@ -185,6 +199,7 @@ const ModerationPage = ({ role }) => {
                     )}{' '}
                     за 1 000 просмотров
                     {application.contentTopic ? ` · ${application.contentTopic}` : ''}
+                    {application.views != null && ` · ${formatViews(application.views)} просмотров`}
                     {' · подан '}
                     {formatDate(application.updatedAt || application.createdAt)}
                   </p>
@@ -212,6 +227,12 @@ const ModerationPage = ({ role }) => {
 
                   {application.comment && <p className={styles.review}>{application.comment}</p>}
 
+                  {reduced && (
+                    <p className={styles.review}>
+                      Выплата снижена на {application.payoutReductionPercent}%. Начислено {formatRubles(application.accruedKopecks)}.
+                      {application.payoutReductionReason && ` ${application.payoutReductionReason}`}
+                    </p>
+                  )}
                   {application.placement && <PlacementReview application={application} onChanged={load} />}
 
                   {application.status === 'PENDING' && (

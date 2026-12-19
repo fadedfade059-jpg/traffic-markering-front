@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { errorMessage } from '../../shared/auth';
@@ -8,10 +8,10 @@ import { contentRatesOf } from '../../shared/contentRates';
 import { detectPlatform } from '../../shared/video';
 import StatsRecordingPicker from '../shared/Placement/StatsRecordingPicker';
 import FieldError from '../shared/FieldError/FieldError';
+import { isPendingTrial, trialPayout, trialProgress } from './trial.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './ModerationTests.module.css';
 
-const isPending = ({ status }) => status === 'SENDING' || status === 'DELIVERED';
 const STATUS = {
   SENDING: ['Отправляем в Telegram', ui.chipWarning],
   DELIVERED: ['В боте · ждёт решения', ui.chipActive],
@@ -24,22 +24,25 @@ const STATUS = {
 
 const TestResult = ({ test, busy, onCancel }) => {
   const [label, chip] = STATUS[test.status] || [test.status, ui.chipOutline];
-  const reduced = test.status === 'APPROVED' && test.payoutReductionPercent > 0;
+  const payout = trialPayout(test);
   return (
     <li className={styles.result}>
       <div className={styles.row}>
         <a href={test.videoUrl} target="_blank" rel="noreferrer" className={ui.sectionLink}>
           {test.publicId} ↗
         </a>
-        <span className={chip}>{label}{reduced && ` · −${test.payoutReductionPercent}%`}</span>
+        <span className={chip}>{label}{payout.reduced && ` · −${test.payoutReductionPercent}%`}</span>
       </div>
       <strong>{test.campaignTitle}</strong>
       <span>@{test.moderatorUsername} · {formatDate(test.createdAt)}</span>
       {test.views == null ? 'Просмотры не удалось получить' : (
-        <span>Просмотры {formatViews(test.views)} · Расчёт {formatRubles(test.payoutKopecks)}</span>
+        <span>
+          Просмотры {formatViews(test.views)}
+          {payout.amount != null && ` · ${payout.label} ${formatRubles(payout.amount)}`}
+        </span>
       )}
       {test.reason && <span className={styles.reason}>{test.reason}</span>}
-      {isPending(test) && (
+      {isPendingTrial(test) && (
         <button type="button" className={ui.linkMuted} onClick={() => onCancel(test.id)} disabled={busy}>
           Отменить заявку
         </button>
@@ -65,13 +68,15 @@ const ModerationTests = ({ superAdmin, options, optionsError, refreshOptions }) 
   const refresh = async () => {
     if (await refreshOptions()) setRevision((n) => n + 1);
   };
-  const pending = (tests || []).filter(isPending);
+  const pending = (tests || []).filter(isPendingTrial);
+  const waiting = useRef(new Set());
 
   useEffect(() => {
+    // Старый ответ с историей не должен затереть только что отправленный или отменённый тест.
+    if (busy) return;
     let current = true;
     let timer;
     let retry = true;
-    let waiting = [];
     const load = async () => {
       try {
         const { data } = await apiClient.api.listTrials();
@@ -80,10 +85,10 @@ const ModerationTests = ({ superAdmin, options, optionsError, refreshOptions }) 
         setHistoryError('');
         retry = true;
         // Если менеджер ответил в боте, обновляем его занятость для повторной подачи.
-        const active = data.filter(isPending).map((test) => test.id);
-        if (waiting.some((id) => !active.includes(id))) refreshOptions();
-        waiting = active;
-        if (active.length) timer = setTimeout(load, 5000);
+        const { active, finished } = trialProgress(waiting.current, data);
+        waiting.current = active;
+        if (finished) refreshOptions();
+        if (active.size) timer = setTimeout(load, 5000);
       } catch (err) {
         if (!current) return;
         setHistoryError(errorMessage(err, 'Не удалось обновить результаты'));
@@ -96,7 +101,7 @@ const ModerationTests = ({ superAdmin, options, optionsError, refreshOptions }) 
       current = false;
       clearTimeout(timer);
     };
-  }, [revision, refreshOptions]);
+  }, [revision, refreshOptions, busy]);
 
   useEffect(() => {
     let current = true;
@@ -132,13 +137,14 @@ const ModerationTests = ({ superAdmin, options, optionsError, refreshOptions }) 
         views: count ? Number(count) : undefined,
         statsRecordingKey: recording?.key,
       });
+      if (isPendingTrial(data)) waiting.current.add(data.id);
       setTests((items) => [data, ...(items || []).filter((item) => item.id !== data.id)]);
       toast.success(`Тестовая заявка ${data.publicId} создана`);
     } catch (err) {
       setError(errorMessage(err, 'Не удалось создать тестовую заявку'));
     } finally {
+      await refreshOptions();
       setBusy('');
-      refresh();
     }
   };
 
@@ -146,12 +152,14 @@ const ModerationTests = ({ superAdmin, options, optionsError, refreshOptions }) 
     setBusy('cancelling');
     try {
       await apiClient.api.cancelTrial(id);
+      waiting.current.delete(id);
+      setTests((items) => items.map((item) => item.id === id ? { ...item, status: 'CANCELLED' } : item));
       toast.success('Тестовая заявка отменена');
     } catch (err) {
       toast.error(errorMessage(err, 'Не удалось отменить заявку'));
     } finally {
+      await refreshOptions();
       setBusy('');
-      refresh();
     }
   };
 

@@ -15,7 +15,7 @@ const StatsRecordingPicker = ({ value, onChange, disabled = false, optional = fa
     onChange={onChange}
     disabled={disabled}
     label={optional ? 'Запись статистики · необязательно' : STATS_RECORDING_LABEL}
-    hint={optional ? 'MP4, MOV или WebM до 200 МБ. Бот пришлёт запись перед карточкой.' : STATS_RECORDING_HINT}
+    hint={optional ? 'MP4, MOV или WebM до 200 МБ. Бот добавит запись или ссылку на неё в карточку.' : STATS_RECORDING_HINT}
     onUploadingChange={onUploadingChange}
     validate={statsRecordingTypeError}
     upload={uploadStatsRecording}
