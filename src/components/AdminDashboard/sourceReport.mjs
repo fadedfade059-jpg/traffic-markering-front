@@ -1,6 +1,7 @@
 // Только агрегаты. Идентификаторы переходов и коды самих ссылок в отчёт не попадают.
 const counts = [
-  'creatorRegistrations', 'advertiserRegistrations', 'returnedCreators', 'returnedAdvertisers',
+  'creatorRegistrations', 'advertiserRegistrations', 'telegramCreators', 'telegramAdvertisers',
+  'returnedCreators', 'returnedAdvertisers',
   'creatorsWithAccounts', 'creatorsWithApplications', 'creatorsWithVideos', 'creatorsWithApprovedVideos',
   'submittedVideos', 'approvedVideos', 'videoViews',
   'advertisersWithCampaigns', 'advertisersWithActiveCampaigns',
@@ -57,6 +58,7 @@ export const sourceReport = (rows, days, asOf) => ({
     conversionPercent: 'Доля регистраций от всех кликов за период, включая анонимные. Проценты от 0 до 100, всего и по ролям. Если знаменатель равен нулю, значение равно null.',
     sharePercent: 'Доля каждой роли среди подтверждённых регистраций в процентах.',
     funnel: 'Дальнейшая активность привлечённых пользователей на дату отчёта. Значение null означает, что данные недоступны.',
+    telegramCreators: 'Как и telegramAdvertisers, число регистраций через бота или мини-приложение Telegram. Остальные регистрации прошли по почте.',
     returnedCreators: 'Как и returnedAdvertisers, число пользователей этой роли, снова открывших сайт с авторизацией через 24 часа или позже после регистрации.',
     creatorsWithAccounts: 'Креаторы с активными привязками соцсетей.',
     creatorsWithApplications: 'Креаторы, взявшие хотя бы один оффер.',

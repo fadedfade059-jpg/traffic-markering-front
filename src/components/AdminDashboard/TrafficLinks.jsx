@@ -68,10 +68,16 @@ function Overview({ item, days, children }) {
   );
 }
 
-function ActivityGroup({ title, registered, people, volumes }) {
+function ActivityGroup({ title, registered, telegram, people, volumes }) {
   return (
     <div>
       <h4>{title} · {formatViews(registered)}</h4>
+      {telegram != null && (
+        <dl>
+          <div><dt>Регистрации через Telegram</dt><dd>{formatViews(telegram)}</dd></div>
+          <div><dt>Регистрации по почте</dt><dd>{formatViews(registered - telegram)}</dd></div>
+        </dl>
+      )}
       <dl>
         {people.map(([label, count]) => (
           <div key={label}>
@@ -93,7 +99,7 @@ function Activity({ funnel: f }) {
   return (
     <div className={styles.activity}>
       <p>Действия после регистрации на сегодня. Проценты считаем от регистраций в каждой роли.</p>
-      <ActivityGroup title="Креаторы" registered={f.creatorRegistrations} people={[
+      <ActivityGroup title="Креаторы" registered={f.creatorRegistrations} telegram={f.telegramCreators} people={[
         ['С привязанной соцсетью', f.creatorsWithAccounts],
         ['Взяли оффер', f.creatorsWithApplications],
         ['Прислали видео', f.creatorsWithVideos],
@@ -104,7 +110,7 @@ function Activity({ funnel: f }) {
         ['Из них одобрено', f.approvedVideos],
         ['Просмотры всех видео', f.videoViews],
       ]} />
-      <ActivityGroup title="Рекламодатели" registered={f.advertiserRegistrations} people={[
+      <ActivityGroup title="Рекламодатели" registered={f.advertiserRegistrations} telegram={f.telegramAdvertisers} people={[
         ['Создали оффер', f.advertisersWithCampaigns],
         ['С активным оффером', f.advertisersWithActiveCampaigns],
       ]} volumes={[

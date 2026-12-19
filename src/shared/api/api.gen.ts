@@ -2029,6 +2029,10 @@ export interface TrafficFunnel {
   /** @format int64 */
   advertiserRegistrations?: number;
   /** @format int64 */
+  telegramCreators?: number;
+  /** @format int64 */
+  telegramAdvertisers?: number;
+  /** @format int64 */
   returnedCreators?: number;
   /** @format int64 */
   returnedAdvertisers?: number;
