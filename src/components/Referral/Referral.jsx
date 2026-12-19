@@ -63,7 +63,8 @@ function Dashboard({ partner }) {
   const people = tab === 'people';
   const wallet = tab === 'wallet';
   const list = rowsFor(partner, tab, audience, filter);
-  const target = destination(partner.ownerRole);
+  const { hasTab } = useSession();
+  const target = destination(partner.ownerRole, hasTab);
   const selected = audience === 'ALL' ? partner : partner.groups.find(g => g.role === audience);
   const stats = [
     ['users', 'Приглашены', partner.invitedCount, 'all'],
@@ -106,7 +107,7 @@ function Dashboard({ partner }) {
             <p>{wallet
               ? partner.ownerName + ' · ' + target.account + '. Показаны зачисления за всё время. Остаток на счёте может отличаться.'
               : 'Нажмите на операцию, чтобы увидеть расчёт по ставке на дату начисления.'}</p>
-            {wallet && <Link to={target.url} className={styles.textLink}>Перейти в финансы <Icon name="arrowRight" size={16} /></Link>}
+            {wallet && target.url && <Link to={target.url} className={styles.textLink}>Перейти в финансы <Icon name="arrowRight" size={16} /></Link>}
           </div>
         )}
         {list.length ? (

@@ -74,6 +74,15 @@ test('registrations, first actions and earnings remain distinct across both role
   assert.deepEqual(rowsFor(partner, 'wallet', 'ALL'), rowsFor(partner, 'rewards', 'CUSTOMER'));
   assert.equal(rowsFor(partner, 'wallet', 'ALL').reduce((n, r) => n + r.rewardKopecks, 0), 125);
   assert.equal(rowsFor(partner, 'rewards', 'CREATOR').length, 0);
-  assert.equal(destination('CREATOR').url, '/app/earnings');
-  assert.equal(destination('CUSTOMER').url, '/app/wallet');
+});
+
+test('partners see the credit destination and only links available in their own menu', () => {
+  const personal = key => ['EARNINGS', 'WALLET'].includes(key);
+  const management = key => ['CUSTOMER_WALLETS', 'PAYOUTS', 'REFERRAL'].includes(key);
+  assert.equal(destination('CREATOR', personal).url, '/app/earnings');
+  assert.equal(destination('CUSTOMER', personal).url, '/app/wallet');
+  assert.equal(destination('CREATOR', key => key === 'WALLET').url, null);
+  assert.equal(destination('CUSTOMER', key => key === 'EARNINGS').url, null);
+  assert.equal(destination('CREATOR', management).url, null);
+  assert.deepEqual(destination('CUSTOMER', management), { account: 'Кошелёк заказчика', url: null });
 });

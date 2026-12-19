@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Icon from '../shared/Icon/Icon';
 import { formatDate } from '../../shared/dictionaries';
+import { useSession } from '../../shared/session';
 import { formatRubles } from '../../shared/money';
 import { destination, exampleShare, percent, plural, preview, roles } from './levels.mjs';
 import styles from './Referral.module.css';
@@ -100,7 +101,8 @@ function Gain({ group, open }) {
 
 function Reward({ reward, open, partner }) {
   const person = partner.referrals.find(row => row.referralId === reward.referralId);
-  const target = destination(partner.ownerRole);
+  const { hasTab } = useSession();
+  const target = destination(partner.ownerRole, hasTab);
   return (
     <>
       <h3>{reward.referralName} · {reward.sourceTypeDescription}</h3>
@@ -116,9 +118,11 @@ function Reward({ reward, open, partner }) {
         <Line label="Куда зачислено">{target.account}</Line>
         {reward.sourcePublicId && <Line label="Основание">{reward.sourcePublicId}</Line>}
       </div>
-      <Link to={target.url + '/' + encodeURIComponent(reward.publicId)} className={styles.primary}>
-        Открыть в финансах <Icon name="arrowRight" size={16} />
-      </Link>
+      {target.url && (
+        <Link to={target.url + '/' + encodeURIComponent(reward.publicId)} className={styles.primary}>
+          Открыть в финансах <Icon name="arrowRight" size={16} />
+        </Link>
+      )}
       {person && <button className={styles.secondary} onClick={() => open({ type: 'person', person })}>Все действия участника</button>}
     </>
   );

@@ -17,10 +17,10 @@ export const roles = {
   },
 };
 
-export function destination(role) {
+export function destination(role, hasTab) {
   return role === 'CREATOR'
-    ? { account: 'Баланс креатора', url: '/app/earnings' }
-    : { account: 'Кошелёк заказчика', url: '/app/wallet' };
+    ? { account: 'Баланс креатора', url: hasTab?.('EARNINGS') ? '/app/earnings' : null }
+    : { account: 'Кошелёк заказчика', url: hasTab?.('WALLET') ? '/app/wallet' : null };
 }
 
 export const percent = bps => (bps / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + '%';
