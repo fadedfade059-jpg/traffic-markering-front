@@ -1,282 +1,224 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import Icon from '../shared/Icon/Icon';
-import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton, { SkeletonPageHead } from '../shared/Skeleton/Skeleton';
 import { errorMessage } from '../../shared/auth';
 import { formatDate } from '../../shared/dictionaries';
-import { commissionOf, formatPercent, formatRubles } from '../../shared/money';
-import { inviteLink, partnerEffectivePercent } from '../../shared/referral';
+import { formatRubles } from '../../shared/money';
+import { inviteLink } from '../../shared/referral';
+import { useSession } from '../../shared/session';
 import ui from '../../shared/ui.module.css';
+import Hero from './Hero';
+import PartnerDialog from './PartnerDialog';
+import { destination, percent, progress, roles, rowsFor } from './levels.mjs';
 import styles from './Referral.module.css';
 
-const EXAMPLE_TOP_UP_KOPECKS = 50_000;
+const tabs = { people: 'Приглашённые', rewards: 'Начисления', wallet: 'Финансы' };
+const filters = { all: 'Все', active: 'Активные', waiting: 'Ожидают', paid: 'С доходом' };
+const audiences = { ALL: 'Обе роли', CREATOR: 'Креаторы', CUSTOMER: 'Рекламодатели' };
 
-const copy = async (value) => {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success('Ссылка скопирована');
-  } catch {
-    toast.error('Не удалось скопировать — выделите ссылку вручную');
-  }
-};
-
-const Referral = () => {
-  const [attempt, setAttempt] = useState(0);
-  const [partner, setPartner] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState('');
-
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setPageError('');
-    apiClient.api
-      .myPartner()
-      .then((res) => {
-        if (alive) setPartner(res.data);
-      })
-      .catch((err) => {
-        if (alive) setPageError(errorMessage(err, 'Не удалось загрузить партнёрскую программу'));
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [attempt]);
-
-  if (loading) {
-    return (
-      <div className={ui.page} aria-busy="true">
-        <SkeletonPageHead eyebrow="Партнёрская программа" title="Реферальная программа" />
-        <div className={styles.top}>
-          <Skeleton
-            block
-            height={190}
-            radius="var(--card-radius)"
-            className={styles.inviteSkeleton}
-          />
-          <Skeleton block height={120} radius="var(--card-radius)" />
-          <Skeleton block height={120} radius="var(--card-radius)" />
-          <Skeleton block height={120} radius="var(--card-radius)" />
-        </div>
-      </div>
-    );
-  }
-
-  if (pageError && !partner) {
-    return (
-      <div className={ui.page}>
-        <div className={ui.empty} role="alert">
-          <h1 className={ui.emptyTitle}>Партнёрская программа недоступна</h1>
-          <p className={ui.emptyText}>{pageError}</p>
-          <button type="button" className={ui.btnSecondary} onClick={() => setAttempt((n) => n + 1)}>Повторить</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!partner?.active) {
-    return (
-      <div className={ui.page}>
-        <header className={ui.pageHead}>
-          <div className={ui.pageHeadMain}>
-            <span className={ui.eyebrow}>Приглашения</span>
-            <h1 className={ui.title}>Партнёрская программа</h1>
-            <p className={ui.subtitle}>Приглашайте рекламодателей в Offer и отслеживайте начисления.</p>
-          </div>
-        </header>
-        <div className={ui.empty}>
-          <h2 className={ui.emptyTitle}>Как получить ссылку</h2>
-          <p className={ui.emptyText}>Ознакомьтесь с условиями в профиле и подключите программу. Здесь появятся ваша ссылка и список приглашённых.</p>
-          <Link to="/app/profile#partner" className={ui.btnPrimary}>
-            Посмотреть условия
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const link = inviteLink(partner.code);
-  const share = formatPercent(partner.partnerSharePercent);
-  const commission = formatPercent(partner.commissionPercent);
-  const effective = formatPercent(partnerEffectivePercent(partner));
-  const exampleCommission = commissionOf(EXAMPLE_TOP_UP_KOPECKS, partner.commissionPercent);
-  const exampleReward = Math.floor(
-    (exampleCommission * (Number(partner.partnerSharePercent) || 0)) / 100
+function Switch({ className, label, options, value, onChange }) {
+  return (
+    <div role="group" className={className} aria-label={label}>
+      {Object.entries(options).map(([key, title]) => (
+        <button key={key} aria-pressed={key === value} onClick={() => onChange(key)}>{title}</button>
+      ))}
+    </div>
   );
-  const referrals = partner.referrals || [];
-  const rewards = partner.rewards || [];
+}
+
+function Entry({ item, people, wallet, open }) {
+  const name = people ? item.name : item.referralName;
+  const amount = people ? item.earnedKopecks : item.rewardKopecks;
+  const labels = roles[item.role];
+  return (
+    <button className={styles.row} onClick={() => open(people ? { type: 'person', person: item } : { type: 'reward', reward: item })}>
+      <span className={styles.person}>
+        <span className={styles.avatar} aria-hidden="true">{name?.slice(0, 1)}</span>
+        <span>{name}<small>{labels.name}{wallet && ' · № ' + item.publicId}</small></span>
+      </span>
+      <span>
+        {people
+          ? <span className={styles.badge} data-active={!!item.activeAt}>{item.activeAt ? labels.done : labels.waiting}</span>
+          : (wallet ? 'Партнёрская доля · ' : '') + item.sourceTypeDescription}
+      </span>
+      <span>{formatDate(people ? item.joinedAt : item.createdAt)}</span>
+      <span className={amount ? styles.green : ''}>
+        {amount > 0 && '+'}{formatRubles(amount)} <Icon name="chevronRight" size={15} />
+      </span>
+    </button>
+  );
+}
+
+function Dashboard({ partner }) {
+  const [dialog, open] = useState(null);
+  const [tab, setTab] = useState('people');
+  const [audience, setAudience] = useState('ALL');
+  const [filter, setFilter] = useState('all');
+  const [visible, setVisible] = useState(10);
+  const board = useRef(null);
+  const url = inviteLink(partner.code);
+  const people = tab === 'people';
+  const wallet = tab === 'wallet';
+  const list = rowsFor(partner, tab, audience, filter);
+  const target = destination(partner.ownerRole);
+  const selected = audience === 'ALL' ? partner : partner.groups.find(g => g.role === audience);
+  const stats = [
+    ['users', 'Приглашены', partner.invitedCount, 'all'],
+    ['check', 'Активные', partner.activeCount, 'active'],
+    ['chart', 'Принесли доход', partner.paidCount, 'paid'],
+    ['wallet', 'Заработано', formatRubles(partner.earnedKopecks), 'wallet'],
+  ];
+  const show = (next, selector = 'all', group = 'ALL', scroll = true) => {
+    setTab(next);
+    setAudience(group);
+    setFilter(selector);
+    setVisible(10);
+    if (scroll) board.current?.scrollIntoView({ block: 'start' });
+  };
 
   return (
-    <div className={ui.page}>
-      <header className={ui.pageHead}>
-        <div className={ui.pageHeadMain}>
-          <span className={ui.eyebrow}>Партнёрская программа</span>
-          <h1 className={ui.title}>Реферальная программа</h1>
-          <p className={ui.subtitle}>
-            Приглашайте рекламодателей в Offer
-            {partner.joinedAt ? ` · партнёр с ${formatDate(partner.joinedAt)}` : ''}
-          </p>
-        </div>
-      </header>
-
-      <div className={styles.top}>
-        <section className={styles.invite}>
-          <span className={styles.inviteLabel}>Ваша ссылка-приглашение</span>
-          <p className={styles.inviteText}>
-            Ведёт на страницу для рекламодателей — друг увидит, что его пригласили вы.
-          </p>
-          {partner.code ? <div className={styles.linkRow}>
-            <code className={styles.link}>{link}</code>
-            <button type="button" className={ui.btnOnAccent} onClick={() => copy(link)}>
-              <Icon name="copy" size={16} />
-              Скопировать ссылку
-            </button>
-          </div> : <p role="status">Ссылка пока недоступна.</p>}
-        </section>
-
-        <div className={ui.stat}>
-          <span className={ui.statLabel}>Приглашено</span>
-          <span className={ui.statValue}>{partner.invitedCount ?? 0}</span>
-          <span className={ui.statNote}>зарегистрировались по ссылке</span>
-        </div>
-        <div className={ui.stat}>
-          <span className={ui.statLabel}>Принесли доход</span>
-          <span className={ui.statValue}>{partner.activeCount ?? 0}</span>
-          <span className={ui.statNote}>пополнили кошелёк или вывели деньги</span>
-        </div>
-        <div className={ui.stat}>
-          <span className={ui.statLabel}>Заработано · {share} комиссии</span>
-          <FitRubles
-            className={`${ui.statValue} ${ui.statAccent}`}
-            kopecks={partner.earnedKopecks ?? 0}
-          />
-          <span className={ui.statNote}>
-            <Link to="/app/wallet" className={ui.linkAccent}>
-              уже на балансе в «Финансах»
-            </Link>
-          </span>
-        </div>
-      </div>
-
-      <section className={`${ui.card} ${styles.terms}`}>
-        <h2 className={ui.cardTitle}>Как это работает</h2>
-        <ol className={ui.steps}>
-          <li className={ui.step}>
-            <span className={ui.stepNum}>1</span>
-            <div>
-              <p className={ui.stepTitle}>Поделитесь ссылкой</p>
-              <p className={ui.stepText}>
-                Друг попадёт на страницу для рекламодателей и зарегистрируется по приглашению.
-              </p>
-            </div>
-          </li>
-          <li className={ui.step}>
-            <span className={ui.stepNum}>2</span>
-            <div>
-              <p className={ui.stepTitle}>Друг запускает рекламу</p>
-              <p className={ui.stepText}>
-                С каждого его пополнения и вывода платформа берёт {commission} комиссии.
-              </p>
-            </div>
-          </li>
-          <li className={ui.step}>
-            <span className={ui.stepNum}>3</span>
-            <div>
-              <p className={ui.stepTitle}>Вы получаете {share} комиссии</p>
-              <p className={ui.stepText}>
-                Это {effective} от суммы друга: пополнил на {formatRubles(EXAMPLE_TOP_UP_KOPECKS)} —
-                вам {formatRubles(exampleReward)}. Начисление приходит на баланс, как только
-                операция проведена.
-              </p>
-            </div>
-          </li>
-        </ol>
+    <div className={styles.dashboard}>
+      <Hero partner={partner} groups={partner.groups} url={url} open={open} finances={() => show('wallet')} />
+      <section className={styles.stats}>
+        {stats.map(([icon, text, count, key]) => (
+          <button key={key} onClick={() => key === 'wallet' ? show('wallet') : show('people', key)}>
+            <span><Icon name={icon} size={16} />{text}</span>
+            <b className={key === 'wallet' ? styles.green : ''}>{count}</b>
+          </button>
+        ))}
       </section>
-
-      <div className={ui.sectionHead}>
-        <h2 className={ui.sectionTitle}>Приглашённые</h2>
+      <div className={styles.allDetails}>
+        <b>Условия по группам</b>
+        <button className={styles.secondary} onClick={() => open({ type: 'rules' })}><Icon name="info" size={17} />Все уровни</button>
+        <button className={styles.secondary} onClick={() => open({ type: 'calculator' })}><Icon name="chart" size={17} />Калькулятор</button>
       </div>
-      <section className={ui.card}>
-        {referrals.length === 0 ? (
-          <p className={styles.empty}>
-            Пока никого. Отправьте ссылку знакомым брендам, селлерам или блогерам — они появятся
-            здесь сразу после регистрации.
-          </p>
+      <section className={styles.history} ref={board}>
+        <Switch className={styles.tabs} label="Вид истории" options={tabs} value={tab} onChange={next => show(next, 'all', audience, false)} />
+        <Switch className={styles.choice} label="Роль приглашённого" options={audiences} value={audience} onChange={group => show(tab, 'all', group, false)} />
+        {people ? (
+          <Switch className={styles.filters} label="Статус" options={filters} value={filter} onChange={value => show(tab, value, audience, false)} />
         ) : (
-          <div className={ui.tableWrap}>
-            <table className={[ui.table, styles.records].join(" ")}>
-              <thead>
-                <tr>
-                  <th>Рекламодатель</th>
-                  <th>Зарегистрировался</th>
-                  <th className={ui.right}>Начислений</th>
-                  <th className={ui.right}>Вы заработали</th>
-                </tr>
-              </thead>
-              <tbody>
-                {referrals.map((referral, index) => (
-                  <tr key={`${referral.joinedAt}-${index}`}>
-                    <td data-label="Рекламодатель" className={ui.strong}>{referral.name}</td>
-                    <td data-label="Регистрация" className={ui.muted}>{formatDate(referral.joinedAt)}</td>
-                    <td data-label="Начислений" className={ui.right}>{referral.rewardsCount ?? 0}</td>
-                    <td data-label="Заработано" className={`${ui.right} ${ui.money}`}>
-                      {formatRubles(referral.earnedKopecks ?? 0)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className={styles.summary}>
+            <strong>{audience === 'ALL' ? 'Партнёрский доход' : selected.labels.title} · {formatRubles(selected.earnedKopecks)}</strong>
+            <p>{wallet
+              ? partner.ownerName + ' · ' + target.account + '. Показаны зачисления за всё время. Остаток на счёте может отличаться.'
+              : 'Нажмите на операцию, чтобы увидеть расчёт по ставке на дату начисления.'}</p>
+            {wallet && <Link to={target.url} className={styles.textLink}>Перейти в финансы <Icon name="arrowRight" size={16} /></Link>}
           </div>
         )}
-      </section>
-
-      {rewards.length > 0 && (
-        <>
-          <div className={ui.sectionHead}>
-            <h2 className={ui.sectionTitle}>Последние начисления</h2>
-          </div>
-          <section className={ui.card}>
-            <div className={ui.tableWrap}>
-              <table className={[ui.table, styles.records].join(" ")}>
-                <thead>
-                  <tr>
-                    <th>Дата</th>
-                    <th>Рекламодатель</th>
-                    <th>Операция</th>
-                    <th className={ui.right}>Комиссия платформы</th>
-                    <th className={ui.right}>Ваша доля</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rewards.map((reward) => (
-                    <tr key={reward.publicId}>
-                      <td data-label="Дата" className={ui.muted}>{formatDate(reward.createdAt)}</td>
-                      <td data-label="Рекламодатель" className={ui.strong}>{reward.referralName}</td>
-                      <td data-label="Операция">{reward.sourceTypeDescription}</td>
-                      <td data-label="Комиссия" className={`${ui.right} ${ui.muted}`}>
-                        {formatRubles(reward.commissionKopecks)}
-                      </td>
-                      <td data-label="Ваша доля" className={`${ui.right} ${ui.money} ${ui.success}`}>
-                        <Link to={`/app/wallet/${reward.publicId}`} className={styles.rewardLink}>
-                          +{formatRubles(reward.rewardKopecks)}
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        {list.length ? (
+          <>
+            <div className={styles.names}>
+              <span>{people ? 'Приглашённый' : 'От кого'}</span>
+              <span>{people ? 'Статус' : wallet ? 'Статья и основание' : 'Основание'}</span>
+              <span>{people ? 'Регистрация' : 'Дата'}</span>
+              <span>{people ? 'Ваш доход' : 'Начислено'}</span>
             </div>
-          </section>
-        </>
+            {list.slice(0, visible).map(item => (
+              <Entry key={people ? item.referralId : item.publicId} item={item} people={people} wallet={wallet} open={open} />
+            ))}
+            {visible < list.length && (
+              <button className={styles.secondary} onClick={() => setVisible(n => n + 20)}>Показать ещё · {list.length - visible}</button>
+            )}
+          </>
+        ) : (
+          <p className={styles.empty}>
+            {people ? partner.invitedCount ? 'Нет участников с выбранным статусом.' : 'Здесь появятся люди, зарегистрировавшиеся по вашей ссылке.'
+              : 'Начислений пока нет. Доход появится после подтверждённой операции приглашённого.'}
+          </p>
+        )}
+      </section>
+      {partner.invitedCount > partner.activeCount && (
+        <aside className={styles.help}>
+          <div>
+            <b>Ожидают первого действия · {partner.invitedCount - partner.activeCount}</b>
+            <p>Поделитесь инструкцией по подаче ролика или первому пополнению.</p>
+          </div>
+          <button className={styles.secondary} onClick={() => open({ type: 'help' })}>Готовая подсказка <Icon name="arrowRight" size={16} /></button>
+        </aside>
+      )}
+      {dialog && (
+        <PartnerDialog key={dialog.type} modal={dialog} partner={partner} url={url} open={open} close={() => open(null)} />
       )}
     </div>
   );
-};
+}
 
-export default Referral;
+function Activate({ partner, onActivate }) {
+  const [joining, setJoining] = useState(false);
+  const join = async () => {
+    setJoining(true);
+    try {
+      const result = await apiClient.api.activatePartner();
+      onActivate(result.data);
+    } catch (e) {
+      toast.error(errorMessage(e, 'Не удалось подключить программу'));
+      setJoining(false);
+    }
+  };
+
+  return (
+    <div className={styles.activation}>
+      <div className={styles.vCap}>Партнёрская программа</div>
+      <h1>Приглашайте в Offer</h1>
+      <p>Одна ссылка для креаторов и рекламодателей. Чем больше активных участников в группе, тем выше ваша доля комиссии Offer.</p>
+      <div className={styles.paths}>
+        {partner.groups.map(group => (
+          <section key={group.role} className={styles.pathCard}>
+            <h2 className={styles.kind}>{group.labels.title} · {percent(group.rateBps)}–{percent(group.levels.at(-1).rateBps)}</h2>
+            <p>{group.labels.rule} {group.labels.earnings}</p>
+          </section>
+        ))}
+      </div>
+      <button className={styles.primary} onClick={join} disabled={joining}>
+        {joining ? 'Подключаем…' : 'Подключить и получить ссылку'}
+      </button>
+    </div>
+  );
+}
+
+function ReferralPage() {
+  const [attempt, retry] = useState(0);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    setError('');
+    apiClient.api.myPartner()
+      .then(result => { if (alive) setData(result.data); })
+      .catch(e => { if (alive) setError(errorMessage(e, 'Не удалось загрузить партнёрскую программу')); });
+    return () => { alive = false; };
+  }, [attempt]);
+
+  if (!error && !data) {
+    return (
+      <div className={ui.page} aria-busy="true">
+        <SkeletonPageHead eyebrow="Партнёрская программа" title="Мои уровни" />
+        <Skeleton block height={230} radius="var(--card-radius)" />
+      </div>
+    );
+  }
+  if (error || !data?.groups?.length || (data.active && !data.code)) {
+    return (
+      <div className={ui.empty} role="alert">
+        <h1 className={ui.emptyTitle}>Партнёрская программа недоступна</h1>
+        <p className={ui.emptyText}>{error || 'Обновляем условия программы. Попробуйте ещё раз через минуту.'}</p>
+        <button className={ui.btnSecondary} onClick={() => { setData(null); retry(n => n + 1); }}>Повторить</button>
+      </div>
+    );
+  }
+  const partner = { ...data, groups: data.groups.map(progress) };
+  return (
+    <div className={ui.page}>
+      {partner.active ? <Dashboard partner={partner} /> : <Activate partner={partner} onActivate={setData} />}
+    </div>
+  );
+}
+
+export default function Referral() {
+  const { user } = useSession();
+  return <ReferralPage key={user?.id} />;
+}
