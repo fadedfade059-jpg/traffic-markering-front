@@ -1,3 +1,17 @@
+.sectionsNav {
+  margin-bottom: 16px;
+}
+
+@container desk (max-width: 580px) {
+  .filters .filter [role=group] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filters .filter [role=group] button:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -92,8 +106,12 @@
 }
 
 .filter {
-  flex: 1 1 390px;
+  flex: 1 1 300px;
   min-width: 0;
+}
+
+.filter:first-child {
+  flex-basis: 590px;
 }
 
 .filterLabel {
