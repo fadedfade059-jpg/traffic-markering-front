@@ -1,3 +1,5 @@
+import { rememberReferralCode } from './referralInvite.mjs';
+
 const STORAGE_KEY = 'offer_traffic_visit';
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -87,8 +89,12 @@ function offerVisit(eventId) {
 export function recordLanding(apiUrl, hasLiveToken = () => false) {
   preference(); // Убираем просроченную метку и при прямом заходе.
   const url = new URL(window.location.href);
+  if (!/^\/(?:(?:register|login|adv|creator|board|welcome)\/?)?$/.test(url.pathname)) return;
+  // Партнёрское приглашение и согласие на привязку рекламного источника независимы.
+  const ref = url.searchParams.get('ref');
+  if (ref && !hasLiveToken()) rememberReferralCode(ref);
   const code = url.searchParams.get('src');
-  if (url.pathname !== '/' || !code || !/^[A-Za-z0-9_-]{16}$/.test(code)) return;
+  if (!code || !/^[A-Za-z0-9_-]{16}$/.test(code)) return;
 
   // Убираем только метку, до запуска роутера. Обновление страницы не добавляет переход.
   url.searchParams.delete('src');
