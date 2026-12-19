@@ -12,6 +12,10 @@ import {
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorEarnings.module.css';
 
+export const PAYOUT_TIMING =
+  'Переводим USDT в течение 7 дней после проверки и одобрения первого из роликов в этой выплате. ' +
+  'Если выводите только партнёрские вознаграждения, срок отсчитывается с момента запроса на вывод.';
+
 const networkIcons = {
   TRC20: (
     <>
@@ -183,7 +187,7 @@ const PayoutForm = ({ wallet, onClose }) => {
             <span className={ui.kvValue}>{selected ? `− ${payoutFee(selected.networkFeeKopecks)}` : '—'}</span>
           </div>
           <UsdtQuote kopecks={quote.transferKopecks} label="Получите на кошелёк" />
-          <span className={ui.hint}>Отправим перевод в течение 7 дней после проверки и одобрения ролика.</span>
+          <span className={ui.hint}>{PAYOUT_TIMING}</span>
           {error && <p className={ui.errorText} role="alert">{error}</p>}
           <div className={styles.formActions}>
             {!needsRefresh && (

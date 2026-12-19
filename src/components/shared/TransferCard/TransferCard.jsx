@@ -1,7 +1,11 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import apiClient from '../../../apiClient';
+import useLiveOperations from '../../../shared/useLiveOperations';
+import { partnerOperation } from '../../../shared/partnerOperation.mjs';
 import toast from 'react-hot-toast';
-import { formatRubles, signedRubles } from '../../../shared/money';
-import { WALLET_TRANSACTION_LABELS, formatDate } from '../../../shared/dictionaries';
+import { formatPercent, formatRubles, signedRubles } from '../../../shared/money';
+import { ROLE_LABELS, WALLET_TRANSACTION_LABELS, formatDate } from '../../../shared/dictionaries';
 import { networkTitle, payoutFee } from '../../../shared/payout.mjs';
 import { isClaimed, netPayout, payoutAddress, payoutDate } from '../../../shared/payoutQueue.mjs';
 import { MoneyFlow, PayoutDeadline, StatusBadge } from '../OperationRows/OperationRows';
@@ -63,6 +67,56 @@ const OWNER_LABEL = {
   WITHDRAWAL: 'Рекламодатель',
 };
 
+const RewardFacts = ({ transaction }) => {
+  const request = useCallback(async () => {
+    const { data } = await apiClient.api.myPartner();
+    return { data: partnerOperation(transaction, data?.rewards) };
+  }, [transaction]);
+  const { data: reward, load, loading, pageError } = useLiveOperations(
+    request, 'Не удалось загрузить расчёт вознаграждения'
+  );
+
+  if (loading) {
+    return <><dt>Расчёт</dt><dd aria-busy="true"><Skeleton width="12rem" /></dd></>;
+  }
+  if (pageError || !reward) {
+    return (
+      <>
+        <dt>Расчёт</dt>
+        <dd>
+          Подробности начисления недоступны.{' '}
+          <button type="button" className={styles.copyBtn} onClick={load}>Повторить</button>
+        </dd>
+      </>
+    );
+  }
+  return (
+    <>
+      <dt>Приглашённый</dt>
+      <dd>{reward.referralName || '—'}{reward.role && ` · ${ROLE_LABELS[reward.role] || reward.role}`}</dd>
+      <dt>Источник</dt>
+      <dd>
+        {reward.sourceTypeDescription || WALLET_TRANSACTION_LABELS[reward.sourceType] || '—'}
+        {reward.sourcePublicId && ` № ${reward.sourcePublicId}`}
+      </dd>
+      <dt>Комиссия Offer для расчёта</dt>
+      <dd>
+        {formatRubles(reward.commissionKopecks)}
+        {reward.sourceType === 'PAYOUT' && (
+          <p className={styles.text}>
+            Учитываем только комиссию с заработка на роликах. Сетевая плата и вывод партнёрских
+            бонусов в расчёт не входят.
+          </p>
+        )}
+      </dd>
+      <dt>Ставка при начислении</dt>
+      <dd>{reward.ratePercent == null ? 'Не указана' : formatPercent(reward.ratePercent)}</dd>
+      <dt>Партнёрская программа</dt>
+      <dd><Link className={styles.link} to="/app/referral">Мои приглашения</Link></dd>
+    </>
+  );
+};
+
 const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, children }) => {
   const transaction = detail?.transaction;
   const transfer = detail?.transfer;
@@ -120,6 +174,13 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
         <dd>
           <MoneyFlow source={transaction.source} destination={destination} />
         </dd>
+        {transaction.type === 'REFERRAL_REWARD' && (
+          <>
+            <dt>Номер начисления</dt>
+            <dd>№ {transaction.publicId}</dd>
+            {!showOwner && <RewardFacts key={transaction.publicId} transaction={transaction} />}
+          </>
+        )}
         {isPayout && transfer && (
           <>
             <dt>Сумма заявки</dt>

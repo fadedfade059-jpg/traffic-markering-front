@@ -5,7 +5,7 @@ import OperationRows from '../shared/OperationRows/OperationRows';
 import { formatPercent, formatRubles } from '../../shared/money';
 import { networkTitle, payoutFee, payoutOptions } from '../../shared/payout.mjs';
 import useLiveOperations from '../../shared/useLiveOperations';
-import PayoutForm from './PayoutForm';
+import PayoutForm, { PAYOUT_TIMING } from './PayoutForm';
 import { pluralize } from '../../shared/requirements';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton from '../shared/Skeleton/Skeleton';
@@ -21,7 +21,8 @@ const getOperations = () => apiClient.api.myOperations();
 
 const FILTERS = [
   { value: 'all', label: 'Все' },
-  { value: 'earnings', label: 'Начисления', match: (row) => row.type === 'EARNING' },
+  { value: 'earnings', label: 'За ролики', match: (row) => row.type === 'EARNING' },
+  { value: 'rewards', label: 'За приглашения', match: (row) => row.type === 'REFERRAL_REWARD' },
   { value: 'payouts', label: 'Выводы', match: (row) => row.type === 'PAYOUT' },
 ];
 
@@ -86,7 +87,7 @@ const CreatorEarnings = () => {
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Креатор</span>
           <h1 className={ui.title}>Мой заработок</h1>
-          <p className={ui.subtitle}>Начисления приходят раз в сутки и пополняют общий баланс.</p>
+          <p className={ui.subtitle}>Заработок за ролики и вознаграждения за приглашения пополняют общий баланс.</p>
         </div>
         <div className={ui.pageHeadActions}>
           <button
@@ -110,10 +111,10 @@ const CreatorEarnings = () => {
               {loading ? (
                 <Skeleton width="min(22rem, 90%)" />
               ) : canPayout ? (
-                'Принимаем заявки в любое время. Переводим USDT в течение 7 дней после проверки и одобрения ролика.'
+                'Принимаем заявки в любое время. Переводим USDT в течение 7 дней.'
               ) : (
                 balance < minPayoutKopecks
-                  ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум — ${formatRubles(minPayoutKopecks)} со всех офферов.`
+                  ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум для вывода — ${formatRubles(minPayoutKopecks)}.`
                   : 'Вывод временно недоступен, напишите в поддержку'
               )}
             </span>
@@ -149,7 +150,7 @@ const CreatorEarnings = () => {
       <section className={ui.card} aria-labelledby="path-title" style={{marginBottom:20}}>
         <h2 className={styles.infoTitle} id="path-title">Когда можно вывести деньги</h2>
         <ol style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 212px),1fr))",gap:18,padding:0,margin:"18px 0 0",listStyle:"none"}}>
-          {[[ "Подача", "Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "Модератор проверяет соответствие брифу. Пока работу не одобрили, деньги не начисляются." ],[ "Начисление", "Учитываем просмотры старше 7 дней. Начисления приходят раз в сутки на общий баланс." ],[ "Вывод", "Доход по всем офферам складывается. Когда на балансе будет от " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
+          {[[ "Подача", "Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "Модератор проверяет соответствие брифу. Пока работу не одобрили, деньги не начисляются." ],[ "Начисление", "Учитываем просмотры старше 7 дней. Начисления приходят раз в сутки на общий баланс." ],[ "Вывод", "Партнёрские вознаграждения сразу доступны на общем балансе. Когда накопится " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
         </ol>
       </section>
       <div className={ui.sectionHead}>
@@ -177,7 +178,7 @@ const CreatorEarnings = () => {
           linkFor={(row) => `/app/earnings/${row.publicId}`}
           emptyText={
             filter === 'all'
-              ? 'Пока нет операций. Здесь появятся начисления и заявки на вывод.'
+              ? 'Пока нет операций. Здесь появятся начисления за ролики, вознаграждения за приглашения и заявки на вывод.'
               : 'Операций такого типа пока нет.'
           }
         />
@@ -188,8 +189,8 @@ const CreatorEarnings = () => {
         <section className={ui.card}>
           <p className={styles.infoTitle}>Вывод средств</p>
           <p className={styles.infoText}>
-            <ManagerLink>Менеджер финансов</ManagerLink> отправит USDT в течение 7 дней после проверки и одобрения ролика.
-            Проверьте поступление на кошелёк и подтвердите получение в истории операций.
+            {PAYOUT_TIMING} Проверьте поступление на кошелёк и подтвердите получение в истории операций.
+            Если деньги не пришли, напишите <ManagerLink>менеджеру финансов</ManagerLink>.
             {options.length > 0 && (
               <>
                 {' '}Из суммы заявки удерживаем{' '}
