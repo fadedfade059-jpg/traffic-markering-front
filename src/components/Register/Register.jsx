@@ -18,7 +18,7 @@ import { useCooldown } from '../../shared/useCooldown';
 import { errorMessage, verifyCode } from '../../shared/auth';
 import { attachPendingTelegram } from '../../shared/telegramAuth';
 import TelegramLogin from '../shared/TelegramLogin/TelegramLogin';
-import { registrationReferralCode, rememberReferralCode } from '../../shared/referral';
+import { loginWithReferral, registrationReferralCode, rememberReferralCode } from '../../shared/referral';
 import ui from '../../shared/ui.module.css';
 import form from '../shared/AuthLayout/authForm.module.css';
 
@@ -241,7 +241,7 @@ const Register = () => {
       footer={
         <p className={form.switch}>
           <span>Уже есть аккаунт?</span>
-          <Link to="/login" className={form.switchLink}>
+          <Link to={loginWithReferral(referralCode)} className={form.switchLink}>
             Войти <Icon name="arrowRight" size={16} />
           </Link>
         </p>
@@ -395,7 +395,7 @@ const Register = () => {
               referralCode={referralCode}
               label="Зарегистрироваться через Telegram"
               onDone={() => navigate('/app', { replace: true })}
-              onNeedEmail={() => navigate('/login', { replace: true })}
+              onNeedEmail={() => navigate(loginWithReferral(referralCode), { replace: true })}
             />
           </div>
         )}

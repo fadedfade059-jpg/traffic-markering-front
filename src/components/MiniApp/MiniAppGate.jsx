@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import AuthLayout from '../shared/AuthLayout/AuthLayout';
 import { isMiniApp, miniAppApi, startPath, webApp } from '../../shared/miniApp';
 import { applyAuth, rememberPendingTelegram, telegramAuthApi } from '../../shared/telegramAuth';
-import { registrationReferralCode } from '../../shared/referral';
+import { loginWithReferral, registrationReferralCode } from '../../shared/referral';
 import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import apiClient from '../../apiClient';
@@ -95,7 +95,7 @@ const MiniAppLogin = ({ children }) => {
         }
         rememberPendingTelegram(result.secret, result.telegram);
         setState({ status: 'ready' });
-        navigate('/login', { replace: true });
+        navigate(loginWithReferral(referralCode), { replace: true });
       }
     } catch (error) {
       toast.error(errorMessage(error, 'Не получилось — попробуйте ещё раз'));

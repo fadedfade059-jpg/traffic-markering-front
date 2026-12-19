@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   forgetReferralCode,
   invitationPath,
+  loginWithReferral,
   registrationReferralCode,
   rememberReferralCode,
   storedReferralCode,
@@ -39,5 +40,27 @@ test('Код в ссылке приоритетнее сохранённого. 
   values.set('referral_invite', JSON.stringify({ code: 'FIRST001' }));
   assert.equal(storedReferralCode(), '');
   values.set('referral_invite', 'broken');
+  assert.equal(storedReferralCode(), '');
+});
+
+test('Вход через Telegram и возврат к выбору роли сохраняют приглашение без localStorage', (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem() { throw new Error('blocked'); },
+    setItem() { throw new Error('blocked'); },
+    removeItem() {},
+  } });
+  rememberReferralCode('first001');
+  assert.equal(registrationReferralCode(null), 'FIRST001');
+  const login = loginWithReferral(registrationReferralCode('second02'));
+  assert.equal(login, '/login?ref=SECOND02');
+  const ref = new URL(login, 'https://offer.test').searchParams.get('ref');
+  assert.equal(invitationPath(registrationReferralCode(ref)), '/register?ref=SECOND02');
+  assert.equal(loginWithReferral('bad&role=CREATOR'), '/login');
+  forgetReferralCode();
   assert.equal(storedReferralCode(), '');
 });

@@ -7,19 +7,24 @@ export const normalizeReferralCode = (value) => {
   return CODE_RE.test(code) ? code : '';
 };
 
+// В приватном режиме сохраняем приглашение только до закрытия страницы.
+let inMemory = null;
+
 export const rememberReferralCode = (value) => {
   const code = normalizeReferralCode(value);
   if (!code) return;
+  const invite = { code, savedAt: Date.now() };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ code, savedAt: Date.now() }));
-  } catch (e) {
-    console.warn('localStorage недоступен:', e);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(invite));
+    inMemory = null;
+  } catch {
+    inMemory = invite;
   }
 };
 
 export const storedReferralCode = () => {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    const saved = inMemory ?? JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!saved || !Number.isFinite(saved.savedAt)) return '';
     const age = Date.now() - saved.savedAt;
     if (age < 0 || age > TTL_MS) return '';
@@ -30,6 +35,7 @@ export const storedReferralCode = () => {
 };
 
 export const forgetReferralCode = () => {
+  inMemory = null;
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch (e) {
@@ -41,7 +47,10 @@ export const forgetReferralCode = () => {
 export const registrationReferralCode = (ref) =>
   ref == null ? storedReferralCode() : normalizeReferralCode(ref);
 
-export const invitationPath = (code) => {
+const withReferral = (path, code) => {
   const ref = normalizeReferralCode(code);
-  return ref ? `/register?ref=${encodeURIComponent(ref)}` : '/register';
+  return ref ? `${path}?ref=${encodeURIComponent(ref)}` : path;
 };
+
+export const invitationPath = (code) => withReferral('/register', code);
+export const loginWithReferral = (code) => withReferral('/login', code);

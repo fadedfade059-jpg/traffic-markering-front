@@ -7,7 +7,7 @@ import CodeInput, { CODE_LENGTH } from '../shared/CodeInput/CodeInput';
 import FieldError from '../shared/FieldError/FieldError';
 import { clearFieldError, hasErrors, validateCode, validateEmail } from '../../shared/validation';
 import { useCooldown } from '../../shared/useCooldown';
-import { storedReferralCode } from '../../shared/referral';
+import { invitationPath, registrationReferralCode } from '../../shared/referral';
 import toast from 'react-hot-toast';
 import { errorMessage, safeReturnPath, verifyCode } from '../../shared/auth';
 import { attachPendingTelegram, pendingTelegram } from '../../shared/telegramAuth';
@@ -28,7 +28,7 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();
   // В Telegram даже из формы входа можно создать новую учётку.
-  const [referralCode] = useState(storedReferralCode);
+  const referralCode = registrationReferralCode(searchParams.get('ref'));
   // Пришли из бота с «У меня есть аккаунт»: Telegram привяжется после входа по почте
   const [waitingTelegram, setWaitingTelegram] = useState(() => pendingTelegram()?.telegram || null);
 
@@ -110,7 +110,7 @@ const Login = () => {
       footer={
         <p className={form.switch}>
           <span>Впервые в Offer?</span>
-          <Link to="/register" className={form.switchLink}>
+          <Link to={invitationPath(referralCode)} className={form.switchLink}>
             Создать аккаунт <Icon name="arrowRight" size={16} />
           </Link>
         </p>
