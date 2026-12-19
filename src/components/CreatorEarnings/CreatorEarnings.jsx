@@ -1,20 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import React, { useState } from 'react';
 import apiClient from '../../apiClient';
-import FieldError from '../shared/FieldError/FieldError';
 import ManagerLink from '../shared/ManagerLink/ManagerLink';
-import UsdtQuote from '../shared/UsdtQuote/UsdtQuote';
-import CommissionSummary, { totalWithCommission } from '../shared/CommissionSummary/CommissionSummary';
 import OperationRows from '../shared/OperationRows/OperationRows';
-import { errorMessage } from '../../shared/auth';
-import {
-  formatPercent,
-  formatRubInput,
-  formatRubles,
-  kopecksToRub,
-  rubToKopecks,
-} from '../../shared/money';
+import { formatPercent, formatRubles } from '../../shared/money';
+import { networkTitle, payoutFee, payoutOptions } from '../../shared/payout.mjs';
+import useLiveOperations from '../../shared/useLiveOperations';
+import PayoutForm from './PayoutForm';
 import { pluralize } from '../../shared/requirements';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton from '../shared/Skeleton/Skeleton';
@@ -25,7 +16,8 @@ import styles from './CreatorEarnings.module.css';
 const DEFAULT_MIN_PAYOUT_KOPECKS = 10_00;
 const minPayoutOf = (wallet) => wallet?.minPayoutKopecks ?? DEFAULT_MIN_PAYOUT_KOPECKS;
 
-const TRON_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+const getWallet = () => apiClient.api.myEarnings();
+const getOperations = () => apiClient.api.myOperations();
 
 const FILTERS = [
   { value: 'all', label: 'Все' },
@@ -34,90 +26,29 @@ const FILTERS = [
 ];
 
 const CreatorEarnings = () => {
-  const navigate = useNavigate();
-  const [wallet, setWallet] = useState(null);
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [rowsLoading, setRowsLoading] = useState(true);
-  const [pageError, setPageError] = useState('');
-  const [rowsError, setRowsError] = useState('');
-  const [formOpen, setFormOpen] = useState(false);
-  const [amountRub, setAmountRub] = useState('');
-  const [address, setAddress] = useState('');
-  const [errors, setErrors] = useState({});
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  // Фиксируем показанные тарифы до отправки. Сервер сверит сумму к получению.
+  const [formWallet, setFormWallet] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('all');
+  const { data: wallet, loading, pageError, load: loadWallet } = useLiveOperations(
+    getWallet,
+    'Не удалось загрузить заработок',
+    (data) => !formWallet && data?.reservedKopecks > 0
+  );
+  const { data: operations, loading: rowsLoading, pageError: rowsError, load: loadRows } = useLiveOperations(
+    getOperations,
+    'Не удалось загрузить операции',
+    (data) => Array.isArray(data) && data.some((row) =>
+      row.type === 'PAYOUT' && ['PENDING', 'SENT'].includes(row.status))
+  );
+  const rows = Array.isArray(operations) ? operations : [];
 
-  const loadWallet = useCallback(async () => {
-    try {
-      const res = await apiClient.api.myEarnings();
-      setWallet(res.data);
-      setPageError('');
-    } catch (err) {
-      setPageError(errorMessage(err, 'Не удалось загрузить заработок'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const loadRows = useCallback(async () => {
-    try {
-      const res = await apiClient.api.myOperations();
-      setRows(Array.isArray(res.data) ? res.data : []);
-      setRowsError('');
-    } catch (err) {
-      setRowsError(errorMessage(err, 'Не удалось загрузить операции'));
-    } finally {
-      setRowsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadWallet();
-    loadRows();
-  }, [loadWallet, loadRows]);
-
-  const openForm = () => {
-    setAmountRub(formatRubInput(String(kopecksToRub(wallet?.balanceKopecks ?? 0))));
-    setErrors({});
-    setError('');
-    setFormOpen(true);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const amountKopecks = rubToKopecks(amountRub);
-    const tronAddress = address.trim();
-    const max = wallet?.balanceKopecks ?? 0;
-    const min = minPayoutOf(wallet);
-    const nextErrors = {
-      amountRub:
-        amountKopecks == null || amountKopecks <= 0
-          ? 'Сумма в долларах, больше нуля'
-          : amountKopecks < min
-            ? `Вывод — от ${formatRubles(min)}`
-            : amountKopecks > max
-            ? `Доступно только ${formatRubles(max)}`
-            : '',
-      address: TRON_RE.test(tronAddress)
-        ? ''
-        : 'Адрес TRON (TRC-20) начинается с T и состоит из 34 символов',
-    };
-    setErrors(nextErrors);
-    if (nextErrors.amountRub || nextErrors.address) return;
-
-    setSaving(true);
-    setError('');
-    try {
-      const res = await apiClient.api.requestPayout({ amountKopecks, tronAddress });
-      toast.success(`Заявка на ${formatRubles(amountKopecks)} отправлена финансисту`);
-      navigate(`/app/earnings/${res.data.transaction.publicId}`);
-    } catch (err) {
-      setError(errorMessage(err, 'Не удалось создать заявку'));
-    } finally {
-      setSaving(false);
-    }
+  const openForm = () => setFormWallet(wallet);
+  const closeForm = async () => {
+    setFormWallet(null);
+    setRefreshing(true);
+    await Promise.all([loadWallet(), loadRows()]);
+    setRefreshing(false);
   };
 
   if (pageError && !wallet) {
@@ -130,9 +61,10 @@ const CreatorEarnings = () => {
 
   const balance = wallet?.balanceKopecks ?? 0;
   const commissionPercent = Number(wallet?.commissionPercent) || 0;
-  const payoutKopecks = rubToKopecks(amountRub);
+  const options = payoutOptions(wallet);
   const minPayoutKopecks = minPayoutOf(wallet);
-  const canPayout = Boolean(wallet?.payoutAvailable) && balance >= minPayoutKopecks;
+  const canPayout = !pageError && wallet?.payoutAvailable && balance >= minPayoutKopecks &&
+    Number.isFinite(wallet.commissionPercent) && options.length > 0;
   const activeFilter = FILTERS.find((item) => item.value === filter) || FILTERS[0];
   const visibleRows = activeFilter.match ? rows.filter(activeFilter.match) : rows;
   const confirmedPayouts = rows.filter(
@@ -161,14 +93,15 @@ const CreatorEarnings = () => {
             type="button"
             className={ui.btnPrimary}
             onClick={openForm}
-            disabled={!canPayout || formOpen}
+            disabled={!canPayout || Boolean(formWallet) || refreshing}
           >
             Вывести средства
           </button>
         </div>
       </header>
 
-      <div className={styles.top} aria-busy={loading || undefined}>
+      {pageError && <p className={ui.errorBanner}>{pageError}</p>}
+      <div className={styles.top} aria-busy={loading || refreshing || undefined}>
         <section className={styles.balance}>
           <span className={styles.balanceLabel}>Доступно к выводу</span>
           {amount(balance, styles.balanceValue)}
@@ -177,7 +110,7 @@ const CreatorEarnings = () => {
               {loading ? (
                 <Skeleton width="min(22rem, 90%)" />
               ) : canPayout ? (
-                'Можно подать заявку в любое время. Выплата в USDT по сети TRC-20.'
+                'Принимаем заявки в любое время. Переводим USDT в течение 7 дней после подачи заявки.'
               ) : (
                 balance < minPayoutKopecks
                   ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум — ${formatRubles(minPayoutKopecks)} со всех офферов.`
@@ -185,7 +118,7 @@ const CreatorEarnings = () => {
               )}
             </span>
             {canPayout && (
-              <button type="button" className={ui.btnOnAccent} onClick={openForm} disabled={formOpen}>
+              <button type="button" className={ui.btnOnAccent} onClick={openForm} disabled={Boolean(formWallet) || refreshing}>
                 Вывести
               </button>
             )}
@@ -197,13 +130,13 @@ const CreatorEarnings = () => {
           <span className={ui.statNote}>Просмотры моложе 7 дней. Суммы на проверке антифрода здесь не показаны.</span>
         </div>
         <div className={ui.stat}>
-          <span className={ui.statLabel}>Выплачено за всё время</span>
+          <span className={ui.statLabel}>Списано на выплаты</span>
           {amount(wallet?.paidOutKopecks, ui.statValue)}
           <span className={`${ui.statNote} ${confirmedPayouts ? ui.statUp : ''}`}>
             {loading || rowsLoading ? (
               <Skeleton width="70%" />
             ) : confirmedPayouts ? (
-              `${confirmedPayouts} ${pluralize(confirmedPayouts, ['успешная выплата', 'успешные выплаты', 'успешных выплат'])}`
+              `${confirmedPayouts} ${pluralize(confirmedPayouts, ['успешная выплата', 'успешные выплаты', 'успешных выплат'])} с учётом комиссий`
             ) : (
               `в заявках ${formatRubles(wallet?.reservedKopecks ?? 0)}`
             )}
@@ -211,99 +144,14 @@ const CreatorEarnings = () => {
         </div>
       </div>
 
+      {formWallet && <PayoutForm wallet={formWallet} onClose={closeForm} />}
+
       <section className={ui.card} aria-labelledby="path-title" style={{marginBottom:20}}>
         <h2 className={styles.infoTitle} id="path-title">Когда можно вывести деньги</h2>
         <ol style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 212px),1fr))",gap:18,padding:0,margin:"18px 0 0",listStyle:"none"}}>
           {[[ "Подача", "Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "Модератор проверяет соответствие брифу. Пока работу не одобрили, деньги не начисляются." ],[ "Начисление", "Учитываем просмотры старше 7 дней. Начисления приходят раз в сутки на общий баланс." ],[ "Вывод", "Доход по всем офферам складывается. Когда на балансе будет от " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
         </ol>
       </section>
-      {formOpen && (
-        <section className={`${ui.card} ${styles.payoutForm}`}>
-          <form onSubmit={handleSubmit} noValidate>
-            <h2 className={ui.cardTitle}>Заявка на вывод</h2>
-            <div className={styles.formGrid}>
-              <div className={styles.field}>
-                <label className={ui.label} htmlFor="payout-amount">
-                  Сумма, $
-                </label>
-                <input
-                  id="payout-amount"
-                  type="text"
-                  inputMode="decimal"
-                  value={amountRub}
-                  onChange={(e) => {
-                    setAmountRub(formatRubInput(e.target.value));
-                    setErrors((prev) => ({ ...prev, amountRub: '' }));
-                    setError('');
-                  }}
-                  className={ui.input}
-                  aria-invalid={errors.amountRub ? 'true' : undefined}
-                  autoComplete="off"
-                  disabled={saving}
-                />
-                <FieldError>{errors.amountRub}</FieldError>
-                <span className={ui.hint}>
-                  От {formatRubles(minPayoutKopecks)} до {formatRubles(balance)}.
-                </span>
-                {payoutKopecks > 0 && (
-                  <>
-                    <CommissionSummary
-                      kopecks={payoutKopecks}
-                      percent={commissionPercent}
-                      mode="deducted"
-                    />
-                    <UsdtQuote
-                      kopecks={totalWithCommission(payoutKopecks, commissionPercent, 'deducted')}
-                      label="Получите"
-                      className={styles.quote}
-                    />
-                  </>
-                )}
-              </div>
-              <div className={`${styles.field} ${styles.fieldWide}`}>
-                <label className={ui.label} htmlFor="payout-address">
-                  Адрес кошелька TRON (USDT TRC-20)
-                </label>
-                <input
-                  id="payout-address"
-                  type="text"
-                  value={address}
-                  onChange={(e) => {
-                    setAddress(e.target.value);
-                    setErrors((prev) => ({ ...prev, address: '' }));
-                    setError('');
-                  }}
-                  className={ui.input}
-                  aria-invalid={errors.address ? 'true' : undefined}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="T…"
-                  disabled={saving}
-                />
-                <FieldError>{errors.address}</FieldError>
-                <span className={ui.hint}>
-                  Проверьте адрес дважды: перевод в сети TRON отменить нельзя.
-                </span>
-              </div>
-            </div>
-            {error && <p className={ui.errorText}>{error}</p>}
-            <div className={styles.formActions}>
-              <button type="submit" className={ui.btnPrimary} disabled={saving}>
-                {saving ? 'Отправляем…' : 'Отправить заявку'}
-              </button>
-              <button
-                type="button"
-                className={ui.btnSecondary}
-                onClick={() => setFormOpen(false)}
-                disabled={saving}
-              >
-                Отмена
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
       <div className={ui.sectionHead}>
         <h2 className={ui.sectionTitle}>История операций</h2>
       </div>
@@ -340,11 +188,16 @@ const CreatorEarnings = () => {
         <section className={ui.card}>
           <p className={styles.infoTitle}>Вывод средств</p>
           <p className={styles.infoText}>
-            Вывод в USDT на кошелёк TRON (TRC-20). Заявку проводит{' '}
-            <ManagerLink>менеджер финансов</ManagerLink>, после перевода
-            вы подтверждаете получение в истории операций.
-            {commissionPercent > 0 &&
-              ` Платформа удерживает комиссию ${formatPercent(commissionPercent)} из суммы вывода.`}
+            <ManagerLink>Менеджер финансов</ManagerLink> отправит USDT в течение 7 дней после подачи заявки.
+            Проверьте поступление на кошелёк и подтвердите получение в истории операций.
+            {options.length > 0 && (
+              <>
+                {' '}Из суммы заявки удерживаем{' '}
+                {commissionPercent > 0 && `${formatPercent(commissionPercent)} за услуги платформы и `}
+                фиксированную комиссию за вывод.{' '}
+                {options.map((item) => `${networkTitle(item.network)} — ${payoutFee(item.networkFeeKopecks)}`).join(', ')}.
+              </>
+            )}
           </p>
         </section>
       </div>

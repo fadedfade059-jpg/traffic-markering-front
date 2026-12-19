@@ -966,7 +966,7 @@ export interface TopUpCreateRequestDTO {
 
 /** Одна сторона движения денег: откуда они ушли или куда пришли */
 export interface FlowPointDTO {
-  /** EXTERNAL, CUSTOMER_WALLET, CAMPAIGN, CREATOR_WALLET, TRON, PARTNER_PROGRAM или ADMIN */
+  /** EXTERNAL, CUSTOMER_WALLET, CAMPAIGN, CREATOR_WALLET, TRON, BEP20, TON, PARTNER_PROGRAM или ADMIN */
   kind?: string;
   /**
    * Подпись для человека
@@ -990,7 +990,7 @@ export interface FlowPointDTO {
 export interface OperationDetailDTO {
   /** Операция по кошельку; сумма со знаком относительно свободных средств */
   transaction?: WalletTransactionDTO;
-  /** Перевод вне платформы по операции: адрес TRON, номер транзакции, скриншоты, кто и когда */
+  /** Перевод вне платформы по операции: сеть и адрес, номер транзакции, скриншоты, кто и когда */
   transfer?: TransferDTO;
 }
 
@@ -1000,10 +1000,18 @@ export interface ProofDTO {
   url?: string;
 }
 
-/** Перевод вне платформы по операции: адрес TRON, номер транзакции, скриншоты, кто и когда */
+/** Перевод вне платформы по операции: сеть и адрес, номер транзакции, скриншоты, кто и когда */
 export interface TransferDTO {
-  /** Адрес кошелька TRON, куда ушли USDT; null для пополнения */
+  /** Адрес для старых клиентов, заполнен только для TRC-20 */
   tronAddress?: string;
+  network?: "TRC20" | "BEP20" | "TON";
+  /** Адрес назначения в выбранной сети */
+  walletAddress?: string;
+  /**
+   * Сбор за вывод на момент подачи в центах
+   * @format int64
+   */
+  networkFeeKopecks?: number;
   /** Курс USDT/USD, зафиксированный при создании заявки (1); null у заявок, созданных до фиксации курса */
   usdtRate?: number;
   /**
@@ -1012,11 +1020,11 @@ export interface TransferDTO {
    */
   commissionKopecks?: number;
   /**
-   * Сколько в долларах уходит переводом USDT: у пополнения сумма с комиссией, у выводов — за вычетом комиссии
+   * Сумма перевода в центах с учётом всех комиссий
    * @format int64
    */
   transferKopecks?: number;
-  /** Номер (хеш) транзакции в сети TRON */
+  /** Идентификатор транзакции в выбранной сети */
   txId?: string;
   /** Комментарий финансиста */
   financeComment?: string;
@@ -1033,6 +1041,12 @@ export interface TransferDTO {
   ownerId?: number;
   ownerName?: string;
   ownerEmail?: string;
+  /** @format int64 */
+  claimedById?: number;
+  claimedByName?: string;
+  claimedAt?: string;
+  /** Крайний срок отправки выплаты креатору, ISO-8601 */
+  dueAt?: string;
   sentAt?: string;
   confirmedAt?: string;
   closedAt?: string;
@@ -1489,7 +1503,7 @@ export interface PartnerRewardDTO {
 /** Финансист отметил, что USDT отправлены: номер транзакции и скриншоты */
 export interface TransferSentRequestDTO {
   /**
-   * Номер (хеш) транзакции в сети TRON
+   * Номер (хеш) транзакции в выбранной сети
    * @minLength 0
    * @maxLength 255
    * @example "7c1e0f…9a2b"
@@ -1508,6 +1522,16 @@ export interface TransferSentRequestDTO {
    * @example "https://tronscan.org/#/transaction/…"
    */
   comment?: string;
+  /**
+   * Момент взятия заявки из карточки без округления
+   * @format date-time
+   */
+  claimedAt: string;
+}
+
+export interface PayoutReleaseRequestDTO {
+  /** @format date-time */
+  claimedAt: string;
 }
 
 /** Отклонение операции: деньги возвращаются туда, откуда ушли */
@@ -1558,7 +1582,7 @@ export interface WalletOperationRequestDTO {
   comment?: string;
 }
 
-/** Заявка креатора на вывод USDT (TRC-20) */
+/** Заявка креатора на вывод USDT */
 export interface PayoutCreateRequestDTO {
   /**
    * Сколько вывести, в центах; не больше доступного
@@ -1566,13 +1590,20 @@ export interface PayoutCreateRequestDTO {
    * @example 300000
    */
   amountKopecks: number;
+  network: "TRC20" | "BEP20" | "TON";
   /**
-   * Адрес кошелька TRON (TRC-20): начинается с T, 34 символа
+   * Адрес в выбранной сети USDT
    * @minLength 0
    * @maxLength 64
    * @example "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"
    */
-  tronAddress: string;
+  walletAddress: string;
+  /**
+   * Сумма к получению после обеих комиссий в центах, показанная креатору
+   * @format int64
+   * @example 269450
+   */
+  expectedTransferKopecks: number;
 }
 
 /** Новая тематика, если подходящей не нашлось */
@@ -2358,6 +2389,20 @@ export interface OperationRowDTO {
   /** Одна сторона движения денег: откуда они ушли или куда пришли */
   destination?: FlowPointDTO;
   createdAt?: string;
+  network?: "TRC20" | "BEP20" | "TON";
+  /**
+   * Сумма к отправке после комиссий в центах
+   * @format int64
+   */
+  transferKopecks?: number;
+  /** @format int64 */
+  networkFeeKopecks?: number;
+  /** @format int64 */
+  claimedById?: number;
+  claimedByName?: string;
+  claimedAt?: string;
+  /** Крайний срок отправки выплаты креатору, ISO-8601 */
+  dueAt?: string;
 }
 
 /** Решение менеджера по ролику в боте модерации */
@@ -2762,6 +2807,11 @@ export interface CampaignSegmentMetricDTO {
   higherThanPercent?: number;
 }
 
+export interface PayoutBotDTO {
+  botUsername?: string;
+  linked?: boolean;
+}
+
 /** Кошелёк креатора: сколько доступно к выводу и что уже было */
 export interface CreatorWalletDTO {
   /** @format int64 */
@@ -2804,7 +2854,16 @@ export interface CreatorWalletDTO {
    * @example 10
    */
   commissionPercent?: number;
+  /** Сети вывода и дополнительный фиксированный сбор в центах */
+  payoutNetworks?: NetworkFee[];
   updatedAt?: string;
+}
+
+/** Сети вывода и дополнительный фиксированный сбор в центах */
+export interface NetworkFee {
+  network?: "TRC20" | "BEP20" | "TON";
+  /** @format int64 */
+  networkFeeKopecks?: number;
 }
 
 /** Медианы по запущенным объявлениям площадки; пока объявлений нет — базовые значения */
@@ -4072,7 +4131,7 @@ export class Api<
       }),
 
     /**
-     * @description Только из PENDING. Номер транзакции и скриншоты обязательны; заявка переходит в SENT и ждёт подтверждения креатора
+     * @description Только из PENDING для исполнителя. Номер транзакции и скриншоты обязательны; заявка переходит в SENT и ждёт подтверждения креатора
      *
      * @tags Finance
      * @name MarkPayoutSent
@@ -4091,6 +4150,46 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name ReleasePayout
+     * @summary Вернуть заявку в очередь до перевода
+     * @request POST:/api/finance/payouts/{publicId}/release
+     * @secure
+     */
+    releasePayout: (
+      publicId: string,
+      data: PayoutReleaseRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/release`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name ClaimPayout
+     * @summary Взять выплату в работу
+     * @request POST:/api/finance/payouts/{publicId}/claim
+     * @secure
+     */
+    claimPayout: (publicId: string, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/claim`,
+        method: "POST",
+        secure: true,
         ...params,
       }),
 
@@ -4251,7 +4350,7 @@ export class Api<
       }),
 
     /**
-     * @description Сумма резервируется сразу, заявка уходит финансисту в статусе PENDING; 400 — адрес не TRC-20, 409 — не хватает доступных денег
+     * @description Сумма резервируется сразу, заявка уходит финансисту в статусе PENDING; 400 — неверная сеть, адрес или сумма, 409 — не хватает денег или изменились комиссии
      *
      * @tags Earnings
      * @name RequestPayout
@@ -5407,6 +5506,23 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags Finance
+     * @name PayoutBot
+     * @summary Привязка Telegram для выплат
+     * @request GET:/api/finance/payout-bot
+     * @secure
+     */
+    payoutBot: (params: RequestParams = {}) =>
+      this.request<PayoutBotDTO, any>({
+        path: `/api/finance/payout-bot`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
      * @description Одна таблица: пополнения, резервы, начисления креаторам и выводы; у каждой строки откуда → куда, сумма и статус. Фильтры необязательны; новые сверху
      *
      * @tags Finance
@@ -5448,7 +5564,7 @@ export class Api<
       }),
 
     /**
-     * @description Любая проводка любого кошелька; для пополнения, вывода и выплаты — ещё перевод: адрес TRON, номер транзакции, скриншоты и комментарии
+     * @description Любая проводка любого кошелька; для пополнения, вывода и выплаты — ещё перевод: сеть и адрес, номер транзакции, скриншоты и комментарии
      *
      * @tags Finance
      * @name FinanceOperation
