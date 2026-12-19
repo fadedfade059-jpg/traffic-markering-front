@@ -135,3 +135,10 @@
     gap: 14px;
   }
 }
+
+.rulesMobile { display: none; }
+.rulesDesktop:not(:empty) { margin-bottom: 16px; }
+@media (max-width: 960px) {
+  .rulesDesktop { display: none; }
+  .rulesMobile:not(:empty) { display: block; margin: 0 0 16px; }
+}

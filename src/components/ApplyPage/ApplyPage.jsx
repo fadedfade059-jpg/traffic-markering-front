@@ -1,3 +1,4 @@
+import CreatorRules, { isRuleFact, RulesButton } from '../shared/CreatorRules/CreatorRules';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -236,7 +237,7 @@ const ApplyPage = () => {
 
   const period = campaign ? periodState(campaign.startsAt, campaign.endsAt) : 'current';
   const inactive = campaign ? campaign.status !== 'ACTIVE' || period !== 'current' : false;
-  const requirements = campaignRequirements(campaign);
+  const requirements = campaignRequirements(campaign).filter((fact) => !isRuleFact(fact));
   const customer = campaign?.customerCompany || campaign?.customerName || 'Заказчик';
   const campaignPath = `/campaigns/${publicId}`;
 
@@ -282,6 +283,7 @@ const ApplyPage = () => {
           </header>
 
           {inactive && <p className={styles.notice}>{renderInactiveNotice()}</p>}
+          <div className={styles.rulesMobile}><RulesButton campaign={campaign} /></div>
 
           <div className={styles.columns}>
             {isSnapshot(campaign) ? (
@@ -411,6 +413,7 @@ const ApplyPage = () => {
             </SubmitConfirmDialog>
 
             <aside className={styles.aside}>
+              <div className={styles.rulesDesktop}><CreatorRules campaign={campaign} compact /></div>
               <section className={ui.card}>
                 <span className={ui.eyebrow}>Ставка за результат</span>
                 <p className={styles.rate}>
