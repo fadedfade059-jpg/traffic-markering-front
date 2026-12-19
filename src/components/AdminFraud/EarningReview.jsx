@@ -3,6 +3,16 @@ import { createPortal } from 'react-dom';
 import { formatRubles, formatViews } from '../../shared/money';
 import ui from '../../shared/ui.module.css';
 import styles from './EarningReview.module.css';
+import { canReviewEarning } from './earningReviewAccess.mjs';
+
+export function EarningReviewButton({ user, application, onClick, disabled }) {
+  if (!canReviewEarning(user, application)) return null;
+  return (
+    <button type="button" className={`${ui.btnSecondary} ${ui.btnSmall}`} onClick={onClick} disabled={disabled}>
+      Пересчитать выплату
+    </button>
+  );
+}
 
 export default function EarningReview({ application, quote, busy, onCancel, onConfirm }) {
   const ref = useRef(null);

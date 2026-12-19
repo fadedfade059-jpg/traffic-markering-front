@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { useSession } from '../../shared/session';
-import EarningReview from './EarningReview';
+import EarningReview, { EarningReviewButton } from './EarningReview';
+import { canReviewEarning } from './earningReviewAccess.mjs';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
@@ -50,7 +51,7 @@ const metricsLine = (snapshot) => {
 };
 
 const AdminFraud = () => {
-  const superAdmin = (useSession().user || apiClient.getJwtMetadata())?.role === 'SUPER_ADMIN';
+  const { user } = useSession();
   const [search, setSearch] = useState('');
   const [reviewQuote, setReviewQuote] = useState(null);
   const [filter, setFilter] = useState('attention');
@@ -111,7 +112,7 @@ const AdminFraud = () => {
 
   const reviewEarning = async (application, expected) => {
     const { id, campaignId } = application;
-    const url = `/api/superadmin/applications/${id}/earnings`;
+    const url = `${FRAUD_URL}/applications/${id}/earnings`;
     const config = { params: { campaignId } };
     setBusyId(id);
     try {
@@ -192,7 +193,7 @@ const AdminFraud = () => {
         ))}
       </div>
 
-      {superAdmin && reviewQuote && (
+      {reviewQuote && canReviewEarning(user, reviewQuote.application) && (
         <EarningReview {...reviewQuote} busy={busyId !== null}
           onCancel={() => setReviewQuote(null)}
           onConfirm={() => reviewEarning(reviewQuote.application, reviewQuote.quote)} />
@@ -291,15 +292,8 @@ const AdminFraud = () => {
                   )}
 
                   <div className={styles.actions}>
-                    {superAdmin && ['APPROVED', 'COMPLETED'].includes(application.status)
-                      && !['RESTRICTED', 'BLOCKED'].includes(application.creatorTrustLevel)
-                      && !application.payoutReductionPercent
-                      && ['CLEAN', 'VERIFIED'].includes(application.fraudStatus) && (
-                        <button type="button" className={`${ui.btnSecondary} ${ui.btnSmall}`}
-                          onClick={() => reviewEarning(application)} disabled={busyId !== null || rechecking}>
-                          Пересчитать выплату
-                        </button>
-                      )}
+                    <EarningReviewButton user={user} application={application}
+                      onClick={() => reviewEarning(application)} disabled={busyId !== null || rechecking} />
                     {application.fraudStatus !== 'VERIFIED' && (
                       <button
                         type="button"
