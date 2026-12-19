@@ -71,11 +71,7 @@
 .customer {
   font-weight: 700;
   color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 

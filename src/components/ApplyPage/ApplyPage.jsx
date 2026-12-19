@@ -1,3 +1,4 @@
+import { campaignOrganization } from '../../shared/campaignOrganization.mjs';
 import CreatorRules, { isRuleFact, RulesButton } from '../shared/CreatorRules/CreatorRules';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -238,7 +239,7 @@ const ApplyPage = () => {
   const period = campaign ? periodState(campaign.startsAt, campaign.endsAt) : 'current';
   const inactive = campaign ? campaign.status !== 'ACTIVE' || period !== 'current' : false;
   const requirements = campaignRequirements(campaign).filter((fact) => !isRuleFact(fact));
-  const customer = campaign?.customerCompany || campaign?.customerName || 'Заказчик';
+  const customer = campaignOrganization(campaign) || 'Заказчик';
   const campaignPath = `/campaigns/${publicId}`;
 
   const renderInactiveNotice = () => {
@@ -276,7 +277,7 @@ const ApplyPage = () => {
             <div className={ui.pageHeadMain}>
               <span className={ui.eyebrow}>Креатор</span>
               <h1 className={ui.title}>{isSnapshot(campaign) ? 'Работа по офферу' : 'Ролик по офферу'}</h1>
-              <p className={ui.subtitle}>
+              <p className={`${ui.subtitle} ${styles.offerName}`}>
                 {campaign.title} · {customer}
               </p>
             </div>

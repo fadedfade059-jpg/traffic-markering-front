@@ -1,3 +1,4 @@
+import { campaignOrganization } from '../../shared/campaignOrganization.mjs';
 import CreatorRules, { isRuleFact } from '../shared/CreatorRules/CreatorRules';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -198,7 +199,7 @@ const CampaignPage = () => {
     );
   }
 
-  const customer = campaign.customerCompany || campaign.customerName || 'Заказчик';
+  const customer = campaignOrganization(campaign);
   const platforms = Array.isArray(campaign.platforms) ? campaign.platforms : [];
   const region = campaign.viewRegion || DEFAULT_VIEW_REGION;
   const materials = Array.isArray(campaign.materials) ? campaign.materials : [];
@@ -323,7 +324,7 @@ const CampaignPage = () => {
         )}
         <div className={styles.headingBody}>
           <h1 className={ui.title}>{campaign.title}</h1>
-          {customer !== 'Заказчик' && <p className={styles.crumbs}>{customer}</p>}
+          {customer && <p className={styles.crumbs}>{customer}</p>}
           <div className={ui.chips}>
             {platforms.map((platform) => (
               <span key={platform} className={ui.chip}>

@@ -1,3 +1,4 @@
+import { campaignOrganization } from '../../shared/campaignOrganization.mjs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Ticket from './Ticket';
@@ -137,7 +138,7 @@ const Board = ({ embedded = false }) => {
       : scoped;
     const needle = query.trim().toLocaleLowerCase('ru');
     const matches = needle ? filtered.filter((row) =>
-      [row.title, row.customerCompany, row.customerName, ...((row.contentRates || []).map((r) => r.name))]
+      [row.title, campaignOrganization(row), ...(row.contentRates || []).map((r) => r.name)]
         .some((value) => value?.toLocaleLowerCase('ru').includes(needle))) : filtered;
     return sortCampaigns(matches, sort);
   }, [scoped, platform, sort, query]);
@@ -242,9 +243,9 @@ const Board = ({ embedded = false }) => {
 
       <div className={styles.toolbar}>
         <label className={styles.search}>
-          <span className={ui.srOnly}>Поиск по названию или тематике</span>
+          <span className={ui.srOnly}>Поиск по названию оффера, организации или тематике</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="M15 15L21 21" /></svg>
-          <input type="search" value={query} placeholder="Название или тема" onChange={(e) => changeFilter({q: e.target.value})} />
+          <input type="search" value={query} placeholder="Оффер, организация или тема" onChange={(e) => changeFilter({q: e.target.value})} />
         </label>
         <div className={ui.chips} role="group" aria-label="Площадка">
           <button
