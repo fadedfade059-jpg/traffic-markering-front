@@ -5,6 +5,7 @@ import apiClient from '../../apiClient';
 import { useSession } from '../../shared/session';
 import { errorMessage } from '../../shared/auth';
 import { formatRubles, formatViews } from '../../shared/money';
+import { payoutFee } from '../../shared/payout.mjs';
 import { ROLE_LABELS } from '../../shared/dictionaries';
 import { useRequest } from './useRequest';
 import Skeleton from '../shared/Skeleton/Skeleton';
@@ -110,8 +111,8 @@ const STRIPS = [
       const stats = payoutStats(data);
       return [
         { label: 'в работе', value: String(stats.open), tone: stats.open > 0 ? 'accent' : '' },
-        { label: 'на сумму', value: formatRubles(stats.openKopecks) },
-        { label: 'выплачено', value: formatRubles(stats.paidKopecks) },
+        { label: 'к отправке', value: payoutFee(stats.pendingKopecks) },
+        { label: 'подтверждено', value: payoutFee(stats.paidKopecks) },
       ];
     },
   },

@@ -34,7 +34,7 @@
   font-size: 1.7rem;
   font-weight: 700;
   color: var(--color-ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .amountIn {

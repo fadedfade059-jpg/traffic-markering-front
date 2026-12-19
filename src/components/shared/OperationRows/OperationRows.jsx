@@ -3,6 +3,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Skeleton from '../Skeleton/Skeleton';
 import { signedRubles } from '../../../shared/money';
+import { networkTitle, payoutFee } from '../../../shared/payout.mjs';
+import { isClaimed, netPayout, payoutDate, payoutDue } from '../../../shared/payoutQueue.mjs';
 import {
   WALLET_TRANSACTION_LABELS,
   formatDate,
@@ -55,15 +57,27 @@ export const MoneyFlow = ({ source, destination }) => (
   </span>
 );
 
+export const PayoutDeadline = ({ transaction, dueAt = transaction.dueAt }) => {
+  const due = payoutDue({ ...transaction, dueAt });
+  if (!due) return null;
+  return (
+    <span className={`${styles.deadline} ${styles[due.urgency] || ''}`}>
+      {due.urgency === 'overdue' ? 'Срок истёк ' : 'Отправить до '}
+      {payoutDate(due.dueAt)}
+      {due.urgency === 'soon' && ' · Осталось не больше суток'}
+    </span>
+  );
+};
+
 const SKELETON_ROWS = 4;
 
-const HeaderRow = () => (
+const HeaderRow = ({ payoutQueue }) => (
   <div className={`${styles.row} ${styles.header}`} role="row">
     <span role="columnheader">Дата</span>
     <span role="columnheader">Операция</span>
     <span role="columnheader">Откуда и куда</span>
     <span role="columnheader" className={styles.right}>
-      Сумма
+      {payoutQueue ? 'К переводу' : 'Сумма'}
     </span>
     <span role="columnheader" className={styles.right}>
       Статус
@@ -99,12 +113,12 @@ const SkeletonRow = () => (
   </div>
 );
 
-const OperationRows = ({ rows, loading, error, linkFor, emptyText }) => {
+const OperationRows = ({ rows, loading, error, linkFor, emptyText, payoutQueue = false }) => {
   if (error) return <p className={styles.banner}>{error}</p>;
   if (loading) {
     return (
       <div className={styles.table} role="table" aria-busy="true">
-        <HeaderRow />
+        <HeaderRow payoutQueue={payoutQueue} />
         {Array.from({ length: SKELETON_ROWS }, (_, index) => (
           <SkeletonRow key={index} />
         ))}
@@ -115,22 +129,31 @@ const OperationRows = ({ rows, loading, error, linkFor, emptyText }) => {
 
   return (
     <div className={styles.table} role="table">
-      <HeaderRow />
+      <HeaderRow payoutQueue={payoutQueue} />
       {rows.map((row) => {
+        const isPayout = row.type === 'PAYOUT';
+        const destination = isPayout ? { kind: 'USDT', label: networkTitle(row.network) } : row.destination;
         const closed = ['REJECTED', 'CANCELLED', 'EXPIRED'].includes(row.status);
         return (
           <Link key={row.publicId} to={linkFor(row)} className={styles.row} role="row">
             <span className={styles.date} role="cell">
-              {formatDate(row.createdAt)}
+              {isPayout ? payoutDate(row.createdAt) : formatDate(row.createdAt)}
             </span>
             <span className={styles.what} role="cell">
               <span className={styles.title}>
                 {WALLET_TRANSACTION_LABELS[row.type] || row.title || row.type}
               </span>
+              {isPayout && <span className={styles.subtitle}>№ {row.publicId}</span>}
+              {isPayout && row.status === 'PENDING' && isClaimed(row) && (
+                <span className={styles.subtitle}>
+                  {payoutQueue && row.claimedByName ? `В работе · ${row.claimedByName}` : 'В работе'}
+                </span>
+              )}
               {row.subtitle && <span className={styles.subtitle}>{row.subtitle}</span>}
             </span>
             <span role="cell" className={styles.flowCell}>
-              <MoneyFlow source={row.source} destination={row.destination} />
+              <MoneyFlow source={row.source} destination={destination} />
+              {isPayout && <PayoutDeadline transaction={row} />}
             </span>
             <span
               role="cell"
@@ -138,7 +161,12 @@ const OperationRows = ({ rows, loading, error, linkFor, emptyText }) => {
                 closed ? styles.amountClosed : row.amountKopecks > 0 ? styles.amountIn : ''
               }`}
             >
-              {signedRubles(row.amountKopecks)}
+              {!payoutQueue && signedRubles(row.amountKopecks)}
+              {isPayout && (
+                <span className={payoutQueue ? styles.net : styles.netSecondary}>
+                  {payoutFee(netPayout(row))}
+                </span>
+              )}
             </span>
             <span role="cell" className={styles.statusCell}>
               <StatusBadge type={row.type} status={row.status} description={row.statusDescription} />

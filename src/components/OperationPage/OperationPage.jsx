@@ -9,7 +9,10 @@ import Field from '../shared/Field/Field';
 import Icon from '../shared/Icon/Icon';
 import ManagerLink from '../shared/ManagerLink/ManagerLink';
 import UsdtQuote from '../shared/UsdtQuote/UsdtQuote';
-import { errorMessage } from '../../shared/auth';
+import { useSession } from '../../shared/session';
+import useLiveOperations from '../../shared/useLiveOperations';
+import { networkTitle, payoutFee } from '../../shared/payout.mjs';
+import { isClaimed, netPayout } from '../../shared/payoutQueue.mjs';
 import { formatRubles } from '../../shared/money';
 import useCountdown, { formatCountdown } from '../../shared/useCountdown';
 import Desk, { Retry } from '../AdminDashboard/Desk';
@@ -54,32 +57,14 @@ const REJECT_PROMPT = {
 const EXPIRY_SYNC_DELAY_MS = 35_000;
 const TIMER_WARN_MS = 5 * 60_000;
 
-const OperationPage = ({ scope = 'earnings' }) => {
-  const { operationId } = useParams();
+const OperationDetail = ({ scope, operationId }) => {
   const config = SCOPES[scope] || SCOPES.earnings;
-  const [detail, setDetail] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState('');
-  const [busy, setBusy] = useState(false);
   const [proofs, setProofs] = useState([]);
   const [txId, setTxId] = useState('');
-
-  const load = useCallback(async () => {
-    try {
-      const res = await config.load(operationId);
-      setDetail(res.data);
-      setPageError('');
-    } catch (err) {
-      setPageError(errorMessage(err, 'Не удалось загрузить операцию'));
-    } finally {
-      setLoading(false);
-    }
-  }, [operationId, config]);
-
-  useEffect(() => {
-    setLoading(true);
-    load();
-  }, [load]);
+  const request = useCallback(() => config.load(operationId), [operationId, config]);
+  const { data: detail, load, loading, pageError, busy, update } = useLiveOperations(
+    request, 'Не удалось загрузить операцию'
+  );
 
   const awaitingPayment =
     detail?.transaction?.type === 'TOP_UP' && detail?.transaction?.status === 'PENDING';
@@ -98,16 +83,7 @@ const OperationPage = ({ scope = 'earnings' }) => {
 
   const act = async (request, question, done) => {
     if (!window.confirm(question)) return;
-    setBusy(true);
-    try {
-      const res = await request(operationId);
-      setDetail(res.data);
-      toast.success(done);
-    } catch (err) {
-      toast.error(errorMessage(err, 'Не удалось выполнить действие'));
-    } finally {
-      setBusy(false);
-    }
+    await update(() => request(operationId), done, 'Не удалось выполнить действие');
   };
 
   const markPaid = async () => {
@@ -116,19 +92,14 @@ const OperationPage = ({ scope = 'earnings' }) => {
       return;
     }
     if (!window.confirm('Отправить заявку на проверку? После этого отменить её не получится.')) return;
-    setBusy(true);
-    try {
-      const res = await apiClient.api.markTopUpPaid(operationId, {
+    await update(
+      () => apiClient.api.markTopUpPaid(operationId, {
         txId: txId.trim() || undefined,
         proofKeys: proofs.map((proof) => proof.key),
-      });
-      setDetail(res.data);
-      toast.success('Заявка отправлена на проверку');
-    } catch (err) {
-      toast.error(errorMessage(err, 'Не удалось отправить подтверждение оплаты'));
-    } finally {
-      setBusy(false);
-    }
+      }),
+      'Заявка отправлена на проверку',
+      'Не удалось отправить подтверждение оплаты'
+    );
   };
 
   const reject = async () => {
@@ -141,16 +112,11 @@ const OperationPage = ({ scope = 'earnings' }) => {
       toast.error('Без причины отклонить нельзя');
       return;
     }
-    setBusy(true);
-    try {
-      const res = await apiClient.api.rejectOperation(operationId, { reason: reason.trim() });
-      setDetail(res.data);
-      toast.success('Операция отклонена');
-    } catch (err) {
-      toast.error(errorMessage(err, 'Не удалось отклонить операцию'));
-    } finally {
-      setBusy(false);
-    }
+    await update(
+      () => apiClient.api.rejectOperation(operationId, { reason: reason.trim() }),
+      'Операция отклонена',
+      'Не удалось отклонить операцию'
+    );
   };
 
   const back = config.backByType?.[detail?.transaction?.type] || {
@@ -174,7 +140,7 @@ const OperationPage = ({ scope = 'earnings' }) => {
     );
   }
 
-  if (pageError || !detail?.transaction) {
+  if (pageError || !detail?.transaction || detail.transaction.publicId !== operationId) {
     return (
       <Desk className={styles.narrow}>
         {backLink}
@@ -186,9 +152,12 @@ const OperationPage = ({ scope = 'earnings' }) => {
 
   const transaction = detail.transaction;
   const amount = formatRubles(Math.abs(transaction.amountKopecks ?? 0));
-  const transferKopecks = detail.transfer?.transferKopecks ?? Math.abs(transaction.amountKopecks ?? 0);
-  const transferAmount = formatRubles(transferKopecks);
   const isPayout = transaction.type === 'PAYOUT';
+  const transferKopecks = isPayout
+    ? netPayout(detail.transfer)
+    : detail.transfer?.transferKopecks ?? Math.abs(transaction.amountKopecks ?? 0);
+  const transferAmount = isPayout ? payoutFee(transferKopecks) : formatRubles(transferKopecks);
+  const claimed = isPayout && isClaimed(detail.transfer);
   const isTopUp = transaction.type === 'TOP_UP';
   const isWithdrawal = transaction.type === 'WITHDRAWAL';
   const isOpen = transaction.status === 'PENDING' || transaction.status === 'SENT';
@@ -213,18 +182,24 @@ const OperationPage = ({ scope = 'earnings' }) => {
           <span className={ui.eyebrow}>Операция</span>
           <h1 className={ui.title}>{TITLES[transaction.type] || 'Операция'}</h1>
         </div>
+        {isPayout && (
+          <button type="button" className={ui.btnSecondary} onClick={load} disabled={busy}>
+            <Icon name="refresh" size={16} /> Обновить
+          </button>
+        )}
       </header>
 
       <TransferCard detail={detail} showOwner={config.showOwner}>
         {config.creatorActions && isPayout && transaction.status === 'SENT' && (
           <div className={styles.actions}>
             <p className={styles.actionText}>
-              Финансист отправил {transferAmount} в USDT. Проверьте кошелёк и подтвердите получение.
+              Финансист отправил {transferAmount} в сети {networkTitle(detail.transfer?.network)}.
+              Проверьте кошелёк и подтвердите получение.
             </p>
             <button
               type="button"
               className={ui.btnPrimary}
-              disabled={busy}
+              disabled={busy || transferKopecks == null}
               onClick={() =>
                 act(
                   apiClient.api.confirmPayout,
@@ -240,23 +215,26 @@ const OperationPage = ({ scope = 'earnings' }) => {
         {config.creatorActions && isPayout && transaction.status === 'PENDING' && (
           <div className={styles.actions}>
             <p className={styles.actionText}>
-              Заявка у финансиста. Пока он её не отправил, можно отменить — деньги вернутся в
-              доступные.
+              {claimed
+                ? 'Финансист взял заявку в работу. Отмена недоступна.'
+                : 'До начала обработки можно отменить заявку. Вся сумма вернётся на баланс.'}
             </p>
-            <button
-              type="button"
-              className={ui.btnDanger}
-              disabled={busy}
-              onClick={() =>
-                act(
-                  apiClient.api.cancelPayout,
-                  `Отменить заявку на ${amount}?`,
-                  'Заявка отменена, деньги вернулись'
-                )
-              }
-            >
-              {busy ? 'Отменяем…' : 'Отменить заявку'}
-            </button>
+            {!claimed && detail.transfer && (
+              <button
+                type="button"
+                className={ui.btnDanger}
+                disabled={busy}
+                onClick={() =>
+                  act(
+                    apiClient.api.cancelPayout,
+                    `Отменить заявку на ${amount}?`,
+                    'Заявка отменена, деньги вернулись'
+                  )
+                }
+              >
+                {busy ? 'Отменяем…' : 'Отменить заявку'}
+              </button>
+            )}
           </div>
         )}
         {config.customerActions && isTopUp && transaction.status === 'PENDING' && !timeIsUp && (
@@ -435,7 +413,7 @@ const OperationPage = ({ scope = 'earnings' }) => {
         {config.financeActions && isPayout && (
           <div className={styles.actions}>
             <p className={styles.actionText}>
-              Отправка USDT, скриншоты и отклонение — на странице заявки.
+              На странице заявки доступны подробности выплаты и её текущий статус.
             </p>
             <Link to={`/app/finance/payouts/${transaction.publicId}`} className={ui.btnPrimary}>
               Открыть заявку <Icon name="arrowRight" size={16} />
@@ -445,6 +423,12 @@ const OperationPage = ({ scope = 'earnings' }) => {
       </TransferCard>
     </Desk>
   );
+};
+
+const OperationPage = ({ scope = 'earnings' }) => {
+  const { operationId } = useParams();
+  const { user } = useSession();
+  return <OperationDetail key={`${user?.id}:${scope}:${operationId}`} operationId={operationId} scope={scope} />;
 };
 
 export default OperationPage;
