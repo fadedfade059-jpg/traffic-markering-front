@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useSession } from '../../shared/session';
 import ui from '../../shared/ui.module.css';
 import styles from './Profile.module.css';
@@ -72,7 +72,7 @@ const Profile = () => {
         </div>
         <nav className={styles.shortcuts} aria-label="Разделы профиля">
           {socials && <a href="#socials">Соцсети</a>}
-          {PARTNER_ROLES.includes(role) && <a href="#partner">Партнёрам</a>}
+          {PARTNER_ROLES.includes(role) && <Link to="/app/referral">Партнёрам</Link>}
           {user && <a href="#access">Вход</a>}
           <a href="#theme">Оформление</a>
         </nav>
