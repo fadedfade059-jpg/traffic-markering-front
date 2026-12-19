@@ -1,3 +1,4 @@
+import { ORGANIZATION_NAME_LIMIT, organizationValue } from '../../shared/campaignOrganization.mjs';
 import { cleanRules, ruleError, sameRules } from '../../shared/creatorRules.mjs';
 import { DEFAULT_VIEW_REGION, VIEW_REGIONS } from '../../shared/viewRegion';
 import {
@@ -17,6 +18,7 @@ export const MATERIALS_MAX = 10;
 
 export const emptyForm = {
   title: '',
+  organizationName: '',
   description: '',
   creatorRules: [],
   photoKey: '',
@@ -68,7 +70,7 @@ export const CAMPAIGN_STEPS = [
     id: 'brief',
     title: 'Бриф',
     heading: 'Расскажите о задаче',
-    fields: ['title', 'topic', 'contentRates', 'description', 'creatorRules', 'photoKey', 'materials'],
+    fields: ['title', 'organizationName', 'topic', 'contentRates', 'description', 'creatorRules', 'photoKey', 'materials'],
   },
   {
     id: 'terms',
@@ -151,6 +153,7 @@ const REQUIRED = {
 const CONDITIONAL = new Set(['promoUrl', 'promoCode']);
 
 const OPTIONAL_LABELS = {
+  organizationName: 'название организации',
   creatorRules: 'правила для креаторов',
   materials: 'материалы',
   startsOn: 'начало приёма',
@@ -186,6 +189,10 @@ const positiveOrEmpty = (value, message) => (value != null && value <= 0 ? messa
 
 const formatError = (form, field, { budgetError }) => {
   switch (field) {
+    case 'organizationName':
+      return organizationValue(form.organizationName).length > ORGANIZATION_NAME_LIMIT
+        ? `Сократите название организации до ${ORGANIZATION_NAME_LIMIT} символов`
+        : null;
     case 'creatorRules':
       return ruleError(form.creatorRules);
     case 'rateRub':
@@ -360,6 +367,7 @@ const materialToRequest = (material) =>
 
 export const formFromCampaign = (campaign) => ({
   title: campaign.title || '',
+  organizationName: campaign.organizationName || '',
   description: campaign.description || '',
   creatorRules: cleanRules(campaign.creatorRules),
   photoKey: campaign.photoKey || '',
@@ -395,6 +403,7 @@ export const formFromCampaign = (campaign) => ({
 
 export const formToRequest = (form) => ({
   title: form.title.trim() || null,
+  organizationName: organizationValue(form.organizationName),
   description: form.description.trim() || null,
   creatorRules: cleanRules(form.creatorRules),
   photoKey: form.photoKey || null,

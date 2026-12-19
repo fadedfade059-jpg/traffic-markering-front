@@ -37,6 +37,7 @@ import {
 } from './campaignForm';
 import useTopicSearch from './useTopicSearch';
 import { canTransferCampaigns } from './CampaignTransfer';
+import { ORGANIZATION_NAME_LIMIT } from '../../shared/campaignOrganization.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './CampaignEditor.module.css';
 
@@ -404,6 +405,28 @@ const IntInput = ({ editor, id, name }) => (
   <input id={id} type="text" inputMode="numeric" onChange={editor.setIntField} {...inputProps(editor, name)} />
 );
 
+export const OrganizationField = ({ editor }) => (
+  <div className={styles.field}>
+    <FieldLabel field="organizationName" htmlFor="campaign-organization">
+      Название организации
+    </FieldLabel>
+    <input
+      id="campaign-organization"
+      type="text"
+      aria-describedby="campaign-organization-help"
+      onChange={editor.setField}
+      maxLength={ORGANIZATION_NAME_LIMIT}
+      placeholder="Например, Ghost VPN"
+      {...inputProps(editor, 'organizationName')}
+    />
+    <span id="campaign-organization-help" className={ui.hint}>
+      Креаторы увидят это название на баннере и в карточке оффера. Если оставить поле пустым,
+      покажем компанию из профиля или ник заказчика.
+    </span>
+    <FieldError>{editor.errors.organizationName}</FieldError>
+  </div>
+);
+
 export const BriefFields = ({ editor }) => {
   const { form, errors, photoPreview, uploadProgress, materialProgress, materialsFull, link } = editor;
   return (
@@ -422,6 +445,8 @@ export const BriefFields = ({ editor }) => {
         />
         <FieldError>{errors.title}</FieldError>
       </div>
+
+      <OrganizationField editor={editor} />
 
       <TopicField editor={editor} />
 

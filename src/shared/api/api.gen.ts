@@ -312,6 +312,11 @@ export interface CampaignCreateUpdateRequestDTO {
    * @example "Обзор приложения для доставки еды"
    */
   title?: string;
+  /**
+   * Публичное название организации для этого оффера. При обновлении null сохраняет название, пустая строка сбрасывает его
+   * @maxLength 100
+   */
+  organizationName?: string;
   /** Что нужно снять: формат, хронометраж, требования; обязательно для запуска */
   description?: string;
   /**
@@ -509,6 +514,11 @@ export interface CampaignDTO {
   /** Короткий номер для публичных ссылок */
   publicId?: string;
   title?: string;
+  /**
+   * Публичное название организации для этого оффера
+   * @maxLength 100
+   */
+  organizationName?: string;
   description?: string;
   /** Публичные правила для креаторов в порядке показа */
   creatorRules?: string[];
@@ -2667,6 +2677,11 @@ export interface CampaignBoardDTO {
   /** Короткий номер для публичных ссылок */
   publicId?: string;
   title?: string;
+  /**
+   * Публичное название организации для этого оффера
+   * @maxLength 100
+   */
+  organizationName?: string;
   /** Временная ссылка на фотографию; null — фото не загружено */
   photoUrl?: string;
   /**

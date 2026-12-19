@@ -43,6 +43,7 @@ const moneyOrDash = (value) => {
 const reviewRows = (form, topic) => ({
   brief: [
     ['Название', orDash(form.title.trim())],
+    ['Организация', form.organizationName.trim() || 'Из профиля заказчика'],
     form.contentRates.length > 0
       ? ['Тематики', form.contentRates.map((rate) => rate.name.trim()).join(', ')]
       : ['Тематика', orDash(topic?.description)],
