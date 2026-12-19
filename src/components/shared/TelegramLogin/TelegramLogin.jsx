@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import apiClient from '../../../apiClient';
+import { subscribeTraffic } from '../../../shared/trafficSource.mjs';
 import { applyAuth, rememberPendingTelegram, telegramAuthApi } from '../../../shared/telegramAuth';
 import { errorMessage } from '../../../shared/auth';
 import ui from '../../../shared/ui.module.css';
@@ -20,6 +22,9 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
   const [message, setMessage] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [generation, setGeneration] = useState(0);
+  // Роль можно выбрать позже в боте. При согласии пересоздаём ссылку до перехода в Telegram.
+  const currentVisit = useSyncExternalStore(subscribeTraffic, apiClient.registrationEventId);
+  const trafficEventId = waiting ? attempt?.trafficEventId : currentVisit;
   const handlers = useRef({ onDone, onNeedEmail });
   handlers.current = { onDone, onNeedEmail };
 
@@ -30,11 +35,11 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
     setAttempt(null);
     setWaiting(false);
     telegramAuthApi
-      .start({ role: role || undefined, referralCode: referralCode || undefined })
+      .start({ role: role || undefined, referralCode: referralCode || undefined, trafficEventId })
       .then((data) => {
         if (cancelled) return;
         setUnavailable(false);
-        setAttempt(data);
+        setAttempt({ ...data, trafficEventId });
         const left = new Date(data.expiresAt).getTime() - Date.now() - 30 * 1000;
         timer = setTimeout(() => setGeneration((n) => n + 1), Math.max(left, 30 * 1000));
       })
@@ -51,7 +56,7 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [role, referralCode, generation]);
+  }, [role, referralCode, generation, trafficEventId]);
 
   const check = useCallback(async () => {
     if (!attempt) return;

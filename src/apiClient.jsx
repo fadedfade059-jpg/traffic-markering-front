@@ -1,6 +1,7 @@
 import { Api } from './shared/api/api.gen.ts';
 import config from './config';
 import { jwtDecode } from 'jwt-decode';
+import { forgetVisit, trafficEventId } from './shared/trafficSource.mjs';
 
 // Храним JWT в localStorage (без куки)
 export const jwt_key = 'jwt_authentication';
@@ -65,6 +66,7 @@ apiClient.subscribeToken = (listener) => {
 
 // Добавляем метод для установки JWT токена
 apiClient.setToken = (token) => {
+    if (token) forgetVisit();
     setStoredToken(token);
     apiClient.setSecurityData(token);
     tokenListeners.forEach((listener) => listener());
@@ -91,6 +93,8 @@ apiClient.hasLiveToken = () => {
         return false;
     }
 };
+
+apiClient.registrationEventId = () => apiClient.hasLiveToken() ? undefined : trafficEventId();
 
 // Роль и имя достаём из самого токена — лишний запрос /api/auth/me не нужен.
 apiClient.getJwtMetadata = () => {

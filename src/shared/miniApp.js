@@ -44,7 +44,10 @@ export const loadMiniApp = () => {
 export const miniAppApi = {
   login: (initData, action, referralCode) =>
     apiClient.instance
-      .post('/api/auth/telegram/webapp', { initData, action, referralCode: referralCode || undefined })
+      .post('/api/auth/telegram/webapp', {
+        initData, action, referralCode: referralCode || undefined,
+        trafficEventId: action === 'cr' || action === 'cu' ? apiClient.registrationEventId() : undefined,
+      })
       .then((r) => r.data),
 };
 
