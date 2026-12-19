@@ -39,14 +39,14 @@ export default function CreatorRulesEditor({ editor }) {
           <li key={index} className={styles.row}>
             <span className={styles.number}>{index + 1}</span>
             <div>
-              <textarea name="creatorRules" rows={2} className={ui.textarea}
+              <textarea name="creatorRules" rows={2} disabled={editor.saving} className={ui.textarea}
                 aria-label={'Правило ' + (index + 1)}
                 placeholder="Разместите баннер в первой половине ролика"
                 value={rule} aria-invalid={rule.trim().length > MAX_RULE_LENGTH}
                 onChange={(e) => setCreatorRules(rules.map((old, i) => i === index ? e.target.value : old))} />
               <span className={styles.counter}>{rule.trim().length} / {MAX_RULE_LENGTH}</span>
             </div>
-            <button type="button" className={styles.remove} aria-label={'Удалить правило ' + (index + 1)}
+            <button type="button" className={styles.remove} disabled={editor.saving} aria-label={'Удалить правило ' + (index + 1)}
               onClick={() => setCreatorRules(rules.filter((_, i) => i !== index))}>
               <Icon name="close" size={18} />
             </button>
@@ -55,7 +55,7 @@ export default function CreatorRulesEditor({ editor }) {
       </ol>
       {error && <span role="alert" className={ui.errorText}>{error}</span>}
       <div className={styles.bar}>
-        <button type="button" className={ui.btnSecondary} disabled={rules.length >= MAX_RULES} onClick={add}>
+        <button type="button" className={ui.btnSecondary} disabled={editor.saving || rules.length >= MAX_RULES} onClick={add}>
           + Добавить правило
         </button>
         <span className={ui.hint}>{rules.length} / {MAX_RULES}</span>

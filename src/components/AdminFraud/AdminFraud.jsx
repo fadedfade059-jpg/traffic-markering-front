@@ -136,8 +136,8 @@ const AdminFraud = () => {
   };
 
   const query = search.trim().toLowerCase();
-  const results = !query ? items : items.filter(({ application: work }) =>
-    [work.publicId, work.creatorName, work.campaignTitle].some((value) => value?.toLowerCase().includes(query)));
+  const results = !query ? items : items.filter(({ application: work, creatorEmail }) =>
+    [work.publicId, work.creatorName, creatorEmail, work.campaignTitle].some((value) => value?.toLowerCase().includes(query)));
 
   const recheckAll = async () => {
     setRechecking(true);
@@ -199,8 +199,8 @@ const AdminFraud = () => {
       )}
       <section className={ui.card}>
         <input type="search" className={ui.input} value={search}
-          aria-label="Поиск по номеру ролика, креатору или офферу"
-          placeholder="Номер ролика, креатор или оффер"
+          aria-label="Поиск по номеру ролика, креатору, почте или офферу"
+          placeholder="Номер ролика, креатор, почта или оффер"
           onChange={(event) => setSearch(event.target.value)} />
         {pageError ? (
           <Retry onRetry={load}>{pageError}</Retry>
@@ -292,6 +292,7 @@ const AdminFraud = () => {
 
                   <div className={styles.actions}>
                     {superAdmin && ['APPROVED', 'COMPLETED'].includes(application.status)
+                      && !['RESTRICTED', 'BLOCKED'].includes(application.creatorTrustLevel)
                       && !application.payoutReductionPercent
                       && ['CLEAN', 'VERIFIED'].includes(application.fraudStatus) && (
                         <button type="button" className={`${ui.btnSecondary} ${ui.btnSmall}`}

@@ -11,7 +11,9 @@ export function cleanRules(value) {
 export function ruleError(rules) {
   const values = cleanRules(rules);
   if (values.length > MAX_RULES) return 'Можно добавить до ' + MAX_RULES + ' правил';
-  const index = values.findIndex((s) => s.length > MAX_RULE_LENGTH);
+  const index = Array.isArray(rules)
+    ? rules.findIndex((s) => typeof s === 'string' && s.trim().length > MAX_RULE_LENGTH)
+    : -1;
   return index < 0 ? '' : 'Сократите пункт ' + (index + 1) + ' до ' + MAX_RULE_LENGTH + ' символов';
 }
 

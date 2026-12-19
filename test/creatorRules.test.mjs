@@ -14,6 +14,7 @@ test('legacy offers and empty editor rows produce no rules', () => {
 test('server and editor accept at most 20 rules of 300 characters', () => {
   assert.equal(ruleError(Array(20).fill('я'.repeat(300))), '');
   assert.match(ruleError(['A', 'я'.repeat(301)]), /2 до 300/);
+  assert.match(ruleError(['', 'я'.repeat(301)]), /2 до 300/);
   assert.match(ruleError(Array(21).fill('A')), /20/);
 });
 
