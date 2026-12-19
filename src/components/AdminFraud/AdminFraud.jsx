@@ -3,6 +3,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
+import { useSession } from '../../shared/session';
+import EarningReview from './EarningReview';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
@@ -48,6 +50,9 @@ const metricsLine = (snapshot) => {
 };
 
 const AdminFraud = () => {
+  const superAdmin = (useSession().user || apiClient.getJwtMetadata())?.role === 'SUPER_ADMIN';
+  const [search, setSearch] = useState('');
+  const [reviewQuote, setReviewQuote] = useState(null);
   const [filter, setFilter] = useState('attention');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +109,36 @@ const AdminFraud = () => {
     }
   };
 
+  const reviewEarning = async (application, expected) => {
+    const { id, campaignId } = application;
+    const url = `/api/superadmin/applications/${id}/earnings`;
+    const config = { params: { campaignId } };
+    setBusyId(id);
+    try {
+      if (!expected) {
+        const { data } = await apiClient.instance.get(url, config);
+        setReviewQuote({ application, quote: data });
+        return;
+      }
+      const { data } = await apiClient.instance.post(url, expected, config);
+      setReviewQuote(null);
+      toast.success(data.creditNowKopecks
+        ? `В кошелёк зачислено ${formatRubles(data.creditNowKopecks)}`
+        : 'Начисление обновлено. Зачисление в кошелёк пройдёт после проверки и холда.');
+      await load();
+    } catch (err) {
+      setReviewQuote(null);
+      toast.error(errorMessage(err, 'Проверьте начисление и повторите расчёт'));
+      await load();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const query = search.trim().toLowerCase();
+  const results = !query ? items : items.filter(({ application: work }) =>
+    [work.publicId, work.creatorName, work.campaignTitle].some((value) => value?.toLowerCase().includes(query)));
+
   const recheckAll = async () => {
     setRechecking(true);
     try {
@@ -157,14 +192,23 @@ const AdminFraud = () => {
         ))}
       </div>
 
+      {superAdmin && reviewQuote && (
+        <EarningReview {...reviewQuote} busy={busyId !== null}
+          onCancel={() => setReviewQuote(null)}
+          onConfirm={() => reviewEarning(reviewQuote.application, reviewQuote.quote)} />
+      )}
       <section className={ui.card}>
+        <input type="search" className={ui.input} value={search}
+          aria-label="Поиск по номеру ролика, креатору или офферу"
+          placeholder="Номер ролика, креатор или оффер"
+          onChange={(event) => setSearch(event.target.value)} />
         {pageError ? (
           <Retry onRetry={load}>{pageError}</Retry>
         ) : loading ? (
           <AdminListSkeleton />
-        ) : items.length === 0 ? (
+        ) : results.length === 0 ? (
           <Empty
-            title="Роликов в этой группе нет"
+            title={query ? 'Совпадений в этой группе нет' : 'Роликов в этой группе нет'}
             icon="shield"
             reset={filter !== 'all' ? () => setFilter('all') : null}
             label="Все ролики"
@@ -173,7 +217,7 @@ const AdminFraud = () => {
           </Empty>
         ) : (
           <ul className={styles.list}>
-            {items.map((item) => {
+            {results.map((item) => {
               const application = item.application;
               const busy = busyId === application.id;
               const metrics = metricsLine(item.latestSnapshot);
@@ -194,7 +238,7 @@ const AdminFraud = () => {
                   </div>
 
                   <p className={styles.meta}>
-                    {application.campaignTitle}
+                    <strong>{application.publicId}</strong> · {application.campaignTitle}
                     {' · '}
                     {PLATFORM_LABELS[application.platform] || application.platform}
                     {' · работа от '}
@@ -247,6 +291,14 @@ const AdminFraud = () => {
                   )}
 
                   <div className={styles.actions}>
+                    {superAdmin && ['APPROVED', 'COMPLETED'].includes(application.status)
+                      && !application.payoutReductionPercent
+                      && ['CLEAN', 'VERIFIED'].includes(application.fraudStatus) && (
+                        <button type="button" className={`${ui.btnSecondary} ${ui.btnSmall}`}
+                          onClick={() => reviewEarning(application)} disabled={busyId !== null || rechecking}>
+                          Пересчитать выплату
+                        </button>
+                      )}
                     {application.fraudStatus !== 'VERIFIED' && (
                       <button
                         type="button"
