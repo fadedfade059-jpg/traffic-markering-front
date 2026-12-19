@@ -2158,6 +2158,13 @@ export interface DigestInviteDTO {
   expiresAt?: string;
 }
 
+export interface SendDigestRequest {
+  /** @format date */
+  from?: string;
+  /** @format date */
+  to?: string;
+}
+
 export interface DigestStatusDTO {
   botUsername?: string;
   recipient?: string;
@@ -4731,6 +4738,25 @@ export class Api<
         path: `/api/admin/analytics/digest/start`,
         method: "POST",
         secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminDigest
+     * @name SendDigest
+     * @summary Отправить в свой подтверждённый Telegram сводку за 1–365 дней по Москве включительно
+     * @request POST:/api/admin/analytics/digest/send
+     * @secure
+     */
+    sendDigest: (data: SendDigestRequest, params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/admin/analytics/digest/send`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
 
