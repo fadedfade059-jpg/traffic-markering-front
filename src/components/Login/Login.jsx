@@ -1,5 +1,5 @@
 import Icon from '../shared/Icon/Icon';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import apiClient from '../../apiClient';
 import AuthLayout from '../shared/AuthLayout/AuthLayout';
@@ -28,7 +28,8 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();
   // В Telegram даже из формы входа можно создать новую учётку.
-  const referralCode = registrationReferralCode(searchParams.get('ref'));
+  const ref = searchParams.get('ref');
+  const referralCode = useMemo(() => registrationReferralCode(ref), [ref]);
   // Пришли из бота с «У меня есть аккаунт»: Telegram привяжется после входа по почте
   const [waitingTelegram, setWaitingTelegram] = useState(() => pendingTelegram()?.telegram || null);
 

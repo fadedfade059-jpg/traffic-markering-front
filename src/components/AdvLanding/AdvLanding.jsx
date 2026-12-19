@@ -191,7 +191,7 @@ const useInviter = () => {
       .partnerInvite(code)
       .then((res) => {
         if (!alive) return;
-        rememberReferralCode(res.data.code);
+        if (!apiClient.hasLiveToken()) rememberReferralCode(res.data.code);
         setInviter(res.data);
       })
       .catch(() => {

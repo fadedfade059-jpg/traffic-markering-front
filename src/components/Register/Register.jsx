@@ -80,7 +80,7 @@ const Register = () => {
   const invited = inviter?.code === referralCode && Boolean(referralCode);
 
   useEffect(() => {
-    if (ref != null) rememberReferralCode(ref);
+    if (ref != null && !apiClient.hasLiveToken()) rememberReferralCode(ref);
   }, [ref]);
 
   // Подпись пригласившего грузится отдельно. Регистрироваться можно сразу,

@@ -253,14 +253,18 @@ test('sync choices across tabs and refresh a prepared Telegram registration on o
   assert.deepEqual(observed, [undefined, eventId, undefined]);
 });
 
-test('direct registration keeps ref and role while recording the source once with consent', (t) => {
-  const { win, posts } = page(t, 'https://offer.test/register/?role=CREATOR&ref=Inviter1&src=' + code);
+function usePageStorage(t, win) {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
     else delete globalThis.localStorage;
   });
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: win.localStorage });
+}
+
+test('direct registration keeps ref and role while recording the source once with consent', (t) => {
+  const { win, posts } = page(t, 'https://offer.test/register/?role=CREATOR&ref=Inviter1&src=' + code);
+  usePageStorage(t, win);
   recordLanding('https://api.test');
   assert.equal(win.location.search, '?role=CREATOR&ref=Inviter1');
   assert.equal(storedReferralCode(), 'INVITER1');
@@ -274,12 +278,7 @@ test('direct registration keeps ref and role while recording the source once wit
 
 test('declining source attribution keeps the invitation and signed-in traffic cannot replace it', (t) => {
   const { win, posts } = page(t, 'https://offer.test/?src=' + code + '&ref=Invite02');
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  t.after(() => {
-    if (original) Object.defineProperty(globalThis, 'localStorage', original);
-    else delete globalThis.localStorage;
-  });
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: win.localStorage });
+  usePageStorage(t, win);
   recordLanding('https://api.test');
   chooseTrafficConsent(false);
   assert.equal(storedReferralCode(), 'INVITE02');
