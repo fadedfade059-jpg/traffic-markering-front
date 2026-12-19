@@ -116,9 +116,9 @@ function Reward({ reward, open, partner }) {
         <Line label="Куда зачислено">{target.account}</Line>
         {reward.sourcePublicId && <Line label="Основание">{reward.sourcePublicId}</Line>}
       </div>
-      <Link to={target.url + '/' + encodeURIComponent(reward.publicId)} className={styles.primary}>
+      {!partner.preview && <Link to={target.url + '/' + encodeURIComponent(reward.publicId)} className={styles.primary}>
         Открыть в финансах <Icon name="arrowRight" size={16} />
-      </Link>
+      </Link>}
       {person && <button className={styles.secondary} onClick={() => open({ type: 'person', person })}>Все действия участника</button>}
     </>
   );

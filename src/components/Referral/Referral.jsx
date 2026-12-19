@@ -52,14 +52,14 @@ function Entry({ item, people, wallet, open }) {
   );
 }
 
-function Dashboard({ partner }) {
+export function Dashboard({ partner, preview }) {
   const [dialog, open] = useState(null);
   const [tab, setTab] = useState('people');
   const [audience, setAudience] = useState('ALL');
   const [filter, setFilter] = useState('all');
   const [visible, setVisible] = useState(10);
   const board = useRef(null);
-  const url = inviteLink(partner.code);
+  const url = preview ? 'https://offer.example/register?ref='+partner.code : inviteLink(partner.code);
   const people = tab === 'people';
   const wallet = tab === 'wallet';
   const list = rowsFor(partner, tab, audience, filter);
@@ -106,7 +106,7 @@ function Dashboard({ partner }) {
             <p>{wallet
               ? partner.ownerName + ' · ' + target.account + '. Показаны зачисления за всё время. Остаток на счёте может отличаться.'
               : 'Нажмите на операцию, чтобы увидеть расчёт по ставке на дату начисления.'}</p>
-            {wallet && <Link to={target.url} className={styles.textLink}>Перейти в финансы <Icon name="arrowRight" size={16} /></Link>}
+            {wallet && !preview && <Link to={target.url} className={styles.textLink}>Перейти в финансы <Icon name="arrowRight" size={16} /></Link>}
           </div>
         )}
         {list.length ? (
@@ -141,7 +141,7 @@ function Dashboard({ partner }) {
         </aside>
       )}
       {dialog && (
-        <PartnerDialog key={dialog.type} modal={dialog} partner={partner} url={url} open={open} close={() => open(null)} />
+        <PartnerDialog key={dialog.type} modal={dialog} partner={preview ? { ...partner, preview } : partner} url={url} open={open} close={() => open(null)} />
       )}
     </div>
   );
