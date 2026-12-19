@@ -7,6 +7,7 @@ import CodeInput, { CODE_LENGTH } from '../shared/CodeInput/CodeInput';
 import FieldError from '../shared/FieldError/FieldError';
 import { clearFieldError, hasErrors, validateCode, validateEmail } from '../../shared/validation';
 import { useCooldown } from '../../shared/useCooldown';
+import { storedReferralCode } from '../../shared/referral';
 import toast from 'react-hot-toast';
 import { errorMessage, safeReturnPath, verifyCode } from '../../shared/auth';
 import { attachPendingTelegram, pendingTelegram } from '../../shared/telegramAuth';
@@ -26,6 +27,8 @@ const Login = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();
+  // В Telegram даже из формы входа можно создать новую учётку.
+  const [referralCode] = useState(storedReferralCode);
   // Пришли из бота с «У меня есть аккаунт»: Telegram привяжется после входа по почте
   const [waitingTelegram, setWaitingTelegram] = useState(() => pendingTelegram()?.telegram || null);
 
@@ -191,6 +194,7 @@ const Login = () => {
             <>
               <span className={form.or}>или</span>
               <TelegramLogin
+                referralCode={referralCode}
                 onDone={() => navigate(safeReturnPath(searchParams.get('from')), { replace: true })}
                 onNeedEmail={(telegram) => setWaitingTelegram(telegram || 'из бота')}
               />

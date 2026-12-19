@@ -13,7 +13,7 @@ import PartnerOffer from './PartnerOffer';
 import LoginSettings from './LoginSettings';
 import SourceAnalyticsSettings from './SourceAnalyticsSettings';
 
-const PARTNER_ROLES = ['CUSTOMER', 'ADMIN'];
+const PARTNER_ROLES = ['CUSTOMER', 'CREATOR', 'ADMIN'];
 
 /**
  * Один адрес /app/profile на обе роли: какой профиль показать, решает роль из JWT.

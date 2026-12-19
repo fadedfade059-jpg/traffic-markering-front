@@ -6,8 +6,7 @@ import Icon from '../shared/Icon/Icon';
 import Skeleton, { SkeletonText } from '../shared/Skeleton/Skeleton';
 import { useSession } from '../../shared/session';
 import { errorMessage } from '../../shared/auth';
-import { formatPercent, formatRubles } from '../../shared/money';
-import { partnerEffectivePercent } from '../../shared/referral';
+import { formatRubles } from '../../shared/money';
 import ui from '../../shared/ui.module.css';
 import styles from './PartnerOffer.module.css';
 
@@ -82,8 +81,8 @@ const PartnerOffer = () => {
       ) : active ? (
         <>
           <p className={styles.text}>
-            Приглашено рекламодателей: {partner.invitedCount ?? 0}, заработано{' '}
-            {formatRubles(partner.earnedKopecks ?? 0)}. В разделе приглашений доступны ваша ссылка и история начислений.
+            Приглашённых пользователей — {partner.invitedCount ?? 0}. Вы заработали {formatRubles(partner.earnedKopecks ?? 0)}.
+            В разделе программы доступны ваша ссылка, ставки и история начислений.
           </p>
           <Link to="/app/referral" className={`${ui.btnOnAccent} ${styles.action}`}>
             Мои приглашения
@@ -94,17 +93,9 @@ const PartnerOffer = () => {
         partner && (
           <>
             <ul className={styles.terms}>
-              <li>Делитесь ссылкой — она ведёт на страницу для рекламодателей с вашим именем.</li>
-              {partner.commissionPercent != null && partner.partnerSharePercent != null && <li>
-                С пополнений и выводов приглашённых платформа берёт{' '}
-                {formatPercent(partner.commissionPercent)} комиссии, а{' '}
-                {formatPercent(partner.partnerSharePercent)} от неё — ваши: это{' '}
-                {formatPercent(partnerEffectivePercent(partner))} от каждой суммы друга.
-              </li>}
-              <li>
-                Начисления сразу приходят на баланс в «Финансах» — их можно потратить на
-                кампании.
-              </li>
+              <li>Приглашайте креаторов и рекламодателей по одной ссылке.</li>
+              <li>Получайте до 15% от комиссии Offer за приглашённых креаторов и до 10% за рекламодателей.</li>
+              <li>Начисления поступают на ваш баланс в «Финансах».</li>
             </ul>
             <button
               type="button"

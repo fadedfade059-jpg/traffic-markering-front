@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import AuthLayout from '../shared/AuthLayout/AuthLayout';
 import { isMiniApp, miniAppApi, startPath, webApp } from '../../shared/miniApp';
 import { applyAuth, rememberPendingTelegram, telegramAuthApi } from '../../shared/telegramAuth';
-import { storedReferralCode } from '../../shared/referral';
+import { registrationReferralCode } from '../../shared/referral';
 import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import apiClient from '../../apiClient';
@@ -33,6 +33,8 @@ const MiniAppLogin = ({ children }) => {
   const [busy, setBusy] = useState('');
   const started = useRef(false);
   const initData = webApp()?.initData || '';
+  // Telegram показывает выбор до монтирования обычной формы регистрации.
+  const [referralCode] = useState(() => registrationReferralCode(new URLSearchParams(location.search).get('ref')));
 
   const finish = useCallback(
     (result) => {
@@ -75,7 +77,7 @@ const MiniAppLogin = ({ children }) => {
   const choose = async (action) => {
     setBusy(action);
     try {
-      const result = await miniAppApi.login(initData, action, storedReferralCode());
+      const result = await miniAppApi.login(initData, action, action === 'have' ? undefined : referralCode);
       if (result.status === 'DONE') {
         finish(result);
         return;
