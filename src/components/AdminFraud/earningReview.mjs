@@ -6,7 +6,25 @@ export const termLabels = {
   REVIEWED: 'Условия после ручной сверки',
 };
 
-// В интерфейсе считаются только разницы между суммами, уже рассчитанными сервером.
+// Значение из расчёта сервера можно подставить только если оно совпадает с полной
+// суммой по ставке. Недостаток бюджета не должен выглядеть подтверждением меньшей суммы.
+export function fullRateTotal(quote) {
+  if (quote?.termsSource !== 'LEGACY' || quote.canRestore !== true) return null;
+  const { previousViews, ratePerThousandKopecks, restorationLimitKopecks, previousKopecks } = quote;
+  if (![previousViews, ratePerThousandKopecks, restorationLimitKopecks, previousKopecks]
+    .every(value => Number.isSafeInteger(value) && value >= 0)) return null;
+  const gross = BigInt(previousViews) * BigInt(ratePerThousandKopecks) / 1000n;
+  if (gross !== BigInt(restorationLimitKopecks) || restorationLimitKopecks <= previousKopecks) return null;
+  return restorationLimitKopecks;
+}
+
+export function reviewTarget(params) {
+  const filter = params.get('filter') === 'legacy' ? 'legacy' : 'attention';
+  const work = params.get('work') ?? '';
+  return { filter, search: filter === 'legacy' && /^[a-z0-9]{6,16}$/i.test(work) ? work : '' };
+}
+
+// Все движения средств считает сервер.
 export function breakdown(quote) {
   const { previousKopecks, totalKopecks, creditedKopecks, creditNowKopecks } = quote ?? {};
   if (![previousKopecks, totalKopecks, creditedKopecks, creditNowKopecks]

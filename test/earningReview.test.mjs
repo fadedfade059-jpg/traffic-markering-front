@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  breakdown, canRestoreEarning, matchesPreview, parseTotal, restoreInput,
+  breakdown, canRestoreEarning, fullRateTotal, matchesPreview, parseTotal, restoreInput, reviewTarget,
 } from '../src/components/AdminFraud/earningReview.mjs';
 
 const user = { role: 'SUPER_ADMIN', id: 8 };
@@ -52,4 +52,21 @@ test('Сверка принимает итог в центах и обоснов
     { previousKopecks: 130 }, { creditedKopecks: 80 }, { totalKopecks: 599 }]) {
     assert.equal(matchesPreview(quote, input, { ...result, ...changed }), false);
   }
+});
+
+test('Подстановка по ставке сверяет полный итог с лимитом сервера и не предлагает частичную выплату', () => {
+  const example = { ...quote, previousViews: 3820, ratePerThousandKopecks: 75, restorationLimitKopecks: 286 };
+  assert.equal(fullRateTotal(example), 286);
+  for (const fields of [{ previousViews: null }, { ratePerThousandKopecks: 0 }, { canRestore: false },
+    { termsSource: 'REVIEWED' }, { restorationLimitKopecks: 285 }, { previousKopecks: 286 }]) {
+    assert.equal(fullRateTotal({ ...example, ...fields }), null);
+  }
+});
+
+test('Прямая ссылка только задаёт фильтр и код. Сумма и решение из URL не принимаются', () => {
+  assert.deepEqual(reviewTarget(new URLSearchParams('filter=legacy&work=TEST0001&amount=555&confirm=1')),
+    { filter: 'legacy', search: 'TEST0001' });
+  assert.deepEqual(reviewTarget(new URLSearchParams('filter=legacy&work=test%40example.com')),
+    { filter: 'legacy', search: '' });
+  assert.deepEqual(reviewTarget(new URLSearchParams()), { filter: 'attention', search: '' });
 });

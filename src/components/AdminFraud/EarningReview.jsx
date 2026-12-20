@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { formatRubles, formatViews } from '../../shared/money';
 import { errorMessage } from '../../shared/auth';
 import { formatDate } from '../../shared/dictionaries';
-import { breakdown, matchesPreview, restoreInput, termLabels } from './earningReview.mjs';
+import { breakdown, fullRateTotal, matchesPreview, restoreInput, termLabels } from './earningReview.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './EarningReview.module.css';
 import { canReviewEarning } from './earningReviewAccess.mjs';
@@ -81,6 +81,13 @@ export default function EarningReview({ application, quote, busy, onCancel, onCo
   const [verified, setVerified] = useState(false);
   const result = breakdown(quote);
   const input = restoreInput(amount, evidence, quote);
+  const byRate = fullRateTotal(quote);
+  const useRate = () => {
+    if (byRate == null) return;
+    setAmount(`${Math.floor(byRate / 100)}.${String(byRate % 100).padStart(2, '0')}`);
+    setEvidence(`Сверка по ставке. ${quote.previousViews} просмотров × ${formatRubles(quote.ratePerThousandKopecks)} за 1 000. Итог ${formatRubles(byRate)}.`);
+    setError('');
+  };
   const canApply = result?.canApply;
   const restoring = Boolean(editing && onRestore);
 
@@ -153,7 +160,7 @@ export default function EarningReview({ application, quote, busy, onCancel, onCo
           <p className={ui.hint}>Из бюджета спишется только разница. Зачисление в кошелёк учитывает срок удержания.</p>
           <label className={styles.confirm}>
             <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} disabled={busy} />
-            <span>Я сверил номер ролика и итоговую сумму по решению модератора.</span>
+            <span>Я сверил номер ролика, условия при подаче и итоговую сумму.</span>
           </label>
           <div className={styles.actions}>
             <button type="button" className={ui.btnSecondary} disabled={busy}
@@ -167,11 +174,20 @@ export default function EarningReview({ application, quote, busy, onCancel, onCo
       ) : (
         <>
           <p className={styles.reason}>
-            Найдите итоговую карточку с отметкой «Принято» и суммой «Начислено».
-            Прогноз «При одобрении» для сверки не подходит. Если подтверждения нет, оставьте заявку без изменений.
+            Сверьте сумму при одобрении. Если она не сохранилась, проверьте ставку и лимиты,
+            действовавшие при подаче. В старых работах без собственной ставки могла сохраниться ставка на дату обновления.
           </p>
+          {byRate != null && (
+            <>
+              <p>{formatViews(quote.previousViews)} просмотров × {formatRubles(quote.ratePerThousandKopecks)} за 1 000
+                {' = '}<strong>{formatRubles(byRate)}</strong> до лимитов оффера.</p>
+              <button type="button" className={ui.btnSecondary} disabled={busy} onClick={useRate}>
+                Подставить сумму по ставке
+              </button>
+            </>
+          )}
           <label className={styles.field}>
-            <span>Итог при одобрении, $</span>
+            <span>Подтверждённый итог за ролик, $</span>
             <input type="text" inputMode="decimal" className={ui.input} disabled={busy} maxLength={18}
               placeholder="0,00" value={amount} onChange={(e) => { setAmount(e.target.value); setError(''); }} />
             <small>Введите полную сумму с точностью до цента. Она должна быть больше текущего начисления

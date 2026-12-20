@@ -1,12 +1,12 @@
 import Icon from '../shared/Icon/Icon';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { useSession } from '../../shared/session';
 import EarningReview, { EarningReviewButton } from './EarningReview';
 import { canReviewEarning } from './earningReviewAccess.mjs';
-import { canRestoreEarning, matchesWork } from './earningReview.mjs';
+import { canRestoreEarning, matchesWork, reviewTarget } from './earningReview.mjs';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
@@ -54,9 +54,10 @@ const metricsLine = (snapshot) => {
 
 const AdminFraud = () => {
   const { user } = useSession();
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => reviewTarget(params).search);
   const [reviewQuote, setReviewQuote] = useState(null);
-  const [filter, setFilter] = useState('attention');
+  const [filter, setFilter] = useState(() => reviewTarget(params).filter);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
