@@ -1,11 +1,12 @@
 import Icon from '../shared/Icon/Icon';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { useSession } from '../../shared/session';
 import EarningReview, { EarningReviewButton } from './EarningReview';
 import { canReviewEarning } from './earningReviewAccess.mjs';
+import { canRestoreEarning, matchesWork } from './earningReview.mjs';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
@@ -23,14 +24,15 @@ const FILTERS = [
   { value: 'SUSPICIOUS', label: 'На проверке' },
   { value: 'VERIFIED', label: 'Проверенные' },
   { value: 'CLEAN', label: 'Чистые' },
+  { value: 'legacy', label: 'Сверка начислений' },
   { value: 'all', label: 'Все' },
 ];
 
 const DECISIONS = {
-  VERIFIED: { label: 'Честно', confirm: 'Подтвердить, что просмотры честные? Зачисление разморозится.' },
+  VERIFIED: { label: 'Честно', confirm: 'Подтвердить, что просмотры честные? Остальные условия оплаты сохранятся.' },
   FRAUD: {
     label: 'Накрутка',
-    confirm: 'Подтвердить накрутку? Начисление обнулится, креатор получит страйк.',
+    confirm: 'Подтвердить накрутку? Незачисленная часть начисления будет отменена, креатор получит страйк.',
   },
   AUTO: { label: 'Вернуть автоматике', confirm: 'Снять ручное решение и вернуть работу скорингу?' },
 };
@@ -61,15 +63,19 @@ const AdminFraud = () => {
   const [busyId, setBusyId] = useState(null);
   const [rechecking, setRechecking] = useState(false);
 
+  const requestId = useRef(0);
+
   const load = useCallback(async () => {
+    const current = ++requestId.current;
     try {
       const res = await apiClient.instance.get(`${FRAUD_URL}/applications`, { params: { filter } });
+      if (current !== requestId.current) return;
       setItems(Array.isArray(res.data) ? res.data : []);
       setPageError('');
     } catch (err) {
-      setPageError(errorMessage(err, 'Не удалось загрузить очередь антифрода'));
+      if (current === requestId.current) setPageError(errorMessage(err, 'Не удалось загрузить очередь антифрода'));
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   }, [filter]);
 
@@ -110,24 +116,33 @@ const AdminFraud = () => {
     }
   };
 
-  const reviewEarning = async (application, expected) => {
+  const reviewEarning = async (application, expected, restore) => {
+    if (busyId !== null || rechecking) return;
     const { id, campaignId } = application;
     const url = `${FRAUD_URL}/applications/${id}/earnings`;
     const config = { params: { campaignId } };
     setBusyId(id);
     try {
-      if (!expected) {
+      if (!expected && !restore) {
         const { data } = await apiClient.instance.get(url, config);
+        if (!matchesWork(application, data)) throw new Error('Получен расчёт другой заявки. Обновите список.');
         setReviewQuote({ application, quote: data });
         return;
       }
-      const { data } = await apiClient.instance.post(url, expected, config);
+      if (restore && !canRestoreEarning(user, application, reviewQuote?.quote)) {
+        throw new Error('Проверьте доступ к восстановлению суммы и обновите расчёт.');
+      }
+      const { data } = restore
+        ? await apiClient.instance.post(`${url}/restore`, restore, config)
+        : await apiClient.instance.post(url, expected, config);
+      if (restore && !restore.confirmation) return data;
       setReviewQuote(null);
       toast.success(data.creditNowKopecks
         ? `В кошелёк зачислено ${formatRubles(data.creditNowKopecks)}`
         : 'Начисление обновлено. Зачисление в кошелёк пройдёт после проверки и холда.');
       await load();
     } catch (err) {
+      if (restore && !restore.confirmation && err?.response?.status === 400) throw err;
       setReviewQuote(null);
       toast.error(errorMessage(err, 'Проверьте начисление и повторите расчёт'));
       await load();
@@ -161,7 +176,7 @@ const AdminFraud = () => {
           <h1 className={ui.title}>Подозрительные ролики</h1>
           <p className={ui.subtitle}>
             Оценка обновляется после каждого замера. На проверке выплата приостановлена,
-            при подтверждённой накрутке начисление обнуляется. Решение администратора сохраняется.{' '}
+            при подтверждённой накрутке отменяется незачисленная часть. Решение администратора сохраняется.{' '}
             <Link to="/app/admin/fraud/creators" className={ui.linkAccent}>
               Репутация креаторов <Icon name="arrowRight" size={16} />
             </Link>
@@ -172,7 +187,7 @@ const AdminFraud = () => {
             type="button"
             className={ui.btnSecondary}
             onClick={recheckAll}
-            disabled={rechecking}
+            disabled={rechecking || busyId !== null}
           >
             {rechecking ? 'Проверяем…' : 'Перепроверить все'}
           </button>
@@ -185,6 +200,7 @@ const AdminFraud = () => {
             key={option.value}
             type="button"
             className={filter === option.value ? ui.chipActive : ui.chip}
+            disabled={busyId !== null || rechecking}
             onClick={() => setFilter(option.value)}
             aria-pressed={filter === option.value}
           >
@@ -193,9 +209,18 @@ const AdminFraud = () => {
         ))}
       </div>
 
+      {filter === 'legacy' && (
+        <p className={styles.review} role="note">
+          Здесь собраны старые работы для сверки. Нулевая сумма сама по себе не доказывает потерю начисления.
+          Сверьте номер ролика и итог при одобрении. Для восстановления нужен супер-администратор.
+        </p>
+      )}
       {reviewQuote && canReviewEarning(user, reviewQuote.application) && (
         <EarningReview {...reviewQuote} busy={busyId !== null}
           onCancel={() => setReviewQuote(null)}
+          onRestore={canRestoreEarning(user, reviewQuote.application, reviewQuote.quote)
+            ? (request) => reviewEarning(reviewQuote.application, null, request)
+            : null}
           onConfirm={() => reviewEarning(reviewQuote.application, reviewQuote.quote)} />
       )}
       <section className={ui.card}>
@@ -220,7 +245,6 @@ const AdminFraud = () => {
           <ul className={styles.list}>
             {results.map((item) => {
               const application = item.application;
-              const busy = busyId === application.id;
               const metrics = metricsLine(item.latestSnapshot);
               return (
                 <li key={application.id} className={styles.item}>
@@ -291,6 +315,11 @@ const AdminFraud = () => {
                     </p>
                   )}
 
+                  {filter === 'legacy' && !canReviewEarning(user, application) && (
+                    <p className={styles.note}>
+                      Перерасчёт недоступен. Проверьте статус работы, снижение, ограничения и автора заявки.
+                    </p>
+                  )}
                   <div className={styles.actions}>
                     <EarningReviewButton user={user} application={application}
                       onClick={() => reviewEarning(application)} disabled={busyId !== null || rechecking} />
@@ -299,7 +328,7 @@ const AdminFraud = () => {
                         type="button"
                         className={`${ui.btnPrimary} ${ui.btnSmall}`}
                         onClick={() => review(item, 'VERIFIED')}
-                        disabled={busy}
+                        disabled={busyId !== null || rechecking}
                       >
                         {DECISIONS.VERIFIED.label}
                       </button>
@@ -309,7 +338,7 @@ const AdminFraud = () => {
                         type="button"
                         className={`${ui.btnDanger} ${ui.btnSmall}`}
                         onClick={() => review(item, 'FRAUD')}
-                        disabled={busy}
+                        disabled={busyId !== null || rechecking}
                       >
                         {DECISIONS.FRAUD.label}
                       </button>
@@ -319,7 +348,7 @@ const AdminFraud = () => {
                         type="button"
                         className={`${ui.btnGhost} ${ui.btnSmall}`}
                         onClick={() => review(item, 'AUTO')}
-                        disabled={busy}
+                        disabled={busyId !== null || rechecking}
                       >
                         {DECISIONS.AUTO.label}
                       </button>
@@ -328,7 +357,7 @@ const AdminFraud = () => {
                       type="button"
                       className={`${ui.btnGhost} ${ui.btnSmall}`}
                       onClick={() => recheck(item)}
-                      disabled={busy}
+                      disabled={busyId !== null || rechecking}
                     >
                       Перепроверить
                     </button>

@@ -1,5 +1,9 @@
 .modal {
-  width: min(94vw, 510px);
+  width: min(94vw, 550px);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  line-height: 1.4;
   max-height: 88vh;
   max-height: 88dvh;
   border-radius: 20px;
@@ -11,9 +15,44 @@
 }
 .modal::backdrop { background: rgb(10 13 12 / 50%); }
 .modal h2 { font-size: 19px; margin: 0 0 8px; }
-.modal p { margin: 0; color: var(--color-muted); }
+.modal > p:not([class]) { margin: 0; color: var(--color-muted); }
+.modal h2:focus { outline: none; }
+.modal .date { margin: 4px 0 0; color: var(--color-muted); font-size: 0.85rem; }
+.modal .reason {
+  margin: 14px 0 0;
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+  background: var(--color-surface-alt);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 var(--field-radius) var(--field-radius) 0;
+}
+.modal dl { margin: 12px 0; font-size: 0.95rem; }
+.modal .terms {
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--field-radius);
+}
+.terms h3 { margin: 0; font-size: 0.9rem; }
+.terms p, .field small { margin: 5px 0 0; font-size: 0.83rem; color: var(--color-muted); }
+.terms dl { margin: 8px 0 0; font-size: 0.87rem; }
+.modal .terms dl > div { padding: 3px 0; }
+.modal .restore { width: 100%; margin-top: 12px; }
+.field { display: grid; gap: 5px; margin-top: 18px; font-size: 0.95rem; }
+.field span { font-weight: 700; }
+.field small { margin: 0; }
+.field textarea { min-height: 76px; }
+.confirm { display: flex; align-items: flex-start; gap: 10px; padding-top: 14px; cursor: pointer; }
+.confirm input { flex: 0 0 auto; margin: 2px 0; width: 18px; height: 18px; accent-color: var(--color-accent); }
 .modal dl > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; padding: 8px 0; }
 .modal dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 750; }
 .modal .total { color: var(--color-accent-deep); font-weight: 800; border-top: 1px solid var(--color-border); }
 .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
-@media (max-width: 470px) { .actions button { width: 100%; } }
+@media (max-width: 470px) {
+  .actions button { width: 100%; }
+  .modal dl > div { padding: 6px 0; gap: 2px 8px; }
+  .modal dl { font-size: 0.89rem; }
+  .modal dd { margin-left: auto; }
+  .field input, .field textarea { font-size: 16px; }
+}
