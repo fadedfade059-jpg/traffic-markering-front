@@ -8,7 +8,7 @@ import FieldError from '../shared/FieldError/FieldError';
 import SocialIcon from '../shared/SocialIcon/SocialIcon';
 import Icon from '../shared/Icon/Icon';
 import Skeleton, { SkeletonPageHead } from '../shared/Skeleton/Skeleton';
-import { formatRubles } from '../../shared/money';
+import { formatRubles, formatViews } from '../../shared/money';
 import { CAMPAIGN_STATUS_LABELS, PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay, periodState } from '../../shared/dates';
 import { campaignRequirements } from '../../shared/requirements';
@@ -316,7 +316,10 @@ const ApplyPage = () => {
                 />
                 <FieldError>{videoUrlError}</FieldError>
                 <span className={ui.hint}>
-                  Просмотры фиксируются один раз по данным API площадки в момент подачи, по ним начисляются деньги. Площадка определяется по ссылке и должна быть в списке оффера.
+                  {campaign.minPaidViews > 0 && (
+                    <strong>Для подачи нужно от {formatViews(campaign.minPaidViews)} просмотров. </strong>
+                  )}
+                  При отправке мы проверим просмотры на площадке и зафиксируем их для расчёта.
                 </span>
                 {form.videoUrl.trim() && !platform && !videoUrlError && (
                   <span className={ui.hintWarn}>Площадка по ссылке не распознана.</span>
@@ -383,7 +386,7 @@ const ApplyPage = () => {
                 </span>
               </div>
 
-              {formError && <p className={ui.errorText}>{formError}</p>}
+              {formError && <p className={ui.errorText} role="alert">{formError}</p>}
 
               <div className={styles.actions}>
                 <button

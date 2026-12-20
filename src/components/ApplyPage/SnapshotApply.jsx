@@ -20,6 +20,7 @@ import { detectPlatform } from '../../shared/video';
 import ui from '../../shared/ui.module.css';
 import placementStyles from '../shared/Placement/Placement.module.css';
 import styles from './ApplyPage.module.css';
+import { belowMinimum, canSubmitQuote } from './quoteGuard.mjs';
 
 const Row = ({ label, value, muted = false }) => (
   <div className={ui.kv}>
@@ -65,10 +66,10 @@ const QuoteView = ({ quote }) => (
         засчитываются после срока размещения{quote.retainUntil ? `: держите до ${formatDay(quote.retainUntil)}` : ''}.
       </p>
     )}
-    {quote.belowMinPaidViews && (
-      <p className={ui.hintWarn}>
-        Ролик пока не дотянул до порога оплаты ({formatViews(quote.minPaidViews ?? 0)} просмотров) — подайте
-        его позже.
+    {belowMinimum(quote) && (
+      <p role="alert" className={ui.hintWarn}>
+        Для подачи нужно от {formatViews(quote.minPaidViews)} просмотров после округления.
+        Когда ролик наберёт достаточно просмотров, нажмите «Рассчитать заново».
       </p>
     )}
     <p className={placementStyles.note}>
@@ -111,6 +112,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
     !platform ||
     accounts === null ||
     accounts.some((account) => account.platform === platform && account.status === 'ACTIVE');
+  const minPaidViews = quote ? quote.minPaidViews : campaign.minPaidViews;
   const needLinkProof = quote?.withLink && quote.linkCheckState !== 'FOUND';
 
   const take = async () => {
@@ -186,7 +188,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!quote) return;
+    if (busy || inactive || !canSubmitQuote(quote)) return;
     if (needLinkProof && !linkProof) {
       setFormError('Ссылку в профиле автоматически не подтвердили — приложите скриншот профиля или выберите вариант без ссылки');
       return;
@@ -204,6 +206,11 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
   };
 
   const send = async () => {
+    if (busy) return;
+    if (inactive || !canSubmitQuote(quote)) {
+      setConfirming(false);
+      return;
+    }
     setBusy('submit');
     setFormError('');
     try {
@@ -296,6 +303,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
                 onChange={(e) => {
                   setVideoUrl(e.target.value);
                   setVideoError('');
+                  setFormError('');
                   setQuote(null);
                 }}
                 aria-invalid={videoError ? 'true' : undefined}
@@ -311,8 +319,10 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
                 </span>
               )}
               <span className={ui.hint}>
-                Новый ролик, выложенный после взятия оффера, с подключённого аккаунта. Подавайте, когда он
-                наберёт просмотры: по ним и считается оплата.
+                {minPaidViews > 0 && (
+                  <strong>Для подачи нужно от {formatViews(minPaidViews)} просмотров после округления. </strong>
+                )}
+                Опубликуйте ролик с подключённого аккаунта после того, как возьмёте оффер в работу.
               </span>
             </div>
             <ContentTopicPicker
@@ -321,6 +331,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
               onChange={(name) => {
                 setContentTopic(name);
                 setTopicError('');
+                setFormError('');
                 setQuote(null);
               }}
               disabled={disabled}
@@ -339,7 +350,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
             {quote && <QuoteView quote={quote} />}
           </section>
 
-          {quote && (
+          {canSubmitQuote(quote) && (
             <>
               {quote.withLink && (
                 <p className={quote.linkCheckState === 'FOUND' ? ui.hintOk : ui.hintWarn}>
@@ -416,11 +427,11 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
         </>
       )}
 
-      {formError && <p className={ui.errorText}>{formError}</p>}
+      {formError && <p className={ui.errorText} role="alert">{formError}</p>}
 
       {placement && (
         <div className={styles.actions}>
-          <button type="submit" className={ui.btnPrimary} disabled={disabled || !quote || quote.belowMinPaidViews}>
+          <button type="submit" className={ui.btnPrimary} disabled={disabled || !canSubmitQuote(quote)}>
             {busy === 'submit' ? 'Подаём…' : 'Подать работу по расчёту'}
           </button>
           <Link to="/app/applications" className={ui.btnSecondary}>
