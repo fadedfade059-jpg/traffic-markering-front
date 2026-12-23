@@ -6,10 +6,10 @@ import { formatPercent, formatRubles } from '../../shared/money';
 import { networkTitle, payoutFee, payoutOptions } from '../../shared/payout.mjs';
 import useLiveOperations from '../../shared/useLiveOperations';
 import PayoutForm from './PayoutForm';
-import { CREDIT_TIMING, CREDIT_WAIT, PAYOUT_TIMING } from '../../shared/payoutTiming.mjs';
-import { pluralize } from '../../shared/requirements';
-import FitRubles from '../shared/FitRubles/FitRubles';
-import Skeleton from '../shared/Skeleton/Skeleton';
+import { CREDIT_TIMING, PAYOUT_TIMING } from '../../shared/payoutTiming.mjs';
+
+import CreatorWallet from './CreatorWallet';
+
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorEarnings.module.css';
 
@@ -35,13 +35,13 @@ const CreatorEarnings = () => {
   const { data: wallet, loading, pageError, load: loadWallet } = useLiveOperations(
     getWallet,
     'Не удалось загрузить заработок',
-    (data) => !formWallet && data?.reservedKopecks > 0
+    (data) => !formWallet && (data?.reservedKopecks > 0 || data?.pendingKopecks > 0)
   );
   const { data: operations, loading: rowsLoading, pageError: rowsError, load: loadRows } = useLiveOperations(
     getOperations,
     'Не удалось загрузить операции',
-    (data) => Array.isArray(data) && data.some((row) =>
-      row.type === 'PAYOUT' && ['PENDING', 'SENT'].includes(row.status))
+    (data) => Array.isArray(data) && (wallet?.pendingKopecks > 0 || data.some((row) =>
+      row.type === 'PAYOUT' && ['PENDING', 'SENT'].includes(row.status)))
   );
   const rows = Array.isArray(operations) ? operations : [];
 
@@ -69,93 +69,29 @@ const CreatorEarnings = () => {
     Number.isFinite(wallet.commissionPercent) && options.length > 0;
   const activeFilter = FILTERS.find((item) => item.value === filter) || FILTERS[0];
   const visibleRows = activeFilter.match ? rows.filter(activeFilter.match) : rows;
-  const confirmedPayouts = rows.filter(
-    (row) => row.type === 'PAYOUT' && row.status === 'CONFIRMED'
-  ).length;
-
-  const amount = (kopecks, className) =>
-    loading ? (
-      <span className={className}>
-        <Skeleton width="7ch" />
-      </span>
-    ) : (
-      <FitRubles className={className} kopecks={kopecks ?? 0} />
-    );
-
   return (
     <div className={ui.page}>
-      <header className={ui.pageHead}>
+      <header className={`${ui.pageHead} ${styles.centered}`}>
         <div className={ui.pageHeadMain}>
           <span className={ui.eyebrow}>Креатор</span>
           <h1 className={ui.title}>Мой заработок</h1>
-          <p className={ui.subtitle}>Заработок за ролики и вознаграждения за приглашения пополняют общий баланс.</p>
-        </div>
-        <div className={ui.pageHeadActions}>
-          <button
-            type="button"
-            className={ui.btnPrimary}
-            onClick={openForm}
-            disabled={!canPayout || Boolean(formWallet) || refreshing}
-          >
-            Вывести средства
-          </button>
         </div>
       </header>
-
       {pageError && <p className={ui.errorBanner}>{pageError}</p>}
-      <div className={styles.top} aria-busy={loading || refreshing || undefined}>
-        <section className={styles.balance}>
-          <span className={styles.balanceLabel}>Доступно к выводу</span>
-          {amount(balance, styles.balanceValue)}
-          <div className={styles.balanceRow}>
-            <span className={styles.balanceNote}>
-              {loading ? (
-                <Skeleton width="min(22rem, 90%)" />
-              ) : canPayout ? (
-                PAYOUT_TIMING
-              ) : (
-                balance < minPayoutKopecks
-                  ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум для вывода — ${formatRubles(minPayoutKopecks)}.`
-                  : 'Вывод временно недоступен, напишите в поддержку'
-              )}
-            </span>
-            {canPayout && (
-              <button type="button" className={ui.btnOnAccent} onClick={openForm} disabled={Boolean(formWallet) || refreshing}>
-                Вывести
-              </button>
-            )}
-          </div>
-        </section>
-        <div className={ui.stat}>
-          <span className={ui.statLabel}>Ждёт зачисления</span>
-          {amount(wallet?.pendingKopecks, ui.statValue)}
-          <span className={ui.statNote}>До зачисления должно пройти {CREDIT_WAIT}. Суммы на проверке антифрода здесь не показаны.</span>
-        </div>
-        <div className={ui.stat}>
-          <span className={ui.statLabel}>Списано на выплаты</span>
-          {amount(wallet?.paidOutKopecks, ui.statValue)}
-          <span className={`${ui.statNote} ${confirmedPayouts ? ui.statUp : ''}`}>
-            {loading || rowsLoading ? (
-              <Skeleton width="70%" />
-            ) : confirmedPayouts ? (
-              `${confirmedPayouts} ${pluralize(confirmedPayouts, ['успешная выплата', 'успешные выплаты', 'успешных выплат'])} с учётом комиссий`
-            ) : (
-              `в заявках ${formatRubles(wallet?.reservedKopecks ?? 0)}`
-            )}
-          </span>
-        </div>
-      </div>
+      <CreatorWallet wallet={wallet} rows={rows} loading={loading} rowsLoading={rowsLoading}
+        rowsError={rowsError} canPayout={canPayout} minimum={minPayoutKopecks} onOpen={openForm}
+        busy={Boolean(formWallet) || refreshing}/>
 
       {formWallet && <PayoutForm wallet={formWallet} onClose={closeForm} />}
 
-      <section className={ui.card} aria-labelledby="path-title" style={{marginBottom:20}}>
-        <h2 className={styles.infoTitle} id="path-title">Когда можно вывести деньги</h2>
+      <details className={ui.card} style={{marginBottom:20}}>
+        <summary className={styles.infoTitle} style={{cursor:"pointer"}}>Когда можно вывести деньги</summary>
         <ol style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 212px),1fr))",gap:18,padding:0,margin:"18px 0 0",listStyle:"none"}}>
           {[
-            ['Подача', 'Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи.'],
+            ['Подача', 'Отправьте ссылку на ролик. Число просмотров для расчёта фиксируем один раз при подаче.'],
             ['Проверка', 'Модератор проверяет ролик по брифу. С одобрения начинается отсчёт срока зачисления.'],
             ['Зачисление', CREDIT_TIMING + ' Готовность к зачислению проверяем каждую минуту.'],
-            ['Вывод', 'Партнёрские вознаграждения сразу доступны на общем балансе. Когда накопится ' + formatRubles(minPayoutKopecks) + ', подайте заявку на вывод в любое время.'],
+            ['Вывод', `Партнёрские вознаграждения сразу доступны на общем балансе. Подать заявку можно в любое время, когда доступно от ${formatRubles(minPayoutKopecks)}.`],
           ].map(([title, detail], i) => (
             <li key={title} style={{fontSize:15,lineHeight:1.55}}>
               <strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}>
@@ -166,7 +102,7 @@ const CreatorEarnings = () => {
             </li>
           ))}
         </ol>
-      </section>
+      </details>
       <div className={ui.sectionHead}>
         <h2 className={ui.sectionTitle}>История операций</h2>
       </div>

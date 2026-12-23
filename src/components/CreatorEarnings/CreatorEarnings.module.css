@@ -1,51 +1,10 @@
-.top {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-  margin-bottom: 20px;
+.centered {
+  justify-content: center;
+  text-align: center;
 }
-
-.balance {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 28px;
-  border-radius: 18px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.balanceLabel {
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-on-accent-soft);
-}
-
-.balanceValue {
-  font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4vw, 3rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.balanceRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 24px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-
-.balanceNote {
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.4;
-  max-width: 34rem;
+.centered > div, .centered span {
+  margin-inline: auto;
+  justify-content: center;
 }
 
 .payoutForm {
@@ -160,29 +119,7 @@
   color: var(--color-muted);
 }
 
-@media (max-width: 960px) {
-  .top {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .balance {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 560px) {
-  .top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .balance {
-    padding: 22px;
-  }
-
-  .balanceRow button {
-    width: 100%;
-  }
-
   .network {
     padding: 12px 10px;
     gap: 8px;
@@ -197,18 +134,4 @@
   .formActions button {
     flex-grow: 1;
   }
-}
-
-.balance {
-  min-width: 0; justify-content: center; border-radius: var(--card-radius);
-  background: #1b1e1b; border-right: 12px solid #ff6327; color: #fff;
-}
-.balanceLabel, .balanceNote { color: #eceee8; }
-.balanceLabel { font-size: 12px; letter-spacing: .04em; }
-.balanceNote { font-size: 15px; line-height: 1.5; }
-.balance button { background: #ff692b; color: #191b1a; }
-.balanceValue { font-size: clamp(29px, 3.2vw, 44px); }
-@media (max-width: 640px) {
-  .top { gap: 12px; }
-  .balance { padding: 19px; }
 }
