@@ -117,7 +117,7 @@ const isPublished = (application) =>
 const actionClass = (status) =>
   status === 'REJECTED' ? ui.btnDanger : status === 'APPROVED' ? ui.btnPrimary : ui.btnSecondary;
 
-const CampaignOverview = ({ campaign, onReload }) => {
+const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   const navigate = useNavigate();
   const [applications, setApplications] = useState([]);
   const [applicationsLoading, setApplicationsLoading] = useState(true);
@@ -228,10 +228,10 @@ const CampaignOverview = ({ campaign, onReload }) => {
           <CampaignMemo campaignId={campaign.id} title={campaign.title} disabled={deleting} />
           <CampaignTransfer
             campaign={campaign}
-            onTransferred={() => Promise.all([onReload(), loadApplications()])}
+            onTransferred={onTransferred}
             disabled={deleting || busyApplicationId != null}
           />
-          {!(campaign.transferredBudgetKopecks > 0) && !campaign.applicationsCount && (
+          {!campaign.handedOff && !(campaign.transferredBudgetKopecks > 0) && !campaign.applicationsCount && (
             <button type="button" className={ui.btnDanger} onClick={handleDelete} disabled={deleting}>
               {deleting ? 'Удаление…' : 'Удалить'}
             </button>

@@ -7,7 +7,7 @@ import { errorMessage } from '../../shared/auth';
 import { formatRubInput, formatRubles, rubToKopecks } from '../../shared/money';
 import { CAMPAIGN_STATUS_LABELS, ROLE_LABELS } from '../../shared/dictionaries';
 import {
-  canReceiveCampaign, isTransferAdmin, transferOptions, transferRequest, validTransferSummary,
+  canReceiveCampaign, isTransferAdmin, matchesTransferResult, transferOptions, transferRequest, validTransferSummary,
 } from './transferCampaign.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './CampaignTransfer.module.css';
@@ -139,6 +139,11 @@ const TransferDialog = ({ campaign, onClose, onTransferred }) => {
     setError('');
     try {
       const res = await apiClient.instance.post(request.url, request.body);
+      if (!matchesTransferResult(campaign, selected, preserve, res.data)) {
+        setNeedsRefresh(true);
+        setError('Не удалось подтвердить результат передачи. Обновите страницу и проверьте владельца и бюджет.');
+        return;
+      }
       onClose();
       const recipientName = selected.name || selected.email;
       toast.success(
@@ -345,7 +350,12 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
     setOpening(true);
     try {
       const latest = beforeOpen ? await beforeOpen() : (await apiClient.api.getCampaign(campaign.id)).data;
-      if (latest?.id === campaign.id) setPreview(latest);
+      if (!latest) return;
+      if (latest.id !== campaign.id) {
+        toast.error('Не удалось сверить условия передачи. Обновите страницу.');
+        return;
+      }
+      setPreview(latest);
     } catch (err) {
       toast.error(errorMessage(err, 'Не удалось обновить кампанию'));
     } finally {

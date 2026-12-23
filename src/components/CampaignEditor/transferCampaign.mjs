@@ -7,7 +7,7 @@ export const isTransferAdmin = (role) => role === 'SUPER_ADMIN';
 // перехода между ними. Старый вариант доступен только до первого отклика.
 export const transferOptions = (campaign) => {
   const { status, budgetKopecks, applicationsCount, spentKopecks, transferredBudgetKopecks } = campaign;
-  const legacy = applicationsCount === 0 && spentKopecks === 0 && !transferredBudgetKopecks;
+  const legacy = applicationsCount === 0 && spentKopecks === 0 && !transferredBudgetKopecks && !campaign.handedOff;
   return {
     preserve: ['ACTIVE', 'PAUSED', 'COMPLETED'].includes(status) && (!legacy || budgetKopecks > 0),
     legacy,
@@ -26,6 +26,16 @@ export const validTransferSummary = (campaign) =>
   nonNegative(campaign.applicationsCount) && nonNegative(campaign.budgetKopecks) &&
   nonNegative(campaign.spentKopecks) && nonNegative(campaign.remainingKopecks) &&
   campaign.budgetKopecks === campaign.spentKopecks + campaign.remainingKopecks;
+
+export function matchesTransferResult(campaign, recipient, preserve, saved) {
+  if (!saved || saved.id !== campaign.id || saved.customerId !== recipient.id) return false;
+  // При обычной передаче бюджет и статус могут измениться.
+  if (!preserve) return true;
+  return validTransferSummary(saved) && saved.handedOff === true && saved.version > campaign.version &&
+    saved.status === campaign.status && saved.applicationsCount === campaign.applicationsCount &&
+    saved.budgetKopecks === campaign.budgetKopecks && saved.spentKopecks === campaign.spentKopecks &&
+    saved.transferredBudgetKopecks === campaign.budgetKopecks;
+}
 
 export function transferRequest(campaign, recipient, preserve, newBudgetKopecks) {
   const options = transferOptions(campaign);

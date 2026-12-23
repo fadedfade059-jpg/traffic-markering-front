@@ -26,7 +26,14 @@ const CampaignEditor = () => {
             onTransferred={setCampaign}
           />
         ) : (
-          <CampaignOverview campaign={campaign} onReload={reload} />
+          // После передачи карточка сразу использует ответ сервера. Смена владельца
+          // заново загружает отклики и сбрасывает открытые формы прежнего владельца.
+          <CampaignOverview
+            key={campaign.customerId}
+            campaign={campaign}
+            onTransferred={setCampaign}
+            onReload={reload}
+          />
         )
       }
     </CampaignLoader>
