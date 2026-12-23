@@ -5,59 +5,69 @@ import apiClient from '../../apiClient';
 import Icon from '../shared/Icon/Icon';
 import { errorMessage } from '../../shared/auth';
 import { formatRubInput, formatRubles, rubToKopecks } from '../../shared/money';
-import { ROLE_LABELS } from '../../shared/dictionaries';
+import { CAMPAIGN_STATUS_LABELS, ROLE_LABELS } from '../../shared/dictionaries';
+import {
+  canReceiveCampaign, isTransferAdmin, transferOptions, transferRequest, validTransferSummary,
+} from './transferCampaign.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './CampaignTransfer.module.css';
 
 const USERS_URL = '/api/superadmin/users';
-const transferUrl = (campaignId) => `/api/superadmin/campaigns/${campaignId}/transfer`;
 const walletUrl = (userId) => `/api/finance/customers/${userId}`;
 
-/** Получить кампанию может только тот, у кого есть кабинет заказчика. */
-const RECIPIENT_ROLES = new Set(['CUSTOMER', 'ADMIN', 'SUPER_ADMIN']);
 const SHOWN_LIMIT = 8;
 
-export const canTransferCampaigns = () => apiClient.getJwtMetadata()?.role === 'SUPER_ADMIN';
+export const canTransferCampaigns = () => isTransferAdmin(apiClient.getJwtMetadata()?.role);
 
 const matches = (user, query) =>
   [user.email, user.name].filter(Boolean).some((value) => value.toLowerCase().includes(query));
 
-/**
- * Супер-админ передаёт кампанию заказчику: тот становится владельцем (пока нет откликов). Одной операцией
- * на бэке: нынешний бюджет возвращается в кошелёк прежнего владельца, а указанный бюджет резервируется
- * из кошелька получателя — и кампания сразу запускается. Бюджет не указан — кампания ждёт его на паузе.
- * beforeOpen — сохранить несохранённое перед передачей; вернул false — диалог не открываем.
- */
-const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = false }) => {
+const TransferSummary = ({ campaign }) => (
+  <section className={styles.summary} aria-label="Что сохранится при передаче">
+    <dl>
+      <div><dt>Общий лимит</dt><dd>{formatRubles(campaign.budgetKopecks)}</dd></div>
+      <div><dt>Потрачено</dt><dd>{formatRubles(campaign.spentKopecks)}</dd></div>
+      <div><dt>Остаток бюджета</dt><dd>{formatRubles(campaign.remainingKopecks)}</dd></div>
+      <div><dt>Отклики</dt><dd>{campaign.applicationsCount}</dd></div>
+      <div><dt>Статус</dt><dd>{campaign.statusDescription || CAMPAIGN_STATUS_LABELS[campaign.status]}</dd></div>
+    </dl>
+    <p>Все отклики, начисления и статус сохранятся. При передаче баланс обоих кошельков останется прежним.</p>
+    {campaign.budgetKopecks > 0 && (
+      <p>
+        Лимит {formatRubles(campaign.budgetKopecks)} закрепится за кампанией. Уменьшить его или
+        вывести остаток на личный кошелёк нельзя.
+      </p>
+    )}
+  </section>
+);
+
+// Данные в окне и в запросе взяты из одного ответа. При конфликте открываем
+// новое окно с актуальными суммами и просим подтвердить их ещё раз.
+const TransferDialog = ({ campaign, onClose, onTransferred }) => {
   const dialogRef = useRef(null);
   const searchRef = useRef(null);
-  const [open, setOpen] = useState(false);
-  const [opening, setOpening] = useState(false);
+  const submitting = useRef(false);
+  const options = transferOptions(campaign);
+  const [preserve, setPreserve] = useState(options.preserve);
+  const [confirmed, setConfirmed] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [users, setUsers] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [owner, setOwner] = useState({ id: campaign.customerId, name: campaign.customerName });
   const [budgetRub, setBudgetRub] = useState('');
   const [recipientBalance, setRecipientBalance] = useState(null);
 
   useEffect(() => {
-    setOwner({ id: campaign.customerId, name: campaign.customerName });
-  }, [campaign.customerId, campaign.customerName]);
-
-  useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      searchRef.current?.focus();
-    } else if (!open && dialog.open) dialog.close();
-  }, [open]);
+    dialog.showModal();
+    searchRef.current?.focus();
+    return () => dialog.close();
+  }, []);
 
   useEffect(() => {
-    if (!open || users) return undefined;
     let active = true;
     apiClient.instance
       .get(USERS_URL)
@@ -70,19 +80,22 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
     return () => {
       active = false;
     };
-  }, [open, users]);
+  }, []);
 
   const normalizedQuery = query.trim().toLowerCase();
   const candidates = useMemo(() => {
     const recipients = (users || []).filter(
-      (user) => RECIPIENT_ROLES.has(user.role) && user.id !== owner.id
+      (user) => canReceiveCampaign(user, campaign.customerId, preserve)
     );
     return normalizedQuery ? recipients.filter((user) => matches(user, normalizedQuery)) : recipients;
-  }, [users, owner.id, normalizedQuery]);
-  // Свободный остаток получателя — чтобы сразу видеть, хватит ли на бюджет
+  }, [users, campaign.customerId, preserve, normalizedQuery]);
+  const canFund = !preserve && options.canFund;
+  const locked = busy || needsRefresh;
+  const invalidSummary = preserve ? !validTransferSummary(campaign) : !options.legacy;
+
   useEffect(() => {
     setRecipientBalance(null);
-    if (!open || selectedId == null) return undefined;
+    if (!canFund || selectedId == null) return undefined;
     let active = true;
     apiClient.instance
       .get(walletUrl(selectedId))
@@ -95,56 +108,38 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
     return () => {
       active = false;
     };
-  }, [open, selectedId]);
+  }, [canFund, selectedId]);
 
   const shown = candidates.slice(0, SHOWN_LIMIT);
   const selected = candidates.find((user) => user.id === selectedId) || null;
   const currentBudgetKopecks = Number(campaign.budgetKopecks) || 0;
-  const canFund = campaign.status !== 'COMPLETED' && campaign.status !== 'DRAFT';
   const newBudgetKopecks = canFund ? rubToKopecks(budgetRub) || 0 : 0;
   const budgetTooBig = recipientBalance != null && newBudgetKopecks > recipientBalance;
 
-  if (!canTransferCampaigns() || (campaign.applicationsCount ?? 0) > 0) return null;
-
-  const openDialog = async () => {
-    setOpening(true);
-    try {
-      if (beforeOpen && !(await beforeOpen())) return;
-      setQuery('');
-      setSelectedId(null);
-      setBudgetRub('');
-      setError('');
-      setLoadError('');
-      setUsers(null);
-      setOpen(true);
-    } finally {
-      setOpening(false);
-    }
+  const chooseMode = (next) => {
+    setPreserve(next);
+    setConfirmed(false);
+    setSelectedId(null);
+    setBudgetRub('');
+    setError('');
   };
 
   const close = (event) => {
     event?.preventDefault();
-    if (!busy) setOpen(false);
+    if (!submitting.current) onClose();
   };
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!selected) {
-      setError('Выберите, кому передать кампанию');
-      return;
-    }
-    if (budgetTooBig) {
-      setError('В кошельке получателя не хватает денег на этот бюджет');
-      return;
-    }
+    if (locked || submitting.current || !canTransferCampaigns() || budgetTooBig || (preserve && !confirmed)) return;
+    const request = transferRequest(campaign, selected, preserve, newBudgetKopecks);
+    if (!request) return;
+    submitting.current = true;
     setBusy(true);
     setError('');
     try {
-      const body = { userId: selected.id };
-      if (newBudgetKopecks > 0) body.budgetKopecks = newBudgetKopecks;
-      const res = await apiClient.instance.post(transferUrl(campaign.id), body);
-      setOwner({ id: res.data.customerId, name: res.data.customerName });
-      setOpen(false);
+      const res = await apiClient.instance.post(request.url, request.body);
+      onClose();
       const recipientName = selected.name || selected.email;
       toast.success(
         newBudgetKopecks > 0
@@ -153,23 +148,22 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
       );
       onTransferred?.(res.data);
     } catch (err) {
-      setError(errorMessage(err, 'Не удалось передать кампанию'));
+      const status = err.response?.status;
+      if (status === 409 || !status || status >= 500) {
+        setNeedsRefresh(true);
+        setError(status === 409
+          ? errorMessage(err, 'Данные кампании изменились. Закройте окно и откройте его снова.')
+          : 'Результат передачи неизвестен. Обновите страницу и проверьте владельца кампании.');
+      } else {
+        setError(errorMessage(err, 'Не удалось передать кампанию'));
+      }
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
 
   return (
-    <>
-      <button
-        type="button"
-        className={`${ui.btnSecondary} ${ui.btnSmall}`}
-        onClick={openDialog}
-        disabled={disabled || opening}
-      >
-        <Icon name="users" size={16} /> {opening ? 'Сохраняем…' : 'Передать заказчику'}
-      </button>
-
       <dialog
         ref={dialogRef}
         className={styles.dialog}
@@ -184,7 +178,7 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
                 Передать кампанию
               </h2>
               <p className={styles.subject}>
-                «{campaign.title || 'Без названия'}»{owner.name ? ` · сейчас у ${owner.name}` : ''}
+                «{campaign.title || 'Без названия'}»{campaign.customerName ? ` · сейчас у ${campaign.customerName}` : ''}
               </p>
             </div>
             <button type="button" className={styles.close} onClick={close} disabled={busy} aria-label="Закрыть">
@@ -192,6 +186,19 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
             </button>
           </header>
 
+          {options.preserve && options.legacy && (
+            <fieldset className={styles.modes} disabled={locked}>
+              <legend className={ui.label}>Бюджет кампании</legend>
+              <label>
+                <input type="radio" name="transferMode" checked={preserve} onChange={() => chooseMode(true)} />
+                Сохранить текущий бюджет
+              </label>
+              <label>
+                <input type="radio" name="transferMode" checked={!preserve} onChange={() => chooseMode(false)} />
+                Вернуть бюджет прежнему владельцу
+              </label>
+            </fieldset>
+          )}
           <label className={ui.label} htmlFor="campaign-transfer-search">
             Заказчик
           </label>
@@ -203,11 +210,13 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
+              setSelectedId(null);
+              setConfirmed(false);
               setError('');
             }}
             placeholder="Почта или имя"
             autoComplete="off"
-            disabled={busy}
+            disabled={locked}
           />
 
           {loadError ? (
@@ -229,9 +238,10 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
                       className={`${styles.option} ${active ? styles.optionActive : ''}`}
                       onClick={() => {
                         setSelectedId(user.id);
+                        setConfirmed(false);
                         setError('');
                       }}
-                      disabled={busy}
+                      disabled={locked}
                     >
                       <span className={styles.optionName}>{user.name || user.email}</span>
                       <span className={styles.optionMeta}>
@@ -248,6 +258,12 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
             <p className={`${ui.hint} ${styles.note}`}>
               Показаны первые {SHOWN_LIMIT} из {candidates.length} — уточните поиск.
             </p>
+          )}
+
+          {invalidSummary ? (
+            <p className={ui.errorText} role="alert">Не удалось сверить данные кампании. Обновите страницу.</p>
+          ) : (
+            preserve && <TransferSummary campaign={campaign} />
           )}
 
           {canFund && (
@@ -268,7 +284,7 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
                 placeholder="Не указан — кампания на паузе"
                 aria-invalid={budgetTooBig ? 'true' : undefined}
                 autoComplete="off"
-                disabled={busy}
+                disabled={locked}
               />
               {selected && recipientBalance != null && (
                 <p className={`${budgetTooBig ? ui.errorText : ui.hint} ${styles.note}`}>
@@ -280,33 +296,74 @@ const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = fals
           )}
 
           <p className={`${ui.hint} ${styles.note}`}>
-            Кампания переедет в «Мои кампании» получателя, ему придёт уведомление. Править её вы
-            сможете и после передачи.{' '}
-            {currentBudgetKopecks > 0 &&
+            Кампания появится в разделе «Мои кампании» заказчика.{' '}
+            {!preserve && currentBudgetKopecks > 0 &&
               `Нынешний бюджет ${formatRubles(currentBudgetKopecks)} вернётся в кошелёк ${
-                owner.name ? owner.name : 'нынешнего владельца'
+                campaign.customerName || 'нынешнего владельца'
               }. `}
-            {canFund
-              ? 'Укажете бюджет — он спишется с кошелька получателя, и кампания сразу запустится; не укажете — получатель выставит его сам, до тех пор кампания на паузе. '
-              : ''}
-            Нет в списке — добавьте его в{' '}
-            <Link to="/app/admin/users" className={ui.linkAccent}>
-              «Пользователях»
-            </Link>{' '}
-            с ролью «Заказчик».
+            {canFund && 'Если указать новый бюджет, он спишется с кошелька получателя и кампания запустится. Без бюджета она останется на паузе. '}
+            {!selected && !busy && (
+              <>Если заказчика нет в списке, добавьте его в{' '}
+                <Link to="/app/admin/users" className={ui.linkAccent}>«Пользователях»</Link> с ролью «Заказчик».
+              </>
+            )}
           </p>
-          {error && <p className={`${ui.errorText} ${styles.note}`}>{error}</p>}
+          {preserve && selected && !invalidSummary && (
+            <label className={styles.confirm}>
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(event) => setConfirmed(event.target.checked)}
+                disabled={locked}
+              />
+              <span>Передаю кампанию заказчику <strong>{selected.name || selected.email}</strong>
+                {selected.name && selected.email && ` (${selected.email})`} со всем бюджетом и историей</span>
+            </label>
+          )}
+          {error && <p role="alert" className={`${ui.errorText} ${styles.note}`}>{error}</p>}
 
           <div className={styles.actions}>
             <button type="button" className={ui.btnGhost} onClick={close} disabled={busy}>
               Отмена
             </button>
-            <button type="submit" className={ui.btnPrimary} disabled={busy || !selected || budgetTooBig}>
+            <button type="submit" className={ui.btnPrimary}
+              disabled={locked || !selected || budgetTooBig || invalidSummary || (preserve && !confirmed)}>
               {busy ? 'Передаём…' : newBudgetKopecks > 0 ? 'Передать и запустить' : 'Передать'}
             </button>
           </div>
         </form>
       </dialog>
+  );
+};
+
+const CampaignTransfer = ({ campaign, beforeOpen, onTransferred, disabled = false }) => {
+  const [preview, setPreview] = useState(null);
+  const [opening, setOpening] = useState(false);
+  if (!canTransferCampaigns()) return null;
+
+  const openDialog = async () => {
+    setOpening(true);
+    try {
+      const latest = beforeOpen ? await beforeOpen() : (await apiClient.api.getCampaign(campaign.id)).data;
+      if (latest?.id === campaign.id) setPreview(latest);
+    } catch (err) {
+      toast.error(errorMessage(err, 'Не удалось обновить кампанию'));
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${ui.btnSecondary} ${ui.btnSmall}`}
+        onClick={openDialog}
+        disabled={disabled || opening}
+      >
+        <Icon name="users" size={16} /> {opening ? 'Подготовка…' : 'Передать заказчику'}
+      </button>
+      {preview && <TransferDialog campaign={preview} onClose={() => setPreview(null)} onTransferred={onTransferred} />}
     </>
   );
 };

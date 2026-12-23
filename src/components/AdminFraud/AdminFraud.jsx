@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { useSession } from '../../shared/session';
-import EarningReview, { EarningReviewButton } from './EarningReview';
+import EarningReview, { EarningReviewButton } from './EarningReview.jsx';
 import { canReviewEarning } from './earningReviewAccess.mjs';
 import { canRestoreEarning, matchesWork, reviewTarget } from './earningReview.mjs';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
