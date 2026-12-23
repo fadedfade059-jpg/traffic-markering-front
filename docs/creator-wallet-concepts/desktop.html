@@ -53,7 +53,7 @@ footer{padding-top:16px;font-weight:500}.shell{background:white;border:1px solid
 #b .next{font-size:12px;padding:10px}#b .hold .row+.row{margin-top:10px;padding-top:10px}
 #c{display:grid;grid-template-columns: .84fr 1.16fr;gap:18px;align-items:start}
 #c .balance{border-radius:23px;overflow:hidden;padding-top:49px;align-self:stretch;justify-content:space-between}
-#c .balance svg{width:79px}#c .balance .summary{width:96%;margin:24px auto 0}
+#c .balance>svg{width:79px}#c .balance .summary{width:96%;margin:24px auto 0}
 #c .summary .kv{border-top:1px solid #ffffff24;font-size:14px;color:#d9dcd4;padding-block:12px}
 #c .summary b{color:white}#c .caption{padding:15px 20px}
 #c .next{display:none}#c .hold .body{padding:16px 21px}
@@ -64,6 +64,32 @@ footer{padding-top:16px;font-weight:500}.shell{background:white;border:1px solid
 #c .balance .money{margin:10px auto}
 [hidden]{display:none!important}
 @media(max-width:930px){main{min-width:920px}.eyebrow{font-size:11px}h1{font-size:25px}#a .hold .body{gap:12px;padding:17px}.body{padding:14px}#b .row .pair{gap:3px}}
+#c .balance{padding-top:27px}
+#c .balance .money{font-size:43px;margin:6px auto 0}
+#c .balance .summary{display:none}
+#c .balance .cta{margin-top:14px}
+#c .distribution{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:15px -9px 5px}
+#c .wheel{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;width:100%;margin:auto}
+#c .wheel svg{position:static;width:100%;display:block;z-index:auto;transform:rotate(-90deg);overflow:visible}
+#c .wheel circle{fill:none;pointer-events:stroke;stroke-width:11;stroke-linecap:round;cursor:pointer;transition:opacity .15s,stroke-width .15s}
+#c .wheel circle.dim{opacity:.34}
+#c .wheel circle.selected{stroke-width:13}
+#c .middle{position:absolute;inset:19%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;pointer-events:none}
+#c .middle b{font-size:clamp(16px,1.9vw,22px)}
+#c .middle small{font-size:11px;line-height:1.4;color:#d4d8d1}
+#c .keys{display:grid;align-content:center;gap:0;min-width:0}
+#c .keys button{display:grid;grid-template-columns:9px auto 1fr;gap:6px;align-items:center;padding:12px 0 12px 5px;color:#edeee9;background:none;text-align:left;border-radius:0;font:600 13px Manrope,Arial,sans-serif}
+#c .keys button+button{border-top:1px solid #ffffff20}
+#c .keys b{font-size:13px;text-align:right}
+#c .keys i{width:7px;height:7px;background:var(--swatch);border-radius:50%}
+#c .keys button[aria-pressed=true] b,#c .keys button:hover b{color:var(--swatch)}
+#c .keys button:focus-visible{outline:2px solid white;outline-offset:2px}
+#c .exclusion{color:#cbcec9;font-weight:600;line-height:1.55;font-size:12px;text-align:center;padding:0 2px}
+#c .exclusion b{color:white}
+#c .balance .headline small{display:none}
+#c .fold{padding:18px 20px}
+#c .hold .body{padding:17px 21px}
+@media(max-width:1010px){#c .balance{padding-inline:20px}#c .balance .cta{margin-inline:-20px}#c .distribution{margin-inline:-2px;grid-template-columns:.94fr 1fr;gap:8px}#c .keys b,#c .keys button{font-size:12px}#c .balance>svg{width:65px}}
 </style>
 <nav></nav><main><div class="eyebrow">Кабинет креатора</div><h1>Мой заработок</h1><div id="view"></div><footer>Пример на 24 декабря · Время московское · Без отправки денег</footer></main>
 <script>
@@ -78,9 +104,39 @@ function payment(ok,fold=false) {
  if(fold)return '<section class="fold '+(ok?'ok':'')+'"><div class="text"><strong>'+label+' · '+gross+'</strong><small>'+note+'</small></div><div class="end">'+tag+'<small><b>'+net+'</b></small></div></section>';
  return '<section class="component '+(ok?'ok':'')+'"><div class="caption">'+label+'<b>'+gross+'</b></div><div class="body"><div class="pair"><strong>Заявка от '+date+'</strong>'+tag+'</div><div class="due">'+note+'</div><div class="pair"><span>'+(ok?'Получено':'К получению')+'</span><b class="net">'+net+'</b></div><div class="hint">Сеть BEP-20 · С учётом комиссий</div></div></section>';
 }
-const layouts=['<div id="a">'+hero+hold+payment(false)+payment(true)+'</div>','<div id="b" class="shell">'+hero+'<div class="panes">'+hold+payment(false)+payment(true)+'</div></div>','<div id="c">'+hero+'<div class="shell">'+hold+payment(false,true)+payment(true,true)+'</div></div>'];
-document.querySelector('nav').innerHTML=['А · Четыре блока','Б · Три колонки','В · Баланс и детали'].map((title,i)=>'<button data-mode="'+i+'">'+title+'</button>').join('');
-function show(i){document.querySelector('#view').innerHTML=layouts[i];document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mode===i)))}
+const parts=[['Баланс',120,'#ff712e'],['В холде',58,'#ffc471'],['В заявках',40,'#b3baff']];
+const total=parts.reduce((sum,p)=>sum+p[1],0);
+let offset=0;
+const arcs=parts.map(([name,value,color],i)=>{
+ const share=value*100/total;
+ const arc='<circle cx="60" cy="60" r="51" pathLength="100" stroke="'+color+'" stroke-dasharray="'+(share-4.9)+' 100" stroke-dashoffset="'+(-offset-2.45)+'" data-segment="'+i+'"><title>'+name+' · '+value+' $</title></circle>';
+ offset+=share;return arc;
+}).join('');
+const keys=parts.map(([name,value,color],i)=>'<button data-segment="'+i+'" aria-pressed="false" style="--swatch:'+color+'"><i></i><span>'+name+'</span><b>'+value+' $</b></button>').join('');
+const pie='<div class="distribution"><div class="wheel"><svg viewBox="0 0 120 120" aria-hidden="true">'+arcs+'</svg><div class="middle" aria-live="polite"></div></div><div class="keys">'+keys+'</div></div><div class="exclusion">Выплачено ранее · <b>30 $</b> до комиссий</div>';
+const withWheel=hero.replace('<div><strong>','<div class="headline"><strong>').replace('<div class="summary">',pie+'<div class="summary">');
+let selected=-1;
+function selectPart(n) {
+ selected=n;
+ const chosen=parts[n];
+ const target=document.querySelector('#c .middle');
+ if(!target)return;
+ target.innerHTML=chosen?'<small>'+chosen[0]+'</small><b>'+chosen[1]+' $</b><small>'+new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(chosen[1]*100/total)+'% от '+total+' $</small>':'<small>Всего</small><b>'+total+' $</b><small>До комиссий</small>';
+ document.querySelectorAll('[data-segment]').forEach(el=>{
+  const active=n===+el.dataset.segment;
+  if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',String(active));
+  else{el.classList.toggle('dim',n>=0&&!active);el.classList.toggle('selected',active)}
+ });
+}
+document.querySelector('#view').onclick=e=>{
+ const el=e.target.closest('[data-segment]');
+ if(!el)return;
+ const i=+el.dataset.segment;
+ selectPart(selected===i?-1:i);
+};
+const layouts=['<div id="a">'+hero+hold+payment(false)+payment(true)+'</div>','<div id="b" class="shell">'+hero+'<div class="panes">'+hold+payment(false)+payment(true)+'</div></div>','<div id="c">'+withWheel+'<div class="shell">'+hold+payment(false,true)+payment(true,true)+'</div></div>'];
+document.querySelector('nav').innerHTML=['А · Четыре блока','Б · Три колонки','В · Диаграмма'].map((title,i)=>'<button data-mode="'+i+'">'+title+'</button>').join('');
+function show(i){document.querySelector('#view').innerHTML=layouts[i];selectPart(-1);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mode===i)))}
 document.querySelector('nav').onclick=e=>{if(e.target.dataset.mode)show(+e.target.dataset.mode)};
-show(0);
+show(2);
 </script></html>
