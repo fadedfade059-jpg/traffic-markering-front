@@ -9,8 +9,10 @@ import Icon from '../shared/Icon/Icon';
 import { Empty, Retry } from './Desk';
 import { downloadSourceReport } from './videoExport';
 import { percent, registrationStats, sourceTotals } from './sourceReport.mjs';
+import { share, sourceSteps } from './acquisitionInsights.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './TrafficLinks.module.css';
+import insights from './AcquisitionInsights.module.css';
 
 const SORTS = {
   recent: 'Сначала новые ссылки',
@@ -19,6 +21,8 @@ const SORTS = {
   conversionPercent: 'По конверсии в регистрацию',
   creatorRegistrations: 'По числу креаторов',
   advertiserRegistrations: 'По числу рекламодателей',
+  creatorsWithApprovedVideos: 'По креаторам с одобрением',
+  advertisersWithActiveCampaigns: 'По рекламодателям с активным оффером',
 };
 
 function orderedLinks(rows, sort) {
@@ -129,7 +133,77 @@ function Activity({ funnel: f }) {
   );
 }
 
-function LinkRow({ item, days, disabled, onToggle }) {
+function Step({ item }) {
+  return (
+    <div className={insights.step} style={{ '--progress': item.conversion + '%' }}>
+      <dt>{item.label}</dt>
+      <dd>
+        {formatViews(item.reached)} из {formatViews(item.base)}
+        <strong>{rate(item.conversion)}</strong>
+      </dd>
+    </div>
+  );
+}
+
+function SourceSteps({ rows, total }) {
+  const [code, setCode] = useState('');
+  const selected = rows.find((row) => row.code === code);
+  const groups = sourceSteps((selected ?? total).funnel);
+  if (!rows.some((row) => row.funnel?.creatorRegistrations > 0 || row.funnel?.advertiserRegistrations > 0)) return null;
+  return (
+    <section className={insights.steps}>
+      <div className={styles.heading}>
+        <h3>После регистрации</h3>
+        {rows.length > 1 && (
+          <select className={ui.input} aria-label="Источник для сравнения этапов" value={selected?.code ?? ''}
+            onChange={(event) => setCode(event.target.value)}>
+            <option value="">Все источники</option>
+            {rows.map((row) => <option key={row.code} value={row.code}>{row.name}</option>)}
+          </select>
+        )}
+      </div>
+      {groups.length > 0 ? (
+        <>
+          <div className={insights.groups}>
+            {groups.map(({ title, steps, invited }) => {
+              const largest = steps.reduce((max, step) => step.gap > (max?.gap ?? 0) ? step : max, null);
+              return (
+                <div key={title}>
+                  <h4>{title}</h4>
+                  {steps.length > 0 && <dl>{steps.map((step) => <Step key={step.label} item={step} />)}</dl>}
+                  {largest && <p className={insights.gap}>{largest.gapLabel} · <strong>{formatViews(largest.gap)}</strong></p>}
+                  {invited && (
+                    <p className={insights.invited}>
+                      {invited.label} · {formatViews(invited.reached)} из {formatViews(invited.base)} · <strong>{rate(invited.conversion)}</strong>
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p>Период задаёт дату клика. Для каждой роли отмечаем, на каком этапе сейчас больше всего людей без следующего результата.
+            Видео могут ждать проверки. Офферы учитываем у текущего владельца, включая черновики и переданные кампании.</p>
+        </>
+      ) : <p>Недостаточно данных для сравнения этапов.</p>}
+    </section>
+  );
+}
+
+function Contribution({ item, total }) {
+  const clicks = share(item.periodVisits, total.periodVisits);
+  const registrations = share(registrationStats(item)?.registrations, registrationStats(total)?.registrations);
+  if (clicks == null && registrations == null) return null;
+  return (
+    <span>
+      {clicks != null && rate(clicks) + ' кликов'}
+      {clicks != null && registrations != null && ' · '}
+      {registrations != null && rate(registrations) + ' регистраций'}
+      {' по всем ссылкам'}
+    </span>
+  );
+}
+
+function LinkRow({ item, total, days, disabled, onToggle }) {
   const [expanded, setExpanded] = useState(false);
   const [showBot, setShowBot] = useState(false);
   const input = useRef(null);
@@ -151,6 +225,7 @@ function LinkRow({ item, days, disabled, onToggle }) {
       <Overview item={item} days={days}>
         <strong>{item.name}</strong>
         <span>{item.enabled ? 'Подсчёт включён' : 'На паузе'} · {formatDate(item.createdAt)}</span>
+        {total && <Contribution item={item} total={total} />}
       </Overview>
       <div className={styles.copy}>
         <input ref={input} value={link} readOnly aria-label={(link === website ? 'Ссылка на сайт «' : 'Ссылка на бота «') + item.name + '»'}
@@ -304,9 +379,11 @@ export default function TrafficLinks({ days }) {
             <Overview item={total} days={days}><strong>Все источники</strong></Overview>
           </div>
         )}
+        {rows?.length > 0 && !loadError && <SourceSteps rows={rows} total={total} />}
         {rows?.length > 0 && (
           <ul className={styles.list}>
             {orderedLinks(rows, sort).map((item) => <LinkRow key={item.code} item={item} days={days}
+              total={rows.length > 1 && !loadError ? total : null}
               disabled={busy || loading} onToggle={save} />)}
           </ul>
         )}
