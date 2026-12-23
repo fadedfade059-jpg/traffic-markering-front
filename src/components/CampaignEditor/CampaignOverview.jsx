@@ -117,7 +117,7 @@ const isPublished = (application) =>
 const actionClass = (status) =>
   status === 'REJECTED' ? ui.btnDanger : status === 'APPROVED' ? ui.btnPrimary : ui.btnSecondary;
 
-const CampaignOverview = ({ campaign, onReload }) => {
+const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   const navigate = useNavigate();
   const [applications, setApplications] = useState([]);
   const [applicationsLoading, setApplicationsLoading] = useState(true);
@@ -226,10 +226,16 @@ const CampaignOverview = ({ campaign, onReload }) => {
         </div>
         <div className={ui.pageHeadActions}>
           <CampaignMemo campaignId={campaign.id} title={campaign.title} disabled={deleting} />
-          <CampaignTransfer campaign={campaign} onTransferred={onReload} disabled={deleting} />
-          <button type="button" className={ui.btnDanger} onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Удаление…' : 'Удалить'}
-          </button>
+          <CampaignTransfer
+            campaign={campaign}
+            onTransferred={onTransferred}
+            disabled={deleting || busyApplicationId != null}
+          />
+          {!campaign.handedOff && !(campaign.transferredBudgetKopecks > 0) && !campaign.applicationsCount && (
+            <button type="button" className={ui.btnDanger} onClick={handleDelete} disabled={deleting}>
+              {deleting ? 'Удаление…' : 'Удалить'}
+            </button>
+          )}
           <Link to={`/app/campaigns/${campaign.id}/edit`} className={ui.btnPrimary}>
             Изменить объявление
           </Link>

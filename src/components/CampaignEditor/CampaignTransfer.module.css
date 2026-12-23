@@ -67,6 +67,8 @@
   flex-direction: column;
   gap: 6px;
   margin: 12px 0 0;
+  max-height: min(220px, 30dvh);
+  overflow: auto;
   padding: 0;
   list-style: none;
 }
@@ -130,4 +132,67 @@
 
 .budgetLabel {
   margin-top: 16px;
+}
+
+.summary {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-alt);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.summary dl {
+  display: grid;
+  gap: 6px;
+}
+
+.summary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.summary dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary p {
+  margin: 10px 0 0;
+  color: var(--color-muted);
+}
+
+.modes {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.modes label,
+.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  margin-top: 12px;
+}
+
+.modes input,
+.confirm input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-accent);
 }

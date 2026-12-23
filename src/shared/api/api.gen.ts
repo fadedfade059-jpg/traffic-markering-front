@@ -560,6 +560,12 @@ export interface CampaignDTO {
    * @format int64
    */
   remainingKopecks?: number;
+  /** Нижняя граница бюджета после передачи кампании, в центах. @format int64 */
+  transferredBudgetKopecks?: number;
+  /** Кампания уже передавалась с историей, в том числе при нулевом лимите. */
+  handedOff?: boolean;
+  /** Версия кампании для проверки перед сменой владельца. @format int64 */
+  version?: number;
   /** Статус: DRAFT, ACTIVE, PAUSED, COMPLETED */
   status?: string;
   /**

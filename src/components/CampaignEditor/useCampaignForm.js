@@ -4,7 +4,8 @@ import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { errorMessage } from '../../shared/auth';
 import { clearFieldError, hasErrors } from '../../shared/validation';
-import { formatIntInput, formatRubInput, formatRubles, kopecksToRub } from '../../shared/money';
+import { formatIntInput, formatRubInput, kopecksToRub } from '../../shared/money';
+import { campaignBudget } from './campaignBudget.mjs';
 import {
   FORM_FIELDS,
   MATERIALS_MAX,
@@ -305,29 +306,13 @@ const useCampaignForm = (initialCampaign) => {
 
   const dirty = FORM_FIELDS.some((key) => !sameValue(form[key], savedForm[key], key));
 
-  const savedBudgetKopecks = campaign.budgetKopecks ?? 0;
-  const spentKopecks = campaign.spentKopecks ?? 0;
-  const availableKopecks = wallet ? (wallet.balanceKopecks ?? 0) + savedBudgetKopecks : null;
+  const { savedBudgetKopecks, availableKopecks, budgetError } = campaignBudget({
+    campaign, wallet, ownsWallet, minBudgetKopecks: benchmarks?.minBudgetKopecks,
+  });
 
   const fillAvailableBudget = () => {
     if (availableKopecks == null) return;
     updateField('budgetRub', formatRubInput(kopecksToRub(availableKopecks)));
-  };
-
-  const budgetError = (budgetKopecks) => {
-    // Ноль — не ошибка: кампания встанет на паузу и запустится сама, когда бюджет выделят
-    if (budgetKopecks === 0 && spentKopecks === 0) return '';
-    const minBudgetKopecks = benchmarks?.minBudgetKopecks ?? 0;
-    if (budgetKopecks < minBudgetKopecks) {
-      return `Минимальный бюджет — ${formatRubles(minBudgetKopecks)}`;
-    }
-    if (budgetKopecks < spentKopecks) {
-      return `Нельзя опустить ниже уже начисленного: ${formatRubles(spentKopecks)}`;
-    }
-    if (ownsWallet && availableKopecks != null && budgetKopecks > availableKopecks) {
-      return `Не хватает средств в кошельке: доступно ${formatRubles(availableKopecks)}`;
-    }
-    return '';
   };
 
   const applySaved = (saved) => {

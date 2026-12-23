@@ -282,7 +282,7 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
           <CampaignMemo campaignId={editor.campaign.id} title={editor.form.title} disabled={busy} />
           <CampaignTransfer
             campaign={editor.campaign}
-            beforeOpen={async () => Boolean(await editor.save({ fields: current.fields }))}
+            beforeOpen={() => editor.save({ fields: current.fields })}
             onTransferred={onTransferred}
             disabled={busy}
           />
