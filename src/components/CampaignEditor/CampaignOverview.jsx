@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
@@ -10,6 +10,7 @@ import PlacementReview from '../shared/Placement/PlacementReview';
 import SegmentComparison from '../shared/SegmentComparison/SegmentComparison';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
+import { needsRevision, revisionLabel, statusDecision } from '../../shared/workRevision.mjs';
 import { DEFAULT_VIEW_REGION, viewRegionLabel } from '../../shared/viewRegion';
 import { formatRubles, formatViews } from '../../shared/money';
 import { formatDay } from '../../shared/dates';
@@ -126,10 +127,13 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   const [rejecting, setRejecting] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const latestRequest = useRef(0);
 
   const loadApplications = useCallback(async () => {
+    const request = ++latestRequest.current;
     try {
       const res = await apiClient.api.campaignApplications(campaign.id);
+      if (request !== latestRequest.current) return;
       if (!Array.isArray(res.data)) {
         setApplicationsError('Не удалось получить список откликов. Обновите данные.');
         return;
@@ -137,14 +141,15 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
       setApplications(res.data);
       setApplicationsError('');
     } catch (err) {
-      setApplicationsError(errorMessage(err, 'Не удалось загрузить отклики'));
+      if (request === latestRequest.current) setApplicationsError(errorMessage(err, 'Не удалось загрузить отклики'));
     } finally {
-      setApplicationsLoading(false);
+      if (request === latestRequest.current) setApplicationsLoading(false);
     }
   }, [campaign.id]);
 
   useEffect(() => {
     loadApplications();
+    return () => { latestRequest.current += 1; };
   }, [loadApplications]);
 
   const handleDelete = async () => {
@@ -161,18 +166,32 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   };
 
   const handleApplicationStatus = async (application, status, reason) => {
+    const request = statusDecision(application, status, reason);
+    if (!request) {
+      setRejecting(null);
+      toast.error('Проверьте актуальную карточку перед решением.');
+      await loadApplications();
+      return;
+    }
     if (status === 'REJECTED' && reason === undefined) {
       setRejecting(application);
       return;
     }
     setBusyApplicationId(application.id);
     try {
-      await apiClient.api.updateApplicationStatus(application.id, { status, reason });
+      await apiClient.api.updateApplicationStatus(application.id, request);
       setRejecting(null);
       toast.success(`Отклик: ${APPLICATION_STATUS_LABELS[status] || status}`);
       await Promise.all([loadApplications(), onReload()]);
     } catch (err) {
-      toast.error(errorMessage(err, 'Не удалось сменить статус отклика'));
+      if (err.response?.status === 409) {
+        setRejecting(null);
+        setApplicationsLoading(true);
+        toast.error('Решение не сохранено. Заявка изменилась, проверьте её заново.');
+        await loadApplications();
+      } else {
+        toast.error(errorMessage(err, 'Не удалось сменить статус отклика'));
+      }
     } finally {
       setBusyApplicationId(null);
     }
@@ -375,6 +394,8 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
           <ul className={styles.appList}>
             {applications.map((application) => {
               const open = expandedId === application.id;
+              const requested = needsRevision(application);
+              const revision = revisionLabel(application);
               return (
                 <li key={application.id} className={styles.appItem}>
                   <button
@@ -412,7 +433,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
                       )}
                       <FraudBadge status={application.fraudStatus} />
                       <span className={APPLICATION_CHIP[application.status] || ui.chipOutline}>
-                        {application.statusDescription ||
+                        {revision || application.statusDescription ||
                           APPLICATION_STATUS_LABELS[application.status] ||
                           application.status || 'Статус неизвестен'}
                       </span>
@@ -448,7 +469,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
                         />
                       )}
                       {application.creatorId != null && <CreatorSocials userId={application.creatorId} />}
-                      {application.fraudStatus === 'SUSPICIOUS' && (
+                      {!requested && application.fraudStatus === 'SUSPICIOUS' && (
                         <p className={ui.hintWarn}>
                           Антифрод заметил признаки накрутки: деньги креатору заморожены до решения
                           платформы. Вы можете отклонить отклик сами.
@@ -460,21 +481,27 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
                         </p>
                       )}
                       <FraudFlags flags={application.fraudFlags} />
-                      <div className={styles.appActions}>
-                        {APPLICATION_ACTIONS.filter((action) => action.status !== application.status).map(
-                          (action) => (
-                            <button
-                              key={action.status}
-                              type="button"
-                              className={`${actionClass(action.status)} ${ui.btnSmall}`}
-                              onClick={() => handleApplicationStatus(application, action.status)}
-                              disabled={busyApplicationId === application.id}
-                            >
-                              {action.label}
-                            </button>
-                          )
-                        )}
-                      </div>
+                      {requested ? (
+                        <p className={styles.appMeta}>
+                          Ждём новую запись статистики. Решение по ролику можно принять после исправления.
+                        </p>
+                      ) : (
+                        <div className={styles.appActions}>
+                          {APPLICATION_ACTIONS.filter((action) => action.status !== application.status).map(
+                            (action) => (
+                              <button
+                                key={action.status}
+                                type="button"
+                                className={`${actionClass(action.status)} ${ui.btnSmall}`}
+                                onClick={() => handleApplicationStatus(application, action.status)}
+                                disabled={busyApplicationId === application.id}
+                              >
+                                {action.label}
+                              </button>
+                            )
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </li>

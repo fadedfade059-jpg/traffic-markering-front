@@ -7,6 +7,7 @@ import Skeleton from '../Skeleton/Skeleton';
 import Icon from '../Icon/Icon';
 import { formatRubles, formatViews } from '../../../shared/money';
 import { APPLICATION_STATUS_LABELS, PLATFORM_LABELS } from '../../../shared/dictionaries';
+import { revisionLabel } from '../../../shared/workRevision.mjs';
 import { formatDay, periodState } from '../../../shared/dates';
 import { DEFAULT_VIEW_REGION, isWorldRegion, viewRegionLabel } from '../../../shared/viewRegion';
 import styles from './CampaignCard.module.css';
@@ -76,7 +77,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
             {application && (
               <span className={styles.applied}>
                 <Icon name="check" size={12} />
-                Вы откликнулись · {APPLICATION_STATUS_LABELS[application.status] || application.status}
+                Вы откликнулись · {revisionLabel(application) || APPLICATION_STATUS_LABELS[application.status] || application.status}
               </span>
             )}
             <p className={styles.kicker}>

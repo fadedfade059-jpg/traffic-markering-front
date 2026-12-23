@@ -9,7 +9,9 @@ import {
 } from '../../../shared/statsRecording';
 
 /** Запись экрана из аналитики площадки: менеджер на модерации сверяет просмотры, гео и возраст */
-const StatsRecordingPicker = ({ value, onChange, disabled = false, optional = false, onUploadingChange }) => (
+const StatsRecordingPicker = ({
+  value, onChange, disabled = false, optional = false, onUploadingChange, upload = uploadStatsRecording,
+}) => (
   <ProofPicker
     value={value}
     onChange={onChange}
@@ -18,7 +20,7 @@ const StatsRecordingPicker = ({ value, onChange, disabled = false, optional = fa
     hint={optional ? 'MP4, MOV или WebM до 200 МБ. Бот добавит запись или ссылку на неё в карточку.' : STATS_RECORDING_HINT}
     onUploadingChange={onUploadingChange}
     validate={statsRecordingTypeError}
-    upload={uploadStatsRecording}
+    upload={upload}
     accept={STATS_ACCEPT}
   />
 );

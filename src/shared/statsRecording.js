@@ -1,5 +1,6 @@
 import axios from 'axios';
 import apiClient from '../apiClient';
+import { revisionUpload } from './workRevision.mjs';
 
 const STATS_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
 const STATS_MAX_BYTES = 200 * 1024 * 1024;
@@ -12,19 +13,32 @@ export const statsRecordingTypeError = (file) => {
   return '';
 };
 
-// Запись экрана со статистикой ролика — прямо в хранилище; наружу отдаём ключ для подачи
-export const uploadStatsRecording = async (file, onProgress) => {
-  const res = await apiClient.api.presignStatsRecording({
-    filename: file.name,
-    contentType: file.type,
-  });
-  await axios.put(res.data.uploadUrl, file, {
+// Запись статистики отправляется прямо в хранилище. В заявку передаём только ключ.
+const putRecording = async (file, onProgress, { uploadUrl, key }) => {
+  if (!uploadUrl || !key) throw new Error('Не удалось получить ссылку для загрузки записи');
+  await axios.put(uploadUrl, file, {
     headers: { 'Content-Type': file.type },
     onUploadProgress: (event) => {
       if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
     },
   });
-  return res.data.key;
+  return key;
+};
+
+export const uploadStatsRecording = async (file, onProgress) => {
+  const { data } = await apiClient.api.presignStatsRecording({
+    filename: file.name,
+    contentType: file.type,
+  });
+  return putRecording(file, onProgress, data);
+};
+
+export const uploadRevisionRecording = async (work, file, onProgress) => {
+  if (!file.size) throw new Error('Запись пустая. Выберите другой файл.');
+  const request = revisionUpload(work, file);
+  if (!request) throw new Error('Обновите список работ и проверьте запрос на доработку.');
+  const { data } = await apiClient.api.presignRevision(work.id, request);
+  return putRecording(file, onProgress, data);
 };
 
 export const STATS_RECORDING_LABEL = 'Запись экрана со статистикой ролика *';
