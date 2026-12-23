@@ -710,6 +710,19 @@ export interface ApplicationVideoRequestDTO {
   statsRecordingKey?: string;
 }
 
+/** Загрузка новой записи статистики для текущей доработки */
+export interface ApplicationRevisionUploadRequestDTO {
+  filename: string;
+  contentType: string;
+  revisionCount: number;
+}
+
+/** Исправление статистики без повторной подачи ролика */
+export interface ApplicationRevisionRequestDTO {
+  statsRecordingKey: string;
+  revisionCount: number;
+}
+
 /** Отклик креатора: и в списке заказчика, и в списке креатора */
 export interface ApplicationDTO {
   /** @format uuid */
@@ -799,6 +812,12 @@ export interface ApplicationDTO {
   moderatedByName?: string;
   /** Причина отказа; есть только у REJECTED */
   rejectionReason?: string;
+  /** Когда запросили новую запись статистики, ISO-8601. null после исправления */
+  revisionRequestedAt?: string | null;
+  /** Замечание для креатора */
+  revisionReason?: string | null;
+  /** Номер последнего запроса исправлений, 0 до первого запроса */
+  revisionCount?: number;
   /**
    * На сколько процентов снижена выплата (1–99), иначе null
    * @format int32
@@ -2285,6 +2304,8 @@ export interface ApplicationStatusUpdateRequestDTO {
    * @example "Ролик не по брифу"
    */
   reason?: string;
+  /** Номер доработки в просмотренной карточке. До первого запроса передаём 0 */
+  revisionCount?: number;
 }
 
 /** Решение модератора или заказчика по одной надбавке */
@@ -3528,6 +3549,36 @@ export class Api<
     ) =>
       this.request<ApplicationDTO, any>({
         path: `/api/applications/${id}/video`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /** Получить ссылку для загрузки новой записи статистики */
+    presignRevision: (
+      id: string,
+      data: ApplicationRevisionUploadRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<PresignUploadResponseDTO, any>({
+        path: `/api/applications/${id}/revision/presign`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /** Отправить исправленную статистику на повторную проверку */
+    submitRevision: (
+      id: string,
+      data: ApplicationRevisionRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<ApplicationDTO, any>({
+        path: `/api/applications/${id}/revision`,
         method: "PUT",
         body: data,
         secure: true,

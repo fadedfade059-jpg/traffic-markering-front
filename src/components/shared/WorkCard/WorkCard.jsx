@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FraudBadge } from '../FraudBadge/FraudBadge';
 import Skeleton from '../Skeleton/Skeleton';
 import { formatRubles, formatViews } from '../../../shared/money';
 import { PLATFORM_LABELS, formatDate } from '../../../shared/dictionaries';
 import { isAwaitingVideo, videoReminder } from '../../../shared/workReminder';
+import { needsRevision, revisionLabel } from '../../../shared/workRevision.mjs';
 import PlacementWork from '../Placement/PlacementWork';
+import StatsRevision from './StatsRevision';
 import ui from '../../../shared/ui.module.css';
 import styles from './WorkCard.module.css';
 
@@ -60,7 +62,11 @@ const hintOf = (application) => {
   }
 };
 
-const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
+const WorkCard = ({ application, onWithdraw, onChanged, onRevised, busy = false }) => {
+  const [editingRound, setEditingRound] = useState(null);
+  const requested = needsRevision(application);
+  const revision = revisionLabel(application);
+  const editing = requested && editingRound === application.revisionCount;
   const snapshot = Boolean(application.placement);
   const reduced = ['APPROVED', 'COMPLETED'].includes(application.status) && application.payoutReductionPercent > 0;
   const stage = stageOf(application);
@@ -97,7 +103,8 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
         </div>
         <div className={styles.badges}>
           <FraudBadge status={application.fraudStatus} />
-          <span className={chip.className}>{chip.label}</span>
+          {revision && <span className={requested ? ui.chipWarning : ui.chipOutline}>{revision}</span>}
+          {!requested && <span className={chip.className}>{chip.label}</span>}
         </div>
       </div>
 
@@ -109,7 +116,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
               index < stage ? styles.stageDone : index === stage ? styles.stageCurrent : ''
             }`}
           >
-            {label}
+            {index === 1 && application.status === 'PENDING' ? (requested ? 'Доработка' : 'Проверка') : label}
           </li>
         ))}
       </ol>
@@ -156,7 +163,17 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
           {application.payoutReductionReason && ` ${application.payoutReductionReason}`}
         </p>
       )}
-      {reminder ? (
+      {requested ? (
+        <StatsRevision
+          key={application.revisionCount}
+          work={application}
+          editing={editing}
+          setEditing={(open) => setEditingRound(open ? application.revisionCount : null)}
+          busy={busy}
+          onChanged={onChanged}
+          onRevised={onRevised}
+        />
+      ) : reminder ? (
         <p className={`${styles.reminder} ${styles[`reminder_${reminder.tone}`] || ''}`}>
           {reminder.text}
         </p>
@@ -184,7 +201,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
               Открыть оффер
             </Link>
           )}
-          {onWithdraw && (application.status === 'PENDING' || awaitingVideo) && (
+          {onWithdraw && !editing && (application.status === 'PENDING' || awaitingVideo) && (
             <button
               type="button"
               className={`${ui.btnDanger} ${ui.btnSmall}`}

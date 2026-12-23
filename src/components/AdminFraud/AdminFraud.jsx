@@ -12,6 +12,7 @@ import { errorMessage } from '../../shared/auth';
 import AdminListSkeleton from './AdminListSkeleton';
 import { formatRubles, formatViews } from '../../shared/money';
 import { APPLICATION_STATUS_LABELS, PLATFORM_LABELS, formatDate } from '../../shared/dictionaries';
+import { revisionLabel } from '../../shared/workRevision.mjs';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
 import styles from './AdminFraud.module.css';
@@ -258,7 +259,7 @@ const AdminFraud = () => {
                     <div className={styles.badges}>
                       <FraudBadge status={application.fraudStatus} score={application.fraudScore} showClean />
                       <span className={ui.chipOutline}>
-                        {APPLICATION_STATUS_LABELS[application.status] || application.status}
+                        {revisionLabel(application) || APPLICATION_STATUS_LABELS[application.status] || application.status}
                       </span>
                     </div>
                   </div>

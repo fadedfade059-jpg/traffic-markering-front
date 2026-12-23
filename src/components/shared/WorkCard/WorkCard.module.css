@@ -139,6 +139,32 @@
   overflow-wrap: anywhere;
 }
 
+.revision {
+  composes: reminder;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.revisionReason {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.revisionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.revision :is(button, label) {
+  justify-self: start;
+  white-space: normal;
+  min-height: 44px;
+}
+
 .warn {
   margin: 0;
   font-size: 0.82rem;
@@ -218,6 +244,12 @@
 }
 
 @media (max-width:600px) {
+  .revision {
+    padding: 12px;
+  }
+  .revision :is(button, label) {
+    width: 100%;
+  }
   .card {
     padding: 16px;
   }

@@ -6,6 +6,7 @@ import AdminListSkeleton from '../AdminFraud/AdminListSkeleton';
 import RejectDialog from '../shared/RejectDialog/RejectDialog';
 import PlacementReview from '../shared/Placement/PlacementReview';
 import { errorMessage } from '../../shared/auth';
+import { needsRevision, revisionLabel, statusDecision } from '../../shared/workRevision.mjs';
 import { useSession } from '../../shared/session';
 import ModeratorRoster from './ModeratorRoster';
 import ModerationTests from './ModerationTests';
@@ -84,9 +85,16 @@ const ModerationPage = ({ role }) => {
 
   const decide = async (application, status, reason) => {
     if (busyId != null) return;
+    const request = statusDecision(application, status, reason);
+    if (!request) {
+      setRejecting(null);
+      toast.error('Проверьте актуальную карточку перед решением.');
+      await load();
+      return;
+    }
     setBusyId(application.id);
     try {
-      await apiClient.instance.patch(`${MODERATION_URL}/${application.id}`, { status, reason });
+      await apiClient.instance.patch(`${MODERATION_URL}/${application.id}`, request);
       toast.success(`${application.publicId}: ${status === 'APPROVED' ? 'одобрен' : 'отклонён'}`);
       setRejecting(null);
       if (application.placement && status === 'APPROVED') {
@@ -98,7 +106,13 @@ const ModerationPage = ({ role }) => {
         setItems((current) => current.filter((item) => item.id !== application.id));
       }
     } catch (err) {
-      toast.error(errorMessage(err, 'Не удалось сохранить решение'));
+      if (err.response?.status === 409) {
+        setRejecting(null);
+        setLoading(true);
+        toast.error('Решение не сохранено. Заявка изменилась, проверьте её заново.');
+      } else {
+        toast.error(errorMessage(err, 'Не удалось сохранить решение'));
+      }
       await load();
     } finally {
       setBusyId(null);
@@ -168,6 +182,8 @@ const ModerationPage = ({ role }) => {
           <ul className={styles.list}>
             {items.map((application) => {
               const busy = busyId != null;
+              const revision = revisionLabel(application);
+              const requested = needsRevision(application);
               const reduced = ['APPROVED', 'COMPLETED'].includes(application.status)
                 && application.payoutReductionPercent > 0;
               return (
@@ -183,6 +199,7 @@ const ModerationPage = ({ role }) => {
                     <div className={styles.badges}>
                       <CampaignMemo campaignId={application.campaignId} title={application.campaignTitle} disabled={busy} />
                       <FraudBadge status={application.fraudStatus} score={application.fraudScore} />
+                      {revision && <span className={requested ? ui.chipWarning : ui.chipOutline}>{revision}</span>}
                       <span className={ui.chipOutline}>{application.publicId}</span>
                     </div>
                   </div>
@@ -200,7 +217,7 @@ const ModerationPage = ({ role }) => {
                     за 1 000 просмотров
                     {application.contentTopic ? ` · ${application.contentTopic}` : ''}
                     {application.views != null && ` · ${formatViews(application.views)} просмотров`}
-                    {' · подан '}
+                    {revision ? ' · обновлён ' : ' · подан '}
                     {formatDate(application.updatedAt || application.createdAt)}
                   </p>
 
@@ -226,6 +243,11 @@ const ModerationPage = ({ role }) => {
                   )}
 
                   {application.comment && <p className={styles.review}>{application.comment}</p>}
+                  {requested && (
+                    <p className={styles.review}>
+                      Ждём новую запись статистики от креатора. {application.revisionReason}
+                    </p>
+                  )}
 
                   {reduced && (
                     <p className={styles.review}>
@@ -235,7 +257,7 @@ const ModerationPage = ({ role }) => {
                   )}
                   {application.placement && <PlacementReview application={application} onChanged={load} />}
 
-                  {application.status === 'PENDING' && (
+                  {application.status === 'PENDING' && !requested && (
                   <div className={styles.actions}>
                     <button
                       type="button"

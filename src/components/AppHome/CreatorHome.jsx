@@ -9,6 +9,8 @@ import { formatRubles, formatViews, signedRubles } from '../../shared/money';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatShortDate } from '../../shared/dates';
 import WorkCard, { WorkCardSkeleton } from '../shared/WorkCard/WorkCard';
+import useCreatorApplications from '../CreatorApplications/useCreatorApplications';
+import { workPriority } from '../../shared/workRevision.mjs';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import ui from '../../shared/ui.module.css';
@@ -16,7 +18,6 @@ import styles from './AppHome.module.css';
 
 const LOADERS = {
   earnings: () => apiClient.api.myEarnings(),
-  applications: () => apiClient.api.myApplications(),
   operations: () => apiClient.api.myOperations(),
   accounts: () => apiClient.instance.get('/api/social/accounts'),
 };
@@ -26,14 +27,12 @@ const SKELETON_ACCRUALS = 3;
 
 const isActiveWork = (row) =>
   row.status === 'IN_PROGRESS' || row.status === 'PENDING' || row.status === 'APPROVED';
-const awaitingFirst = (a, b) =>
-  Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS');
 const isFinishedWork = (row) => row.status === 'COMPLETED' || row.status === 'REJECTED';
 
 const CreatorHome = () => {
   const userName = apiClient.getJwtMetadata()?.name;
   const earnings = useRequest(true, LOADERS.earnings);
-  const applications = useRequest(true, LOADERS.applications);
+  const applications = useCreatorApplications();
   const operations = useRequest(true, LOADERS.operations);
   const accounts = useRequest(true, LOADERS.accounts);
   const [tab, setTab] = useState('active');
@@ -43,7 +42,7 @@ const CreatorHome = () => {
   const stats = applicationStats(rows);
   const activeRows = rows.filter(isActiveWork);
   const finishedRows = rows.filter(isFinishedWork);
-  const shown = (tab === 'active' ? [...activeRows].sort(awaitingFirst) : finishedRows).slice(0, 3);
+  const shown = (tab === 'active' ? activeRows.sort(workPriority) : finishedRows).slice(0, 3);
 
   const accruals = asList(operations.data)
     .filter((row) => row.type === 'EARNING')
@@ -73,6 +72,13 @@ const CreatorHome = () => {
         </div>
       </header>
 
+      {stats.revisions > 0 && (
+        <Link to="/app/applications" className={styles.attention}>
+          <span className={styles.attentionCount}>{stats.revisions}</span>
+          <span>На доработке · нужна новая запись статистики</span>
+          <span className={styles.attentionArrow}><Icon name="arrowRight" size={16} /></span>
+        </Link>
+      )}
       {stats.awaitingVideo > 0 && (
         <Link to="/app/applications" className={styles.attention}>
           <span className={styles.attentionCount}>{stats.awaitingVideo}</span>
@@ -210,7 +216,9 @@ const CreatorHome = () => {
             </Link>
           </div>
         ) : (
-          shown.map((row) => <WorkCard key={row.id} application={row} />)
+          shown.map((row) => (
+            <WorkCard key={row.id} application={row} onChanged={applications.reload} onRevised={applications.applyRevision} />
+          ))
         )}
       </div>
 

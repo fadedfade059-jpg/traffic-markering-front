@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
@@ -8,6 +8,9 @@ import Skeleton from '../shared/Skeleton/Skeleton';
 import Icon from '../shared/Icon/Icon';
 import { plural } from '../AppHome/homeStats';
 import { isAwaitingVideo, videoReminder } from '../../shared/workReminder';
+import { workPriority } from '../../shared/workRevision.mjs';
+import { errorMessage } from '../../shared/auth';
+import useCreatorApplications from './useCreatorApplications';
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorApplications.module.css';
 
@@ -17,7 +20,6 @@ const isActiveWork = (application) =>
   application.status === 'IN_PROGRESS' ||
   application.status === 'PENDING' ||
   application.status === 'APPROVED';
-const awaitingFirst = (a, b) => Number(isAwaitingVideo(b)) - Number(isAwaitingVideo(a));
 const isFinishedWork = (application) =>
   application.status === 'COMPLETED' || application.status === 'REJECTED';
 
@@ -36,30 +38,11 @@ const EMPTY_TITLE = {
 };
 
 const CreatorApplications = () => {
-  const [applications, setApplications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: applications, error, loading, reload: loadApplications, applyRevision } = useCreatorApplications();
   const [refreshing, setRefreshing] = useState(false);
-  const [pageError, setPageError] = useState('');
+  const pageError = error && errorMessage(error, 'Не удалось загрузить работы');
   const [busyId, setBusyId] = useState(null);
   const [tab, setTab] = useState('active');
-
-  const loadApplications = useCallback(async () => {
-    try {
-      const res = await apiClient.api.myApplications();
-      setApplications(Array.isArray(res.data) ? res.data : []);
-      setPageError('');
-    } catch (err) {
-      setPageError(
-        err?.response?.data?.message || err?.message || 'Не удалось загрузить работы'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadApplications();
-  }, [loadApplications]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -96,7 +79,7 @@ const CreatorApplications = () => {
     0
   );
   const activeTab = TABS.find((item) => item.id === tab) || TABS[0];
-  const shown = applications.filter(activeTab.match).sort(awaitingFirst);
+  const shown = applications.filter(activeTab.match).sort(workPriority);
   const awaiting = applications
     .filter(isAwaitingVideo)
     .filter((application) => videoReminder(application).tone !== 'closed');
@@ -138,9 +121,9 @@ const CreatorApplications = () => {
           <span className={ui.statNote}>откликов на офферы</span>
         </div>
         <div className={ui.stat}>
-          <span className={ui.statLabel}>В работе</span>
+          <span className={ui.statLabel}>Одобрено</span>
           <span className={ui.statValue}>{loading ? <Skeleton width="2ch" /> : approvedCount}</span>
-          <span className={ui.statNote}>одобрено брендом</span>
+          <span className={ui.statNote}>включая завершённые работы</span>
         </div>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Заработано</span>
@@ -207,6 +190,7 @@ const CreatorApplications = () => {
               application={application}
               onWithdraw={handleWithdraw}
               onChanged={loadApplications}
+              onRevised={applyRevision}
               busy={busyId === application.id}
             />
           ))}

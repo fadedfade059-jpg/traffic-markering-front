@@ -1,4 +1,5 @@
 import { totalPayout } from '../../shared/payoutQueue.mjs';
+import { needsRevision } from '../../shared/workRevision.mjs';
 
 // Формулы домашней страницы кабинета: числа в полосах состояния и строки
 // «требует внимания». Чистые функции без React, чтобы их можно было проверить
@@ -73,7 +74,8 @@ export const applicationStats = (rows) => {
   return {
     approved: countBy(list, (row) => row.status === 'APPROVED'),
     awaitingVideo: countBy(list, (row) => row.status === 'IN_PROGRESS'),
-    pending: countBy(list, (row) => row.status === 'PENDING'),
+    pending: countBy(list, (row) => row.status === 'PENDING' && !needsRevision(row)),
+    revisions: countBy(list, needsRevision),
     // Просмотры считаем только по одобренным и завершённым: у отклонённых
     // и ожидающих их либо нет, либо они не оплачиваются.
     views: sumBy(
