@@ -141,7 +141,7 @@ const AdminFraud = () => {
       setReviewQuote(null);
       toast.success(data.creditNowKopecks
         ? `В кошелёк зачислено ${formatRubles(data.creditNowKopecks)}`
-        : 'Начисление обновлено. Зачисление в кошелёк пройдёт после проверки и холда.');
+        : 'Начисление обновлено. Для зачисления нужны 120 часов с одобрения ролика, проверка и выполнение условий оффера.');
       await load();
     } catch (err) {
       if (restore && !restore.confirmation && err?.response?.status === 400) throw err;

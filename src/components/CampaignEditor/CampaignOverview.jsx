@@ -10,6 +10,8 @@ import PlacementReview from '../shared/Placement/PlacementReview';
 import SegmentComparison from '../shared/SegmentComparison/SegmentComparison';
 import { FraudBadge, FraudFlags, TrustBadge } from '../shared/FraudBadge/FraudBadge';
 import { errorMessage } from '../../shared/auth';
+import { advertiserApplication } from '../../shared/adminOffers.mjs';
+import { budgetUsagePercent, campaignAvailability } from '../../shared/offerAvailability.mjs';
 import { needsRevision, revisionLabel, statusDecision } from '../../shared/workRevision.mjs';
 import { DEFAULT_VIEW_REGION, viewRegionLabel } from '../../shared/viewRegion';
 import { formatRubles, formatViews } from '../../shared/money';
@@ -118,7 +120,7 @@ const isPublished = (application) =>
 const actionClass = (status) =>
   status === 'REJECTED' ? ui.btnDanger : status === 'APPROVED' ? ui.btnPrimary : ui.btnSecondary;
 
-const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
+const CampaignOverview = ({ campaign, onReload, onTransferred, preview = false }) => {
   const navigate = useNavigate();
   const [applications, setApplications] = useState([]);
   const [applicationsLoading, setApplicationsLoading] = useState(true);
@@ -138,14 +140,14 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
         setApplicationsError('Не удалось получить список откликов. Обновите данные.');
         return;
       }
-      setApplications(res.data);
+      setApplications(preview ? res.data.map(advertiserApplication) : res.data);
       setApplicationsError('');
     } catch (err) {
       if (request === latestRequest.current) setApplicationsError(errorMessage(err, 'Не удалось загрузить отклики'));
     } finally {
       if (request === latestRequest.current) setApplicationsLoading(false);
     }
-  }, [campaign.id]);
+  }, [campaign.id, preview]);
 
   useEffect(() => {
     loadApplications();
@@ -153,6 +155,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   }, [loadApplications]);
 
   const handleDelete = async () => {
+    if (preview) return;
     if (!window.confirm(`Удалить кампанию «${campaign.title || 'Без названия'}»?`)) return;
     setDeleting(true);
     try {
@@ -166,6 +169,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   };
 
   const handleApplicationStatus = async (application, status, reason) => {
+    if (preview) return;
     const request = statusDecision(application, status, reason);
     if (!request) {
       setRejecting(null);
@@ -198,6 +202,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
   };
 
   const { budgetKopecks, spentKopecks, remainingKopecks, totalViews } = campaign;
+  const { notice } = campaignAvailability(campaign);
   const hasBudgetStats = budgetKopecks != null && spentKopecks != null;
   const rate = campaignRate(campaign);
   const created = timestamp(campaign.createdAt);
@@ -207,9 +212,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
     ? new Set(published.map((row) => row.creatorId)).size
     : null;
   const cpv = totalViews > 0 && spentKopecks != null ? spentKopecks / totalViews : null;
-  const budgetPercent = budgetKopecks > 0 && spentKopecks != null
-    ? Math.min(100, Math.round((spentKopecks / budgetKopecks) * 100))
-    : null;
+  const budgetPercent = budgetUsagePercent(spentKopecks, budgetKopecks);
   const funnel = [
     { label: 'Отклики', value: applications.length },
     { label: 'Одобрено', value: published.length },
@@ -222,9 +225,11 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
 
   return (
     <div className={`${ui.page} ${layout.overview}`}>
-      <Link to="/app/campaigns" className={ui.backLink}>
-        <Icon name="arrowLeft" size={16} /> Мои кампании
-      </Link>
+      {!preview && (
+        <Link to="/app/campaigns" className={ui.backLink}>
+          <Icon name="arrowLeft" size={16} /> Мои кампании
+        </Link>
+      )}
 
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
@@ -235,15 +240,15 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
               {campaignStatusLabel(campaign)}
             </span>
             {created && <span>создана {created}</span>}
-            {canTransferCampaigns() && campaign.customerName && <span>владелец {campaign.customerName}</span>}
-            {campaign.publicId && campaign.status === 'ACTIVE' && (
+            {!preview && canTransferCampaigns() && campaign.customerName && <span>владелец {campaign.customerName}</span>}
+            {!preview && campaign.publicId && campaign.status === 'ACTIVE' && (
               <Link to={`/campaigns/${campaign.publicId}`} className={ui.linkAccent}>
                 Как видят креаторы <Icon name="arrowRight" size={16} />
               </Link>
             )}
           </p>
         </div>
-        <div className={ui.pageHeadActions}>
+        {!preview && <div className={ui.pageHeadActions}>
           <CampaignMemo campaignId={campaign.id} title={campaign.title} disabled={deleting} />
           <CampaignTransfer
             campaign={campaign}
@@ -258,16 +263,17 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
           <Link to={`/app/campaigns/${campaign.id}/edit`} className={ui.btnPrimary}>
             Изменить объявление
           </Link>
-        </div>
+        </div>}
       </header>
 
+      {notice && <p className={styles.waitingBudgetBanner} role="status">{notice}</p>}
       {budgetKopecks != null && waitsForBudget(campaign) && (
         <p className={styles.waitingBudgetBanner}>
           Бюджет равен нулю. Кампания на паузе и скрыта от авторов. Пополните кошелёк и
           укажите бюджет для автоматического запуска.{' '}
-          <Link to={`/app/campaigns/${campaign.id}/edit`} className={ui.linkAccent}>
+          {!preview && <Link to={`/app/campaigns/${campaign.id}/edit`} className={ui.linkAccent}>
             Указать бюджет <Icon name="arrowRight" size={16} />
-          </Link>
+          </Link>}
         </p>
       )}
 
@@ -357,7 +363,9 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
         </section>
       </div>
 
-      <SegmentComparison publicId={campaign.publicId} owner className={styles.segment} />
+      {campaign.publicId && (!preview || campaign.status === 'ACTIVE') && (
+        <SegmentComparison publicId={campaign.publicId} owner className={styles.segment} />
+      )}
 
       <div className={ui.sectionHead}>
         <h2 className={ui.sectionTitle}>Отклики креаторов</h2>
@@ -386,7 +394,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
           <div className={styles.noApplications} role="status">
             <h3 className={ui.emptyTitle}>Пока нет откликов</h3>
             <p className={ui.emptyText}>Когда авторы откликнутся, здесь появятся их работы и статусы проверки.</p>
-            {campaign.publicId && campaign.status === 'ACTIVE' && (
+            {!preview && campaign.publicId && campaign.status === 'ACTIVE' && (
               <Link to={`/campaigns/${campaign.publicId}`} className={ui.btnSecondary}>Открыть оффер</Link>
             )}
           </div>
@@ -465,14 +473,15 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
                       {application.placement && (
                         <PlacementReview
                           application={application}
-                          onChanged={() => Promise.all([loadApplications(), onReload()])}
+                          readOnly={preview}
+                          onChanged={preview ? undefined : () => Promise.all([loadApplications(), onReload()])}
                         />
                       )}
                       {application.creatorId != null && <CreatorSocials userId={application.creatorId} />}
                       {!requested && application.fraudStatus === 'SUSPICIOUS' && (
                         <p className={ui.hintWarn}>
                           Антифрод заметил признаки накрутки: деньги креатору заморожены до решения
-                          платформы. Вы можете отклонить отклик сами.
+                          платформы.{!preview && ' Вы можете отклонить отклик сами.'}
                         </p>
                       )}
                       {application.fraudStatus === 'FRAUD' && (
@@ -485,7 +494,7 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
                         <p className={styles.appMeta}>
                           Ждём новую запись статистики. Решение по ролику можно принять после исправления.
                         </p>
-                      ) : (
+                      ) : !preview && (
                         <div className={styles.appActions}>
                           {APPLICATION_ACTIONS.filter((action) => action.status !== application.status).map(
                             (action) => (
@@ -511,12 +520,12 @@ const CampaignOverview = ({ campaign, onReload, onTransferred }) => {
         )}
       </section>
 
-      <RejectDialog
+      {!preview && <RejectDialog
         subject={rejecting && [rejecting.creatorName || 'Автор', rejecting.publicId].filter(Boolean).join(' · ')}
         busy={rejecting != null && busyApplicationId === rejecting.id}
         onCancel={() => setRejecting(null)}
         onConfirm={(reason) => handleApplicationStatus(rejecting, 'REJECTED', reason)}
-      />
+      />}
     </div>
   );
 };

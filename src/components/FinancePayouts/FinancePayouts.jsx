@@ -5,6 +5,7 @@ import Skeleton from '../shared/Skeleton/Skeleton';
 import Icon from '../shared/Icon/Icon';
 import useLiveOperations from '../../shared/useLiveOperations';
 import { payoutFee } from '../../shared/payout.mjs';
+import { PAYOUT_TIMING } from '../../shared/payoutTiming.mjs';
 import { pendingFirst, splitPayoutQueue, totalPayout } from '../../shared/payoutQueue.mjs';
 import PayoutBot from './PayoutBot';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
@@ -57,6 +58,7 @@ const FinancePayouts = () => {
               'Нет заявок, которые ждут отправки.'
             )}
           </p>
+          <p className={ui.hint}>{PAYOUT_TIMING}</p>
         </div>
         <button type="button" className={ui.btnSecondary} onClick={load} disabled={loading}>
           <Icon name="refresh" size={16} /> Обновить

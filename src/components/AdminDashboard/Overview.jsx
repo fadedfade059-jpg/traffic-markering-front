@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatRubles, formatViews as count } from '../../shared/money';
 import { formatDate } from '../../shared/dictionaries';
+import { budgetUsagePercent } from '../../shared/offerAvailability.mjs';
 import { errorMessage } from '../../shared/auth';
 import Icon from '../shared/Icon/Icon';
 import DailyDigest from './DailyDigest';
@@ -40,7 +41,7 @@ function download(data) {
 
 function Current({ queue: q, funds: f, onSelect }) {
   const segments = queueSegments(q);
-  const spend = percent(f.activeSpentKopecks, f.activeBudgetKopecks);
+  const spend = budgetUsagePercent(f.activeSpentKopecks, f.activeBudgetKopecks, 1);
   return (
     <div className={css.panels}>
       <section className={ui.card}>

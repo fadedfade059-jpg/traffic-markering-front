@@ -9,24 +9,33 @@ const moscowDate = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 });
 
+// У времени без часового пояса нет однозначного значения на разных устройствах.
+const timestamp = (iso) => typeof iso === 'string' && /T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(iso)
+  ? Date.parse(iso) : NaN;
+
 export const payoutDate = (iso) =>
-  Number.isFinite(Date.parse(iso)) ? `${moscowDate.format(new Date(iso))} МСК` : '—';
+  Number.isFinite(timestamp(iso)) ? `${moscowDate.format(new Date(iso))} МСК` : '—';
 
 export const payoutDue = (row, now = Date.now()) => {
   if (row.type !== 'PAYOUT' || row.status !== 'PENDING') return null;
-  // Дату определяет сервер по начислениям за ролики, а не по моменту создания заявки.
+  // Точный срок определяет сервер. Не восстанавливаем дату из одобрения или подачи.
   const dueAt = row.dueAt;
-  const remaining = Date.parse(dueAt) - now;
+  const remaining = timestamp(dueAt) - now;
   if (!Number.isFinite(remaining)) return null;
   const urgency = remaining <= 0 ? 'overdue' : remaining <= 86_400_000 ? 'soon' : 'normal';
   return { dueAt, urgency };
 };
 
+// Сохранённый срок отправленных и закрытых заявок показываем только как часть истории.
+export const historicalDeadline = (row) =>
+  row?.type === 'PAYOUT' && ['SENT', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'EXPIRED', 'DONE'].includes(row.status)
+    && Number.isFinite(timestamp(row.dueAt)) ? row.dueAt : null;
+
 export const pendingFirst = (a, b) => {
   if (a.status !== 'PENDING') return b.status === 'PENDING' ? 1 : 0;
   if (b.status !== 'PENDING') return -1;
-  const aDeadline = Date.parse(a.dueAt);
-  const bDeadline = Date.parse(b.dueAt);
+  const aDeadline = timestamp(a.dueAt);
+  const bDeadline = timestamp(b.dueAt);
   if (Number.isFinite(aDeadline) !== Number.isFinite(bDeadline)) return Number.isFinite(aDeadline) ? -1 : 1;
   if (Number.isFinite(aDeadline) && aDeadline !== bDeadline) return aDeadline - bDeadline;
   return Date.parse(a.createdAt) - Date.parse(b.createdAt);

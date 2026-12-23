@@ -1,5 +1,6 @@
-import { plural } from '../components/AppHome/homeStats';
-import { formatDay } from './dates';
+import { plural } from '../components/AppHome/homeStats.js';
+import { formatDay } from './dates.js';
+import { awaitingBudget, BUDGET_NOTICE } from './offerAvailability.mjs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const URGENT_DAYS_LEFT = 3;
@@ -19,6 +20,8 @@ export const videoReminder = (application, now = new Date()) => {
       text: 'Приём роликов по офферу закончился — прислать ссылку уже не получится.',
     };
   }
+
+  if (awaitingBudget(application)) return { tone: 'closed', text: BUDGET_NOTICE };
 
   const daysLeft = endsAt ? Math.ceil((endsAt - now) / DAY_MS) : null;
   if (daysLeft !== null && daysLeft <= URGENT_DAYS_LEFT) {

@@ -11,6 +11,7 @@ import Skeleton, { SkeletonPageHead } from '../shared/Skeleton/Skeleton';
 import { formatRubles, formatViews } from '../../shared/money';
 import { CAMPAIGN_STATUS_LABELS, PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay, periodState } from '../../shared/dates';
+import { campaignAvailability } from '../../shared/offerAvailability.mjs';
 import { campaignRequirements } from '../../shared/requirements';
 import { isWorldRegion, viewRegionHint } from '../../shared/viewRegion';
 import { detectPlatform } from '../../shared/video';
@@ -99,7 +100,7 @@ const ApplyPage = () => {
   const loadCampaign = useCallback(async () => {
     try {
       const res = await apiClient.api.boardCampaign(publicId);
-      setCampaign(res.data);
+      setCampaign(res.data?.status === 'DRAFT' ? null : res.data);
       setPageError('');
     } catch (err) {
       setPageError(
@@ -169,6 +170,7 @@ const ApplyPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (sending || inactive) return;
     const videoUrl = form.videoUrl.trim();
     if (!videoUrl) {
       setVideoUrlError('Укажите ссылку на ролик');
@@ -198,6 +200,7 @@ const ApplyPage = () => {
   };
 
   const send = async () => {
+    if (sending || inactive) return;
     const videoUrl = form.videoUrl.trim();
     setSending(true);
     setFormError('');
@@ -237,12 +240,14 @@ const ApplyPage = () => {
   };
 
   const period = campaign ? periodState(campaign.startsAt, campaign.endsAt) : 'current';
-  const inactive = campaign ? campaign.status !== 'ACTIVE' || period !== 'current' : false;
+  const availability = campaignAvailability(campaign);
+  const inactive = campaign?.status !== 'ACTIVE' || !availability.open;
   const requirements = campaignRequirements(campaign).filter((fact) => !isRuleFact(fact));
   const customer = campaignOrganization(campaign) || 'Заказчик';
   const campaignPath = `/campaigns/${publicId}`;
 
   const renderInactiveNotice = () => {
+    if (availability.notice) return availability.notice;
     if (campaign.status !== 'ACTIVE') {
       return (
         <>
@@ -254,7 +259,8 @@ const ApplyPage = () => {
     if (period === 'upcoming') {
       return <>Приём откликов откроется {formatDay(campaign.startsAt)}.</>;
     }
-    return <>Приём откликов закончился {formatDay(campaign.endsAt)}.</>;
+    if (period === 'ended') return <>Приём откликов закончился {formatDay(campaign.endsAt)}.</>;
+    return availability.label;
   };
 
   return (
@@ -283,7 +289,12 @@ const ApplyPage = () => {
             </div>
           </header>
 
-          {inactive && <p className={styles.notice}>{renderInactiveNotice()}</p>}
+          {inactive && (
+            <p className={styles.notice} role="status">
+              {renderInactiveNotice()}{' '}
+              <Link to="/app/applications" className={ui.linkAccent}>Мои работы</Link>
+            </p>
+          )}
           <div className={styles.rulesMobile}><RulesButton campaign={campaign} /></div>
 
           <div className={styles.columns}>

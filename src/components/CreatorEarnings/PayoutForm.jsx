@@ -5,16 +5,13 @@ import apiClient from '../../apiClient';
 import FieldError from '../shared/FieldError/FieldError';
 import UsdtQuote from '../shared/UsdtQuote/UsdtQuote';
 import { errorMessage } from '../../shared/auth';
+import { PAYOUT_TIMING } from '../../shared/payoutTiming.mjs';
 import { formatPercent, formatRubInput, formatRubles, kopecksToRub } from '../../shared/money';
 import {
   networkTitle, parsePayoutAmount, payoutAddressError, payoutFee, payoutOptions, payoutQuote,
 } from '../../shared/payout.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorEarnings.module.css';
-
-export const PAYOUT_TIMING =
-  'Переводим USDT в течение 7 дней после проверки и одобрения первого из роликов в этой выплате. ' +
-  'Если выводите только партнёрские вознаграждения, срок отсчитывается с момента запроса на вывод.';
 
 const networkIcons = {
   TRC20: (

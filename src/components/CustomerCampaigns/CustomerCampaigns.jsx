@@ -6,6 +6,9 @@ import CoverImage from '../shared/CoverImage/CoverImage';
 import PlatformList from '../shared/PlatformList/PlatformList';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import { formatRubles, formatViews } from '../../shared/money';
+import { useSession } from '../../shared/session';
+import { OFFERS_TAB } from '../../shared/adminOffers.mjs';
+import { BUDGET_NOTICE, campaignAvailability } from '../../shared/offerAvailability.mjs';
 import { CAMPAIGN_STATUS_LABELS, formatDate } from '../../shared/dictionaries';
 import { DEFAULT_VIEW_REGION, viewRegionLabel } from '../../shared/viewRegion';
 import { formFromCampaign, missingLabels } from '../CampaignEditor/campaignForm';
@@ -68,6 +71,7 @@ const DraftProgress = ({ campaign }) => {
 };
 
 const CustomerCampaigns = () => {
+  const { hasTab } = useSession();
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -107,6 +111,9 @@ const CustomerCampaigns = () => {
           </p>
         </div>
         <div className={`${ui.pageHeadActions} ${styles.headActions}`}>
+          {hasTab(OFFERS_TAB.key) && (
+            <Link to={OFFERS_TAB.path} className={ui.btnSecondary}>Все офферы</Link>
+          )}
           <Link to="/app/campaigns/new" className={ui.btnPrimary}>
             + Создать кампанию
           </Link>
@@ -199,6 +206,7 @@ const CustomerCampaigns = () => {
                     />
                   )}
 
+                  {campaignAvailability(campaign).notice && <p className={ui.hintWarn}>{BUDGET_NOTICE}</p>}
                   <p className={styles.meta}>
                     <span>Откликов: {campaign.applicationsCount ?? 0}</span>
                     <span>Просмотров: {formatViews(campaign.totalViews ?? 0)}</span>

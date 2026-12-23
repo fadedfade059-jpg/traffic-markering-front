@@ -10,7 +10,8 @@ import SocialIcon from '../shared/SocialIcon/SocialIcon';
 import Icon from '../shared/Icon/Icon';
 import CoverImage from '../shared/CoverImage/CoverImage';
 import Skeleton, { SkeletonText } from '../shared/Skeleton/Skeleton';
-import { budgetProgress, campaignAvailability } from '../shared/CampaignCard/CampaignCard';
+import { budgetProgress } from '../shared/CampaignCard/CampaignCard';
+import { campaignAvailability } from '../../shared/offerAvailability.mjs';
 import { formatRubles, formatViews } from '../../shared/money';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay } from '../../shared/dates';
@@ -99,15 +100,18 @@ const CampaignPageSkeleton = ({ boardPath }) => (
   </div>
 );
 
-const CampaignPage = () => {
-  const { publicId } = useParams();
+const CampaignPage = ({ previewCampaign = null }) => {
+  const { publicId: routeId } = useParams();
+  const preview = previewCampaign !== null;
+  const publicId = preview ? previewCampaign.publicId : routeId;
   const navigate = useNavigate();
   const location = useLocation();
   const boardSearch = typeof location.state?.boardSearch === 'string' ? location.state.boardSearch : '';
   useEffect(() => { window.scrollTo(0, 0); }, [publicId]);
 
-  const [campaign, setCampaign] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedCampaign, setCampaign] = useState(null);
+  const campaign = preview ? previewCampaign : loadedCampaign;
+  const [loading, setLoading] = useState(!preview);
   const [pageError, setPageError] = useState('');
   const [workInProgress, setWorkInProgress] = useState(null);
   const [taking, setTaking] = useState(false);
@@ -115,13 +119,13 @@ const CampaignPage = () => {
 
   const authorized = apiClient.hasLiveToken();
   const role = authorized ? apiClient.getJwtMetadata()?.role : null;
-  const isCreator = role === 'CREATOR';
+  const isCreator = !preview && role === 'CREATOR';
 
   const boardPath = (authorized ? '/app/board' : '/') + (boardSearch ? '?' + boardSearch : '') + '#offers';
   const loadCampaign = useCallback(async () => {
     try {
       const res = await apiClient.api.boardCampaign(publicId);
-      setCampaign(res.data);
+      setCampaign(res.data?.status === 'DRAFT' ? null : res.data);
       setPageError('');
     } catch (err) {
       setPageError(
@@ -136,8 +140,8 @@ const CampaignPage = () => {
   }, [publicId]);
 
   useEffect(() => {
-    loadCampaign();
-  }, [loadCampaign]);
+    if (!preview) loadCampaign();
+  }, [loadCampaign, preview]);
 
   useEffect(() => {
     if (!isCreator) return;
@@ -154,6 +158,7 @@ const CampaignPage = () => {
   }, [isCreator, publicId]);
 
   const handleTake = async () => {
+    if (!isCreator || !availability.open || taking) return;
     setTaking(true);
     try {
       if (isSnapshot(campaign)) {
@@ -205,11 +210,10 @@ const CampaignPage = () => {
   const materials = Array.isArray(campaign.materials) ? campaign.materials : [];
   const requirements = campaignRequirements(campaign).filter((fact) => !isRuleFact(fact));
   const availability = campaignAvailability(campaign);
-  const { percent } = budgetProgress(campaign);
+  const { known: budgetKnown, percent } = budgetProgress(campaign);
   const applyPath = `/campaigns/${publicId}/apply`;
 
   // Гостю бэк не отдаёт общий бюджет, число откликов и ссылки на файлы материалов
-  const budgetKnown = campaign.budgetKopecks != null;
   const materialsLocked = !authorized && materials.some((material) => !material.url);
 
   const snapshot = isSnapshot(campaign);
@@ -266,6 +270,13 @@ const CampaignPage = () => {
 
   const renderCta = (large = false) => {
     const size = large ? `${ui.btnPrimary} ${ui.btnLarge} ${ui.btnBlock}` : ui.btnPrimary;
+    if (preview || !availability.open) {
+      return (
+        <button type="button" className={`${size} ${styles.ctaDisabled}`} disabled>
+          {availability.open ? 'Взять в работу' : availability.label}
+        </button>
+      );
+    }
     if (!authorized) {
       const from = encodeURIComponent(`/campaigns/${publicId}`);
       return (
@@ -279,13 +290,6 @@ const CampaignPage = () => {
         <Link to="/app" className={large ? `${ui.btnSecondary} ${ui.btnLarge} ${ui.btnBlock}` : ui.btnSecondary}>
           В личный кабинет
         </Link>
-      );
-    }
-    if (!availability.open) {
-      return (
-        <span className={`${size} ${styles.ctaDisabled}`} aria-disabled="true">
-          {availability.label}
-        </span>
       );
     }
     if (workInProgress) {
@@ -302,19 +306,28 @@ const CampaignPage = () => {
     );
   };
 
-  const ctaNote = !authorized
-    ? 'Откликаются креаторы. Для регистрации пароль не нужен.'
-    : !isCreator
-      ? `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`
-      : workInProgress
-        ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
-        : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
+  const ctaNote = () => {
+    if (preview) return 'Режим просмотра. Отправка заявок недоступна.';
+    if (!availability.open) {
+      return isCreator && <Link className={ui.linkAccent} to="/app/applications">Мои работы и доработки</Link>;
+    }
+    if (!authorized) return 'Откликаются креаторы. Для регистрации пароль не нужен.';
+    if (!isCreator) {
+      return `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`;
+    }
+    return workInProgress
+      ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
+      : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
+  };
+  const note = ctaNote();
 
   return (
-    <div className={ui.page + ' ' + styles.detail}>
-      <Link to={boardPath} className={ui.backLink}>
-        <Icon name="arrowLeft" size={16} /> К офферам
-      </Link>
+    <div className={ui.page + ' ' + styles.detail} data-account={authorized}>
+      {!preview && (
+        <Link to={boardPath} className={ui.backLink}>
+          <Icon name="arrowLeft" size={16} /> К офферам
+        </Link>
+      )}
 
       <header className={styles.offerHeading}>
         {campaign.photoUrl && (
@@ -323,7 +336,7 @@ const CampaignPage = () => {
           </div>
         )}
         <div className={styles.headingBody}>
-          <h1 className={ui.title}>{campaign.title}</h1>
+          <h1 className={ui.title}>{campaign.title || 'Без названия'}</h1>
           {customer && <p className={styles.crumbs}>{customer}</p>}
           <div className={ui.chips}>
             {platforms.map((platform) => (
@@ -340,6 +353,7 @@ const CampaignPage = () => {
         </div>
       </header>
 
+      {availability.notice && <p role="status" className={styles.region}>{availability.notice}</p>}
       {region === 'CIS' && <p className={styles.region}><b>Регион просмотров — {viewRegionLabel(region)}.</b> {viewRegionHint(region)}</p>}
       <div className={styles.columns}>
         <div className={styles.mainColumn}>
@@ -436,7 +450,7 @@ const CampaignPage = () => {
                   rates={rates}
                   selected={selectedVariant?.key}
                   onSelect={
-                    isCreator && availability.open && !workInProgress
+                    (preview || isCreator) && availability.open && !workInProgress
                       ? (variant) => setVariantKey(variant.key)
                       : undefined
                   }
@@ -487,14 +501,14 @@ const CampaignPage = () => {
                 <div className={ui.track} aria-hidden="true">
                   <div className={ui.fill} style={{ width: `${percent}%` }} />
                 </div>
-                <span className={styles.budgetNote}>Выплачено {percent}% бюджета</span>
+                <span className={styles.budgetNote}>Использовано {percent}% бюджета</span>
               </div>
             )}
             <div className={styles.asideCta}>{renderCta(true)}</div>
-            <p className={styles.ctaNote}>{ctaNote}</p>
+            {note && <p className={styles.ctaNote}>{note}</p>}
           </section>
 
-          <SegmentComparison publicId={publicId} />
+          {publicId && (!preview || campaign.status === 'ACTIVE') && <SegmentComparison publicId={publicId} />}
         </aside>
       </div>
 
@@ -510,13 +524,13 @@ const CampaignPage = () => {
         {renderCta()}
       </div>
 
-      <section className={styles.bottomCta}>
+      {availability.open && !preview && <section className={styles.bottomCta}>
         <div>
           <p className={styles.bottomTitle}>Всё готово к первой публикации?</p>
           <p className={styles.bottomText}>Изучите бриф и отправьте заявку на участие.</p>
         </div>
         {renderCta()}
-      </section>
+      </section>}
     </div>
   );
 };

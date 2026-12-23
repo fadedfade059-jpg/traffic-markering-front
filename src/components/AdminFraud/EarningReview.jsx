@@ -157,7 +157,7 @@ export default function EarningReview({ application, quote, busy, onCancel, onCo
         <>
           <Summary quote={proposal.confirmation} />
           <p className={styles.reason}><strong>Основание</strong> · {proposal.evidence}</p>
-          <p className={ui.hint}>Из бюджета спишется только разница. Зачисление в кошелёк учитывает срок удержания.</p>
+          <p className={ui.hint}>Из бюджета спишется только разница. Зачисление возможно после проверки и выполнения условий оффера, не раньше чем через 120 часов с одобрения ролика.</p>
           <label className={styles.confirm}>
             <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} disabled={busy} />
             <span>Я сверил номер ролика, условия при подаче и итоговую сумму.</span>

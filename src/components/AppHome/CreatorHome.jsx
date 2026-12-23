@@ -8,6 +8,7 @@ import { errorMessage } from '../../shared/auth';
 import { formatRubles, formatViews, signedRubles } from '../../shared/money';
 import { PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatShortDate } from '../../shared/dates';
+import { CREDIT_TIMING, CREDIT_WAIT } from '../../shared/payoutTiming.mjs';
 import WorkCard, { WorkCardSkeleton } from '../shared/WorkCard/WorkCard';
 import useCreatorApplications from '../CreatorApplications/useCreatorApplications';
 import { workPriority } from '../../shared/workRevision.mjs';
@@ -118,9 +119,9 @@ const CreatorHome = () => {
               ) : earnings.error ? (
                 errorMessage(earnings.error, 'Не удалось загрузить кошелёк')
               ) : pending > 0 ? (
-                `Ещё ${formatRubles(pending)} ожидают подтверждения`
+                `Ждёт зачисления ${formatRubles(pending)}. Срок — от 5 суток после одобрения ролика.`
               ) : (
-                'Начисления приходят после проверки просмотров'
+                `Зачисление после проверки, не раньше чем через ${CREDIT_WAIT}.`
               )}
             </span>
             <Link to="/app/earnings" className={ui.btnOnAccent}>
@@ -256,7 +257,7 @@ const CreatorHome = () => {
           </ul>
         ) : accruals.length === 0 ? (
           <p className={ui.message}>
-            Начислений пока нет. Они появятся, когда просмотры по одобренной работе пройдут проверку.
+            Зачислений пока нет. {CREDIT_TIMING}
           </p>
         ) : (
           <ul className={styles.accruals}>

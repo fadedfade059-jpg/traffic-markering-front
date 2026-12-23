@@ -1,0 +1,92 @@
+.payouts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.payouts :is(h2, h3, p, dl, dd) { margin: 0; }
+.payouts h3 { font-size: 1.06rem; line-height: 1.35; }
+.payouts :is(section, aside), .totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(16px, 1.7cqw, 26px);
+  min-width: 0;
+}
+.heading, .payouts dl div, .payouts .telegram {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.heading > div:first-child, .telegram > div { flex: 1 1 420px; }
+.note, .totals span, .payouts dt {
+  font-size: .87rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.heading .note, .telegram .note { margin-top: 5px; }
+.totals, .panels {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.totals strong, .panels section > strong {
+  font: 700 clamp(20px, 2cqw, 30px)/1.2 var(--font-display, var(--font-body));
+  letter-spacing: -.025em;
+}
+.totals > div:first-child { background: var(--color-accent-tint); }
+.totals .alert { background: var(--color-danger-soft); }
+.totals strong { margin-top: auto; }
+.totals .alert strong, .danger { color: var(--color-danger); }
+.panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.payouts dl { border-top: 1px solid var(--color-border); padding-top: 6px; }
+.payouts dl div { padding: 5px 0; gap: 4px 12px; }
+.payouts dd { font-weight: 650; }
+.link, .expand, .payouts summary {
+  cursor: pointer;
+  color: var(--color-ink);
+  font: 650 .9rem/1.5 var(--font-body);
+}
+.link { color: var(--color-accent-deep); text-underline-offset: .2em; }
+.expand {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 8px 0;
+}
+.payouts summary { padding: 8px 0; }
+.payouts summary:hover, .expand:hover { text-decoration: underline; }
+.details { border-top: 1px solid var(--color-border); padding-top: 5px; }
+.details[open] summary { margin-bottom: 10px; }
+
+@container desk (min-width: 981px) {
+  .payouts table :is(td, th):not(:first-child) { text-align: right; }
+}
+@container desk (max-width: 980px) {
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panels { grid-template-columns: minmax(0, 1fr); }
+  .payouts table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 12px;
+    text-align: right;
+    padding-block: 5px;
+  }
+  .payouts table td[data-label]::before { flex: 0 1 45%; margin: 0; text-align: left; }
+  .payouts table td:first-child { font-weight: 700; }
+}
+@container desk (max-width: 580px) {
+  .payouts, .totals, .panels { gap: 12px; }
+  .totals > div { padding: 14px; gap: 6px; }
+  .totals strong { font-size: 18px; }
+  .totals span { font-size: .81rem; }
+  .telegram a, .expand { width: 100%; }
+  .payouts summary, .expand { min-height: 44px; }
+}
+@container desk (max-width: 335px) {
+  .totals { grid-template-columns: minmax(0, 1fr); }
+}

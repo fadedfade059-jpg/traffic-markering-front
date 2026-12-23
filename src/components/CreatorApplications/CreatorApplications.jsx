@@ -175,8 +175,8 @@ const CreatorApplications = () => {
         <div className={ui.empty}>
           <p className={ui.emptyTitle}>{EMPTY_TITLE[tab]}</p>
           <p className={ui.emptyText}>
-            Выберите оффер, снимите ролик и приложите ссылку. Деньги начисляются по мере набора
-            просмотров.
+            Выберите оффер, снимите ролик и приложите ссылку. Для расчёта учитываем
+            просмотры, которые были у ролика при подаче.
           </p>
           <Link to="/app/board" className={ui.btnPrimary}>
             К офферам

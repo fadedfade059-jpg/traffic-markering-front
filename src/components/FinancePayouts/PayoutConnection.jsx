@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { errorMessage } from '../../shared/auth';
+import { PAYOUT_NOTIFICATIONS } from '../../shared/payoutTiming.mjs';
 import { normalizeChatCode, validChatCode, payoutChatUrl } from './payoutChat.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './FinancePayouts.module.css';
@@ -44,7 +45,8 @@ export default function PayoutConnection({ bot, connect, confirm, disconnect, re
           ? 'Чат выплат подключён. Команда /payouts открывает очередь заявок.'
           : pending
             ? 'Нажмите «Запустить» в личном чате бота модерации и введите здесь 8 цифр. Код действует 10 минут с момента создания ссылки. Никому его не сообщайте.'
-            : 'Получайте заявки и напоминания в боте модерации. Можно использовать Telegram, через который вы входите в другую учётку Offer.'}</p>
+            : 'Можно подключить Telegram, через который вы входите в другую учётку Offer.'}</p>
+        <p>{PAYOUT_NOTIFICATIONS}</p>
         <p>Подключение выплат не меняет вход в Offer.</p>
       </div>
       {bot.linked ? (

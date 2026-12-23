@@ -1,5 +1,6 @@
 import { totalPayout } from '../../shared/payoutQueue.mjs';
 import { needsRevision } from '../../shared/workRevision.mjs';
+import { awaitingBudget, exhaustedBudget } from '../../shared/offerAvailability.mjs';
 
 // Формулы домашней страницы кабинета: числа в полосах состояния и строки
 // «требует внимания». Чистые функции без React, чтобы их можно было проверить
@@ -45,7 +46,7 @@ export const campaignStats = (rows) => {
 
 /** Активные объявления, у которых бюджет закончился — им нужна доплата или пауза. */
 export const exhaustedCampaigns = (rows) =>
-  countBy(asList(rows), (row) => row.status === 'ACTIVE' && (row.remainingKopecks ?? 0) <= 0);
+  countBy(asList(rows), (row) => row.status === 'ACTIVE' && exhaustedBudget(row));
 
 /** На паузе только потому, что бюджет нулевой: выделят бюджет — кампания запустится сама. */
 export const waitsForBudget = (campaign) =>
@@ -73,7 +74,7 @@ export const applicationStats = (rows) => {
   const list = asList(rows);
   return {
     approved: countBy(list, (row) => row.status === 'APPROVED'),
-    awaitingVideo: countBy(list, (row) => row.status === 'IN_PROGRESS'),
+    awaitingVideo: countBy(list, (row) => row.status === 'IN_PROGRESS' && !awaitingBudget(row)),
     pending: countBy(list, (row) => row.status === 'PENDING' && !needsRevision(row)),
     revisions: countBy(list, needsRevision),
     // Просмотры считаем только по одобренным и завершённым: у отклонённых

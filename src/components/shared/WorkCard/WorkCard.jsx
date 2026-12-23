@@ -6,6 +6,7 @@ import { formatRubles, formatViews } from '../../../shared/money';
 import { PLATFORM_LABELS, formatDate } from '../../../shared/dictionaries';
 import { isAwaitingVideo, videoReminder } from '../../../shared/workReminder';
 import { needsRevision, revisionLabel } from '../../../shared/workRevision.mjs';
+import { CREDIT_TIMING } from '../../../shared/payoutTiming.mjs';
 import PlacementWork from '../Placement/PlacementWork';
 import StatsRevision from './StatsRevision';
 import ui from '../../../shared/ui.module.css';
@@ -41,18 +42,18 @@ const hintOf = (application) => {
       case 'PENDING':
         return 'Работа подана: просмотры зафиксированы на момент подачи. Ролик и надбавки проверяют.';
       case 'APPROVED':
-        return 'Ролик принят. База начислена по снимку при подаче, надбавки засчитываются после срока размещения.';
+        return 'Ролик принят. Базу считаем по просмотрам при подаче. Надбавки зависят от срока размещения. ' + CREDIT_TIMING;
       default:
         break;
     }
   }
   switch (application.status) {
     case 'PENDING':
-      return 'Ролик проверяют. Деньги за просмотры начнут капать сразу после одобрения.';
+      return 'Ролик на проверке. После одобрения начнётся отсчёт срока зачисления.';
     case 'APPROVED':
-      return 'Просмотры считаются автоматически по ссылке на ролик.';
+      return CREDIT_TIMING;
     case 'COMPLETED':
-      return 'Работа завершена. Начисления по ней остаются в кошельке.';
+      return 'Работа завершена. Уже зачисленные деньги остаются в кошельке.';
     case 'REJECTED':
       return application.rejectionReason
         ? `Работу отклонили: ${application.rejectionReason}`

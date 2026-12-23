@@ -13,6 +13,7 @@ import {
 } from './homeStats';
 import { errorMessage } from '../../shared/auth';
 import { formatRubles, formatViews } from '../../shared/money';
+import { budgetUsagePercent } from '../../shared/offerAvailability.mjs';
 import { CAMPAIGN_STATUS_LABELS } from '../../shared/dictionaries';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton, { SkeletonTableRows } from '../shared/Skeleton/Skeleton';
@@ -62,10 +63,12 @@ const CustomerHome = () => {
   const allocated = rows
     .filter((row) => row.status !== 'COMPLETED')
     .reduce((sum, row) => sum + (Number(row.budgetKopecks) || 0), 0);
-  const remaining = rows
-    .filter((row) => row.status === 'ACTIVE' || row.status === 'PAUSED')
-    .reduce((sum, row) => sum + Math.max(0, Number(row.remainingKopecks) || 0), 0);
-  const usedPercent = allocated > 0 ? Math.min(100, Math.round((spent / allocated) * 100)) : 0;
+  const ongoing = rows.filter((row) => row.status === 'ACTIVE' || row.status === 'PAUSED');
+  const remaining = ongoing.reduce((sum, row) => sum + Math.max(0, Number(row.remainingKopecks) || 0), 0);
+  const usedPercent = budgetUsagePercent(
+    ongoing.reduce((sum, row) => sum + (Number(row.spentKopecks) || 0), 0),
+    ongoing.reduce((sum, row) => sum + (Number(row.budgetKopecks) || 0), 0),
+  ) ?? 0;
   const cpv = stats.views > 0 ? spent / stats.views : 0;
 
   const topByViews = [...rows]
