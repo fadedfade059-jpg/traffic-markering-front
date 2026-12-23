@@ -4,11 +4,11 @@ import { errorMessage } from '../../shared/auth';
 import { isMiniApp, webApp } from '../../shared/miniApp';
 import Icon from '../shared/Icon/Icon';
 import { digestRange, moscowToday, rangeError } from './digestRange.mjs';
+import { digestStatusView, digestTimestamp } from './digestStatus.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from '../shared/ModerationDialog.module.css';
 import css from './DailyDigest.module.css';
 
-const timestamp = (value) => typeof value === 'number' ? Math.round(value * 1000) : Date.parse(value);
 const displayDate = (day) => day.split('-').reverse().join('.');
 const presets = { today: 'Сегодня', yesterday: 'Вчера', week: '7 дней', month: '30 дней' };
 
@@ -77,51 +77,73 @@ function DigestPeriod({ range, busy, onChange }) {
   );
 }
 
-function Subscription({ onClose }) {
-  const dialog = useRef(null);
+function useDigestStatus(enabled, inDialog) {
   const [status, setStatus] = useState(null);
-  const [invite, setInvite] = useState(null);
-  const [pendingAction, setPendingAction] = useState(null);
-  const busy = pendingAction !== null;
-  const [error, setError] = useState('');
   const [statusError, setStatusError] = useState('');
-  const [range, setRange] = useState(() => digestRange('yesterday'));
-  const [sent, setSent] = useState('');
   const [revision, setRevision] = useState(0);
-  const waiting = !!status?.expiresAt && !status.pendingId;
 
   useEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
-
-  useEffect(() => {
-    if (busy) return;
+    if (!enabled) {
+      if (!inDialog) setStatus(null);
+      return;
+    }
     let active = true;
     let timer;
     const refresh = async () => {
       try {
         const { data } = await apiClient.api.digestStatus();
         if (!active) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data)
+          || (data.connected != null && data.connected !== Boolean(data.recipient))) {
+          throw new Error('Не удалось проверить подписку');
+        }
         setStatusError('');
-        setStatus(data);
-        setInvite((current) => current && !data.pendingId && data.expiresAt
-          && timestamp(current.expiresAt) === timestamp(data.expiresAt) ? current : null);
-        if (data.expiresAt && !data.pendingId) timer = setTimeout(refresh, 4000);
+        setStatus(inDialog ? data : digestStatusView(data));
+        if (inDialog && data.expiresAt && !data.pendingId) {
+          timer = setTimeout(refresh, 4000);
+        } else if (data.expiresAt) {
+          const expiresIn = digestTimestamp(data.expiresAt) - Date.now();
+          if (expiresIn > 0) timer = setTimeout(refresh, Math.min(expiresIn + 1000, 10 * 60 * 1000));
+        }
       } catch (e) {
-        if (active) setStatusError(errorMessage(e, 'Не удалось проверить подписку'));
+        if (!active) return;
+        setStatus(null);
+        setStatusError(errorMessage(e, 'Не удалось проверить подписку'));
       }
     };
-    const onFocus = () => setRevision((n) => n + 1);
+    const onFocus = () => { if (!document.hidden) setRevision((n) => n + 1); };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
     refresh();
     return () => {
       active = false;
       clearTimeout(timer);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
     };
-  }, [busy, revision]);
+  }, [enabled, inDialog, revision]);
+
+  return { status, setStatus, statusError, reload: () => setRevision((n) => n + 1) };
+}
+
+function Subscription({ onClose }) {
+  const dialog = useRef(null);
+  const [invite, setInvite] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
+  const busy = pendingAction !== null;
+  const [error, setError] = useState('');
+  const [range, setRange] = useState(() => digestRange('yesterday'));
+  const [sent, setSent] = useState('');
+  const { status, setStatus, statusError, reload } = useDigestStatus(!busy, true);
+  const view = digestStatusView(status);
+  const waiting = !!status?.expiresAt && !status.pendingId;
+  const currentInvite = invite && waiting && digestTimestamp(invite.expiresAt) === digestTimestamp(status.expiresAt);
+
+  useEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
 
   const change = async (action) => {
     if (busy) return;
@@ -144,7 +166,7 @@ function Subscription({ onClose }) {
         setSent(`Сводка за ${dates} отправлена в Telegram · ${status.recipient}`);
       } else {
         await apiClient.api.disableDigest();
-        setStatus({ botUsername: status.botUsername });
+        setStatus(null);
         setInvite(null);
       }
     } catch (e) {
@@ -174,11 +196,19 @@ function Subscription({ onClose }) {
         </header>
         <div aria-live="polite">
           {!status && !statusError && <p className={ui.hint}>Проверяем подписку…</p>}
-          {status && !status.botUsername && <p className={ui.errorText}>Бот модерации пока не подключён.</p>}
+          {status && !status.botUsername && <p className={ui.errorText}>Бот модерации сейчас недоступен.</p>}
           {status?.recipient ? (
             <>
-              <strong>Подключено</strong>
+              <strong>{view.title}</strong>
               <p className={styles.subject}>{status.recipient}</p>
+              {view.delivery && (
+                <div className={css.delivery}>
+                  <strong>{view.delivery}</strong>
+                  {view.attempts && <div>Попыток отправки — {view.attempts} из 3</div>}
+                  {view.retry && <div>{view.retry}</div>}
+                  <div>Время указано по расписанию. Разовые отправки здесь не учитываются.</div>
+                </div>
+              )}
               <p className={ui.hint}>
                 В боте <code>/digest</code> покажет сводку за вчера и кнопки выбора периода.
                 Для своих дат отправьте <code>/digest 01.12.2026 15.12.2026</code>.
@@ -208,9 +238,9 @@ function Subscription({ onClose }) {
         {status?.recipient && sent && <p role="status" className={ui.success}>{sent}</p>}
         {(error || statusError) && <p role="alert" className={ui.errorBanner}>{error || statusError}</p>}
         <div className={styles.actions}>
-          {(waiting || error || statusError) && (
+          {(waiting || error || statusError || status?.recipient) && (
             <button type="button" className={ui.btnGhost} disabled={busy}
-              onClick={() => { setError(''); setStatusError(''); setRevision((n) => n + 1); }}>Обновить</button>
+              onClick={() => { setError(''); reload(); }}>Обновить</button>
           )}
           {(status?.recipient || status?.expiresAt) && (
             <button type="button" className={ui.btnGhost} disabled={busy} onClick={() => change('off')}>
@@ -229,7 +259,7 @@ function Subscription({ onClose }) {
             </button>
           )}
           {status?.botUsername && !status.recipient && !status.pendingId && (
-            invite ? (
+            currentInvite ? (
               <a href={invite.url} className={ui.btnPrimary} rel="noopener noreferrer" target="_blank">Открыть бота</a>
             ) : (
               <button type="button" className={ui.btnPrimary} disabled={busy} onClick={() => change('connect')}>
@@ -245,11 +275,18 @@ function Subscription({ onClose }) {
 
 export default function DailyDigest() {
   const [open, setOpen] = useState(false);
+  const { status, statusError } = useDigestStatus(!open, false);
   return (
     <>
-      <button type="button" className={ui.btnSecondary} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Icon name="bell" size={16} /> Сводка в Telegram
-      </button>
+      <div className={css.entry}>
+        <button type="button" className={ui.btnSecondary} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <Icon name="bell" size={16} /> Сводка в Telegram
+        </button>
+        <div className={css.caption} role="status">
+          {statusError ? 'Статус подписки недоступен' : status?.title || 'Проверяем подписку…'}
+          {status?.delivery && <div>{status.delivery}</div>}
+        </div>
+      </div>
       {open && <Subscription onClose={() => setOpen(false)} />}
     </>
   );

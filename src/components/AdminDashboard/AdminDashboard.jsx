@@ -3,6 +3,8 @@ import apiClient from '../../apiClient';
 import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import VideoAnalytics from './VideoAnalytics';
+import Overview from './Overview';
+import PeriodFinance from './PeriodFinance';
 import TrafficLinks from './TrafficLinks';
 import ReferralAnalytics from './ReferralAnalytics';
 import { formatRubles, formatRublesCompact, formatViews } from '../../shared/money';
@@ -78,9 +80,9 @@ const CONTENT_CHARTS = [
 const MONEY_CHARTS = [
   {
     key: 'adTurnoverKopecks',
-    title: 'Рекламный оборот',
+    title: 'Зачислено креаторам',
     money: true,
-    rows: [{ label: 'начислено креаторам', format: money('adTurnoverKopecks') }],
+    rows: [{ label: 'по операциям зачисления', format: money('adTurnoverKopecks') }],
   },
   {
     key: 'topUpsKopecks',
@@ -117,7 +119,7 @@ const TABLE_COLUMNS = [
   { key: 'publishedVideos', label: 'Видео', format: count('publishedVideos') },
   { key: 'views', label: 'Прирост просмотров', format: count('views') },
   { key: 'viewsTotal', label: 'Просмотров всего', format: count('viewsTotal') },
-  { key: 'adTurnoverKopecks', label: 'Оборот', format: money('adTurnoverKopecks') },
+  { key: 'adTurnoverKopecks', label: 'Зачислено креаторам', format: money('adTurnoverKopecks') },
   { key: 'topUpsKopecks', label: 'Пополнения', format: money('topUpsKopecks') },
   { key: 'commissionKopecks', label: 'Комиссия', format: money('commissionKopecks') },
   { key: 'partnerRewardsKopecks', label: 'Партнёрам', format: money('partnerRewardsKopecks') },
@@ -198,8 +200,9 @@ const AdminDashboard = () => {
 };
 
 const Dashboard = ({ superAdmin }) => {
-  const [section, setSection] = useState('videos');
+  const [section, setSection] = useState(superAdmin ? 'overview' : 'videos');
   const sections = [
+    ...(superAdmin ? [{ key: 'overview', label: 'Обзор' }] : []),
     { key: 'videos', label: 'Видео и аккаунты' },
     { key: 'links', label: 'Источники' },
     { key: 'referrals', label: 'Приглашения' },
@@ -278,6 +281,7 @@ const Dashboard = ({ superAdmin }) => {
         )}
       </div>
 
+      {section === 'overview' && superAdmin && <OverviewSection days={days} onSelect={setSection} />}
       {section === 'videos' && <VideoAnalytics days={days} step={step} tz={TIME_ZONE} />}
       {section === 'links' && <TrafficLinks days={days} tz={TIME_ZONE} />}
       {section === 'referrals' && <ReferralSection days={days} />}
@@ -286,6 +290,11 @@ const Dashboard = ({ superAdmin }) => {
       )}
     </Desk>
   );
+};
+
+const OverviewSection = ({ days, onSelect }) => {
+  const request = useFetch(`${DASHBOARD_URL}/overview`, { days: days ?? undefined });
+  return <Overview request={request} days={days} onSelect={onSelect} />;
 };
 
 const ReferralSection = ({ days }) => {
@@ -310,7 +319,7 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
 
   const chartSummary = (key, isMoney) =>
     series.data
-      ? `${isMoney ? formatRubles(sumOf(points, key)) : formatViews(sumOf(points, key))} ${periodText(days)}`
+      ? `${isMoney ? formatRubles(sumOf(points, key)) : formatViews(sumOf(points, key))} по интервалам графика`
       : null;
 
   const renderCharts = (charts) => (
@@ -339,7 +348,8 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
   return (
     <>
       <p className={ui.subtitle}>
-        Значения за всё время, прирост и графики за выбранный период.
+        На карточках показаны итоги за всё время и изменения за выбранный период.
+        Графики начинаются с начала календарного интервала, поэтому их суммы могут отличаться.
         {data?.generatedAt && ` Обновлено ${formatDate(data.generatedAt)}.`}
       </p>
       {summary.error && (
@@ -357,6 +367,7 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
       )}
 
       {(empty || data || points.length > 0) && <div className={styles.sections}>
+        <PeriodFinance data={data} series={series.data} days={days} />
         <section>
           <div className={ui.sectionHead}>
             <h2 className={ui.sectionTitle}>Аудитория и контент</h2>
@@ -399,7 +410,7 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
           {showCharts && <div className={styles.chartStack}>
             <ChartCard
               title="Объём просмотров"
-              summary={series.data ? `+${formatViews(sumOf(points, 'views'))} ${periodText(days)}` : null}
+              summary={series.data ? `+${formatViews(sumOf(points, 'views'))} по интервалам графика` : null}
             >
               <ChartBody
                 series={series}
@@ -428,9 +439,11 @@ const PlatformDashboard = ({ days, step, selectPeriod }) => {
           </div>
           {(data || empty) && <div className={metrics}>
             <Stat
-              label="Рекламный оборот"
+              label="Расход по кампаниям за всё время"
               loading={empty}
-              note={showDelta && <Delta value={data?.adTurnoverKopecks.period} days={days} money />}
+              note={showDelta && data && <span className={ui.statNote}>
+                Зачислено креаторам {formatRubles(data.adTurnoverKopecks.period)} {periodText(days)}
+              </span>}
             >
               <FitRubles className={ui.statValue} kopecks={data?.adTurnoverKopecks.total ?? 0} />
             </Stat>

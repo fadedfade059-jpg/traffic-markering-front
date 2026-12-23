@@ -2234,6 +2234,14 @@ export interface DigestStatusDTO {
   pendingId?: string;
   /** @format date-time */
   expiresAt?: string;
+  connected?: boolean;
+  /** @format date */
+  reportDay?: string;
+  deliveryStatus?: "NONE" | "SENT" | "UNCONFIRMED" | "UNKNOWN";
+  /** @format int32 */
+  attempts?: number;
+  /** @format date-time */
+  retryAt?: string;
 }
 
 /** Просмотры ролика от внешнего анализатора */
