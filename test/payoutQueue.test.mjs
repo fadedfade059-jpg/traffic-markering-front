@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { payoutStats, pendingPayouts } from '../src/components/AppHome/homeStats.js';
 import {
-  isClaimed, netPayout, payoutActions, payoutAddress, payoutDate, payoutDue,
+  historicalDeadline, isClaimed, netPayout, payoutActions, payoutAddress, payoutDate, payoutDue,
   payoutHashError, pendingFirst, splitPayoutQueue, totalPayout,
 } from '../src/shared/payoutQueue.mjs';
 
@@ -97,6 +97,29 @@ test('uses only the server deadline for video and manual credits and changes war
   const override = { ...tx, approvedAt: null, dueAt: '2026-12-30T21:15:00Z' };
   assert.equal(payoutDue(override, end).urgency, 'soon');
   assert.match(payoutDate(expected), /30\.12\.26.*00:15 МСК/);
+});
+
+test('Для выплат срок сервера в МСК включает выходные, не зависит от дат одобрения и назначения финансиста', () => {
+  const dueAt = '2026-12-28T21:15:00Z';
+  assert.equal(Date.parse(dueAt) - Date.parse(transaction.createdAt), 72 * 3_600_000);
+  for (const trial of [true, false]) {
+    const tx = { ...transaction, ...assigned, trial, dueAt, approvedAt: '2026-12-01T10:00:00Z' };
+    assert.equal(payoutDue(tx, Date.parse(transaction.createdAt)).dueAt, dueAt);
+    assert.match(payoutDate(dueAt), /29\.12\.26.*00:15 МСК/);
+    assert.equal(payoutDue({ ...tx, dueAt: '2026-12-28T21:15:00' }), null);
+    assert.equal(historicalDeadline(tx), null);
+  }
+});
+
+test('Для уже отправленных и закрытых заявок показываем историческую дату без срочности и пересчёта', () => {
+  const dueAt = '2026-12-29T21:15:00Z';
+  for (const status of ['SENT', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'EXPIRED']) {
+    const tx = { ...transaction, status, dueAt };
+    assert.equal(payoutDue(tx, Date.parse(dueAt) + 1), null);
+    assert.equal(historicalDeadline(tx), dueAt);
+    assert.equal(historicalDeadline({ ...tx, dueAt: null }), null);
+    assert.equal(historicalDeadline({ ...tx, type: 'TOP_UP' }), null);
+  }
 });
 
 test('soonest deadline comes first, then oldest submission within the same deadline, then SENT', () => {

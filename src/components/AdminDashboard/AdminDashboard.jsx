@@ -4,6 +4,7 @@ import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
 import VideoAnalytics from './VideoAnalytics';
 import Overview from './Overview';
+import Payouts from './Payouts';
 import PeriodFinance from './PeriodFinance';
 import TrafficLinks from './TrafficLinks';
 import ReferralAnalytics from './ReferralAnalytics';
@@ -206,7 +207,10 @@ const Dashboard = ({ superAdmin }) => {
     { key: 'videos', label: 'Видео и аккаунты' },
     { key: 'links', label: 'Источники' },
     { key: 'referrals', label: 'Приглашения' },
-    ...(superAdmin ? [{ key: 'finances', label: 'Финансы и аудитория' }] : []),
+    ...(superAdmin ? [
+      { key: 'finances', label: 'Финансы и аудитория' },
+      { key: 'payouts', label: 'Выплаты' },
+    ] : []),
   ];
   const [days, setDays] = useState(30);
   const [step, setStep] = useState(defaultStep(30));
@@ -241,7 +245,7 @@ const Dashboard = ({ superAdmin }) => {
 
       <div className={`${styles.filters} ${ui.card}`}>
         <div className={styles.filter}>
-          <span className={styles.filterLabel}>Период</span>
+          <span className={styles.filterLabel}>{section === 'payouts' ? 'Период подачи заявок' : 'Период'}</span>
           <div className={ui.chips} role="group" aria-label="Период">
             {PERIODS.map((item) => (
               <button
@@ -282,6 +286,7 @@ const Dashboard = ({ superAdmin }) => {
       </div>
 
       {section === 'overview' && superAdmin && <OverviewSection days={days} onSelect={setSection} />}
+      {section === 'payouts' && superAdmin && <PayoutSection days={days} />}
       {section === 'videos' && <VideoAnalytics days={days} step={step} tz={TIME_ZONE} />}
       {section === 'links' && <TrafficLinks days={days} tz={TIME_ZONE} />}
       {section === 'referrals' && <ReferralSection days={days} />}
@@ -295,6 +300,11 @@ const Dashboard = ({ superAdmin }) => {
 const OverviewSection = ({ days, onSelect }) => {
   const request = useFetch(`${DASHBOARD_URL}/overview`, { days: days ?? undefined });
   return <Overview request={request} days={days} onSelect={onSelect} />;
+};
+
+const PayoutSection = ({ days }) => {
+  const request = useFetch(`${DASHBOARD_URL}/payouts`, { days: days ?? undefined });
+  return <Payouts request={request} days={days} />;
 };
 
 const ReferralSection = ({ days }) => {

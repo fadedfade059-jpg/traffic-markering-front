@@ -116,6 +116,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
   const needLinkProof = quote?.withLink && quote.linkCheckState !== 'FOUND';
 
   const take = async () => {
+    if (busy || inactive) return;
     const variant = variants.find((item) => item.key === pendingVariant) || variants[0];
     setBusy('take');
     setFormError('');
@@ -135,6 +136,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
   };
 
   const choose = async (variant) => {
+    if (busy || inactive) return;
     if (!placement) {
       setPendingVariant(variant.key);
       return;
@@ -157,6 +159,7 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
   };
 
   const calculate = async () => {
+    if (busy || inactive) return;
     const url = videoUrl.trim();
     if (!url) {
       setVideoError('Укажите ссылку на ролик');
@@ -259,9 +262,9 @@ const SnapshotApply = ({ campaign, workInProgress, onWorkChange, inactive, accou
           {hasContentRates(campaign)
             ? 'Базовая ставка зависит от тематики ролика — указана наибольшая, тематику выберете при расчёте. '
             : ''}
-          {placement
+          {!inactive && (placement
             ? 'Вариант можно менять, пока работа не подана.'
-            : 'Нет возможности поставить ссылку или закрепить комментарий — выберите вариант без этого.'}
+            : 'Нет возможности поставить ссылку или закрепить комментарий — выберите вариант без этого.')}
         </p>
         {!placement && (
           <div className={styles.actions}>

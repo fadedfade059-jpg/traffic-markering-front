@@ -8,44 +8,24 @@ import Icon from '../Icon/Icon';
 import { formatRubles, formatViews } from '../../../shared/money';
 import { APPLICATION_STATUS_LABELS, PLATFORM_LABELS } from '../../../shared/dictionaries';
 import { revisionLabel } from '../../../shared/workRevision.mjs';
-import { formatDay, periodState } from '../../../shared/dates';
+import { budgetUsagePercent, campaignAvailability } from '../../../shared/offerAvailability.mjs';
 import { DEFAULT_VIEW_REGION, isWorldRegion, viewRegionLabel } from '../../../shared/viewRegion';
 import styles from './CampaignCard.module.css';
 import { campaignRateLabel, hasContentRates } from '../../../shared/contentRates';
 
 export const budgetProgress = (campaign) => {
-  // Гостю бэк отдаёт только остаток: общего бюджета и потраченного нет — исчерпанность по остатку
-  if (campaign?.budgetKopecks == null && campaign?.remainingKopecks != null) {
-    const remaining = Math.max(0, Number(campaign.remainingKopecks) || 0);
-    return { known: false, budget: 0, spent: 0, percent: 0, remaining, exhausted: remaining <= 0 };
+  if (campaign?.budgetKopecks == null || campaign?.spentKopecks == null) {
+    return { known: false, remaining: campaign?.remainingKopecks, percent: 0 };
   }
   const budget = Math.max(0, Number(campaign?.budgetKopecks) || 0);
   const spent = Math.min(budget, Math.max(0, Number(campaign?.spentKopecks) || 0));
-  const percent = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+  const percent = budgetUsagePercent(spent, budget) ?? 0;
   return {
     known: true,
     budget,
     spent,
     percent,
     remaining: Math.max(0, budget - spent),
-    exhausted: budget > 0 && spent >= budget,
-  };
-};
-
-export const campaignAvailability = (campaign) => {
-  if (!campaign) return { open: false, label: '' };
-  if (campaign.status && campaign.status !== 'ACTIVE') {
-    return { open: false, label: 'Приём работ закрыт' };
-  }
-  const period = periodState(campaign.startsAt, campaign.endsAt);
-  if (period === 'upcoming') {
-    return { open: false, label: `Приём откроется ${formatDay(campaign.startsAt)}` };
-  }
-  if (period === 'ended') return { open: false, label: 'Приём работ завершён' };
-  if (budgetProgress(campaign).exhausted) return { open: false, label: 'Бюджет исчерпан' };
-  return {
-    open: true,
-    label: campaign.endsAt ? `Приём открыт до ${formatDay(campaign.endsAt)}` : 'Приём работ открыт',
   };
 };
 
@@ -127,7 +107,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
           <>
             <div className={styles.budget}>
               <span className={styles.budgetText}>
-                {formatRubles(spent)} из {formatRubles(budget)} выплачено
+                Использовано {formatRubles(spent)} из {formatRubles(budget)}
               </span>
               <span className={styles.budgetPercent}>{percent}%</span>
             </div>
@@ -143,7 +123,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
 
         <p className={styles.footer}>
           <span className={availability.open ? styles.open : styles.closed}>
-            {availability.label}
+            {availability.notice || availability.label}
           </span>
           <span className={styles.more}>Открыть <Icon name="arrowRight" size={16} /></span>
         </p>

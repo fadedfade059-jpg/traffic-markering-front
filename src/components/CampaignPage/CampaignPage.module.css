@@ -373,7 +373,7 @@
 }
 
 @media (max-width:640px) {
-  .detail {
+  .detail[data-account=false] {
     padding-inline: 0;
   }
   .hero {

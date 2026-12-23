@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Skeleton from '../Skeleton/Skeleton';
 import { signedRubles } from '../../../shared/money';
 import { networkTitle, payoutFee } from '../../../shared/payout.mjs';
-import { isClaimed, netPayout, payoutDate, payoutDue } from '../../../shared/payoutQueue.mjs';
+import { historicalDeadline, isClaimed, netPayout, payoutDate, payoutDue } from '../../../shared/payoutQueue.mjs';
 import {
   WALLET_TRANSACTION_LABELS,
   formatDate,
@@ -57,11 +57,16 @@ export const MoneyFlow = ({ source, destination }) => (
   </span>
 );
 
-export const PayoutDeadline = ({ transaction, dueAt = transaction.dueAt, labelled = false }) => {
-  const due = payoutDue({ ...transaction, dueAt });
+export const PayoutDeadline = ({ transaction, dueAt, labelled = false }) => {
+  const row = { ...transaction, dueAt: dueAt ?? transaction.dueAt };
+  const historical = historicalDeadline(row);
+  if (historical) {
+    return <span className={styles.deadline}>{!labelled && 'Срок отправки '}{payoutDate(historical)}</span>;
+  }
+  const due = payoutDue(row);
   if (!due) {
     return transaction.type === 'PAYOUT' && transaction.status === 'PENDING'
-      ? <span className={styles.deadline}>{labelled ? '—' : 'Срок выплаты —'}</span>
+      ? <span className={styles.deadline}>{labelled ? '—' : 'Срок отправки —'}</span>
       : null;
   }
   return (
@@ -158,9 +163,6 @@ const OperationRows = ({ rows, loading, error, linkFor, emptyText, payoutQueue =
             </span>
             <span role="cell" className={styles.flowCell}>
               <MoneyFlow source={row.source} destination={destination} />
-              {isPayout && row.approvedAt && (
-                <span className={styles.deadline}>Первое одобрение {payoutDate(row.approvedAt)}</span>
-              )}
               {isPayout && <PayoutDeadline transaction={row} />}
             </span>
             <span

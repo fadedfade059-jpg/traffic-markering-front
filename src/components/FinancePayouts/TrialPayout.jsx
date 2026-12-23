@@ -48,7 +48,7 @@ const TrialPayout = ({ linked, botAvailable, active, disabled }) => {
     <form className={styles.trial} onSubmit={create} aria-label="Тестовая выплата">
       <div>
         <strong>Проверка на 100 $</strong>
-        <p>Проверьте расчёт комиссий и смену статусов без списания денег.</p>
+        <p>Проверьте комиссии и смену статусов без списания денег. Срок тестовой отправки — 72 часа с подачи заявки.</p>
         <p>
           {botAvailable ? (
             <>

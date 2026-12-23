@@ -62,16 +62,17 @@ export const PartFacts = ({ part }) => (
  * Проверка надбавок «ссылка и промокод» для заказчика объявления и модератора: снимок при подаче,
  * доказательства, автопроверка ссылки и решение по каждой надбавке отдельно от ролика.
  */
-const PlacementReview = ({ application, onChanged }) => {
+const PlacementReview = ({ application, onChanged, readOnly = false }) => {
   const placement = application.placement;
   const [busy, setBusy] = useState(null);
   const [rejecting, setRejecting] = useState(null);
   if (!placement) return null;
 
-  const live = application.status !== 'IN_PROGRESS' && application.status !== 'REJECTED';
+  const live = !readOnly && application.status !== 'IN_PROGRESS' && application.status !== 'REJECTED';
   const parts = [placement.link, placement.promo].filter((part) => part && part.state !== 'NOT_SELECTED');
 
   const run = async (key, action, success) => {
+    if (readOnly) return;
     setBusy(key);
     try {
       await action();
@@ -151,14 +152,14 @@ const PlacementReview = ({ application, onChanged }) => {
         Отказ по надбавке не отклоняет ролик: база за рекламный ролик остаётся. Подтверждённая надбавка
         засчитывается после срока размещения.
       </p>
-      <RejectDialog
+      {!readOnly && <RejectDialog
         title="Не подтверждать надбавку"
         confirmLabel="Не подтверждать"
         subject={rejecting && `${rejecting.kindDescription} · ${application.creatorName}`}
         busy={rejecting != null && busy === rejecting.kind}
         onCancel={() => setRejecting(null)}
         onConfirm={(reason) => decide(rejecting, 'REJECTED', reason)}
-      />
+      />}
     </div>
   );
 };

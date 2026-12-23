@@ -27,6 +27,7 @@ import FinanceCustomer from './components/FinanceCustomer/FinanceCustomer';
 import AdminUsers from './components/AdminUsers/AdminUsers';
 import AdminBroadcasts from './components/AdminBroadcasts/AdminBroadcasts';
 import AdminDashboard from './components/AdminDashboard/AdminDashboard';
+import AdminOffers from './components/AdminOffers/AdminOffers';
 import AdminFraud from './components/AdminFraud/AdminFraud';
 import AdminModeration from './components/AdminModeration/AdminModeration';
 import AdminCreators from './components/AdminFraud/AdminCreators';
@@ -69,6 +70,7 @@ const KNOWN_PATHS = new Set([
   '/app/finance/payouts',
   '/app/finance/operations',
   '/app/admin/dashboard',
+  '/app/admin/offers',
   '/app/admin/users',
   '/app/admin/broadcasts',
   '/app/admin/moderation',
@@ -292,6 +294,9 @@ function App() {
           </Route>
           <Route element={<RequireTab tab="DASHBOARD" />}>
             <Route path="/app/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
+          <Route element={<RequireTab tab="ADMIN_OFFERS" />}>
+            <Route path="/app/admin/offers" element={<AdminOffers />} />
           </Route>
           <Route element={<RequireTab tab="USERS" />}>
             <Route path="/app/admin/users" element={<AdminUsers />} />

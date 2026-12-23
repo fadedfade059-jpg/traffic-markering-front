@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatRubles } from '../../../shared/money';
+import { budgetUsagePercent } from '../../../shared/offerAvailability.mjs';
 import styles from './BudgetBar.module.css';
 
 /**
@@ -25,7 +26,7 @@ const BudgetBar = ({ budgetKopecks, spentKopecks, compact = false }) => {
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(percent)}
+        aria-valuenow={budgetUsagePercent(spent, budget) ?? 0}
         aria-label="Освоение бюджета объявления"
       >
         {/* Ширина полосы — единственное, что нельзя вынести в CSS-модуль. */}

@@ -5,7 +5,8 @@ import OperationRows from '../shared/OperationRows/OperationRows';
 import { formatPercent, formatRubles } from '../../shared/money';
 import { networkTitle, payoutFee, payoutOptions } from '../../shared/payout.mjs';
 import useLiveOperations from '../../shared/useLiveOperations';
-import PayoutForm, { PAYOUT_TIMING } from './PayoutForm';
+import PayoutForm from './PayoutForm';
+import { CREDIT_TIMING, CREDIT_WAIT, PAYOUT_TIMING } from '../../shared/payoutTiming.mjs';
 import { pluralize } from '../../shared/requirements';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton from '../shared/Skeleton/Skeleton';
@@ -111,7 +112,7 @@ const CreatorEarnings = () => {
               {loading ? (
                 <Skeleton width="min(22rem, 90%)" />
               ) : canPayout ? (
-                'Принимаем заявки в любое время. Переводим USDT в течение 7 дней.'
+                PAYOUT_TIMING
               ) : (
                 balance < minPayoutKopecks
                   ? `До вывода осталось ${formatRubles(minPayoutKopecks - balance)}. Минимум для вывода — ${formatRubles(minPayoutKopecks)}.`
@@ -128,7 +129,7 @@ const CreatorEarnings = () => {
         <div className={ui.stat}>
           <span className={ui.statLabel}>Ждёт зачисления</span>
           {amount(wallet?.pendingKopecks, ui.statValue)}
-          <span className={ui.statNote}>Просмотры моложе 7 дней. Суммы на проверке антифрода здесь не показаны.</span>
+          <span className={ui.statNote}>До зачисления должно пройти {CREDIT_WAIT}. Суммы на проверке антифрода здесь не показаны.</span>
         </div>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Списано на выплаты</span>
@@ -150,7 +151,20 @@ const CreatorEarnings = () => {
       <section className={ui.card} aria-labelledby="path-title" style={{marginBottom:20}}>
         <h2 className={styles.infoTitle} id="path-title">Когда можно вывести деньги</h2>
         <ol style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 212px),1fr))",gap:18,padding:0,margin:"18px 0 0",listStyle:"none"}}>
-          {[[ "Подача", "Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи." ],[ "Проверка", "Модератор проверяет соответствие брифу. Пока работу не одобрили, деньги не начисляются." ],[ "Начисление", "Учитываем просмотры старше 7 дней. Начисления приходят раз в сутки на общий баланс." ],[ "Вывод", "Партнёрские вознаграждения сразу доступны на общем балансе. Когда накопится " + formatRubles(minPayoutKopecks) + ", подайте заявку на вывод в любое время." ]].map(([title,detail],i)=><li key={title} style={{fontSize:15,lineHeight:1.55}}><strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}><span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>{title}</strong>{detail}</li>)}
+          {[
+            ['Подача', 'Отправьте ссылку на ролик. Просмотры фиксируем один раз по API площадки в момент подачи.'],
+            ['Проверка', 'Модератор проверяет ролик по брифу. С одобрения начинается отсчёт срока зачисления.'],
+            ['Зачисление', CREDIT_TIMING + ' Готовность к зачислению проверяем каждую минуту.'],
+            ['Вывод', 'Партнёрские вознаграждения сразу доступны на общем балансе. Когда накопится ' + formatRubles(minPayoutKopecks) + ', подайте заявку на вывод в любое время.'],
+          ].map(([title, detail], i) => (
+            <li key={title} style={{fontSize:15,lineHeight:1.55}}>
+              <strong style={{display:"flex",alignItems:"center",gap:9,marginBottom:7,fontSize:17}}>
+                <span aria-hidden="true" style={{background:"var(--color-accent-soft)",fontSize:14,borderRadius:10,padding:"4px 10px"}}>{i+1}</span>
+                {title}
+              </strong>
+              {detail}
+            </li>
+          ))}
         </ol>
       </section>
       <div className={ui.sectionHead}>

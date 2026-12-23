@@ -8,6 +8,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import apiClient from '../apiClient';
+import { offerTabs } from './adminOffers.mjs';
 
 const ANONYMOUS = { status: 'anonymous', user: null, tabs: [], error: null };
 const LOADING = { status: 'loading', user: null, tabs: [], error: null };
@@ -28,7 +29,7 @@ export const SessionProvider = ({ children }) => {
       .then((res) => {
         if (cancelled) return;
         const { tabs, ...user } = res.data;
-        setLoaded({ token, attempt, status: 'ready', user, tabs: tabs || [], error: null });
+        setLoaded({ token, attempt, status: 'ready', user, tabs: offerTabs(user.role, tabs), error: null });
       })
       .catch((error) => {
         if (cancelled) return;

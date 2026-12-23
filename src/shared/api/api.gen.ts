@@ -507,6 +507,20 @@ export interface CampaignMaterialRequestDTO {
   sizeBytes?: number;
 }
 
+/** Строка списка для предпросмотра всех офферов супер-администратором. */
+export interface SuperAdminCampaignDTO {
+  /** @format uuid */
+  id: string;
+  publicId: string;
+  title?: string | null;
+  organizationName?: string | null;
+  customerName?: string | null;
+  status: string;
+  statusDescription?: string;
+  remainingKopecks?: number | null;
+  budgetExhausted: boolean;
+}
+
 /** Объявление целиком: карточка заказчика и публичная страница */
 export interface CampaignDTO {
   /** @format uuid */
@@ -560,6 +574,8 @@ export interface CampaignDTO {
    * @format int64
    */
   remainingKopecks?: number;
+  /** У активного оффера закончился бюджет. */
+  budgetExhausted?: boolean;
   /** Нижняя граница бюджета после передачи кампании, в центах. @format int64 */
   transferredBudgetKopecks?: number;
   /** Кампания уже передавалась с историей, в том числе при нулевом лимите. */
@@ -606,7 +622,7 @@ export interface CampaignDTO {
   startsAt?: string;
   /** До какого момента принимаются отклики, ISO-8601; null — бессрочно */
   endsAt?: string;
-  /** Принимает ли объявление отклики прямо сейчас: статус ACTIVE и период действия не истёк */
+  /** Принимает ли объявление отклики прямо сейчас с учётом статуса, срока и остатка бюджета. */
   acceptingApplications?: boolean;
   /** Материалы для креатора в порядке показа */
   materials?: CampaignMaterialDTO[];
@@ -736,6 +752,8 @@ export interface ApplicationDTO {
   campaignTitle?: string;
   /** Когда объявление перестаёт принимать отклики и ролики, ISO-8601; null — бессрочно */
   campaignEndsAt?: string;
+  /** Взятую в работу заявку пока нельзя подать из-за исчерпанного бюджета. */
+  campaignBudgetExhausted?: boolean;
   /**
    * Ставка ролика за 1000 просмотров, в центах: по выбранной тематике или общая ставка объявления
    * @format int64
@@ -2741,6 +2759,8 @@ export interface CampaignBoardDTO {
    * @format int64
    */
   remainingKopecks?: number;
+  /** У активного оффера закончился бюджет. */
+  budgetExhausted?: boolean;
   /** Площадки, с которых принимаются ролики: INSTAGRAM, TIKTOK, YOUTUBE_SHORTS */
   platforms?: string[];
   /** На какую аудиторию рассчитан оффер: CIS, WORLD; на оплату не влияет */
@@ -2906,10 +2926,19 @@ export interface CreatorWalletDTO {
    */
   earnedKopecks?: number;
   /**
-   * Начислено по откликам, но ещё не в кошельке: ждёт окна удержания или ночного зачисления, в центах
+   * Начислено по откликам, но ещё не зачислено в кошелёк, в центах
    * @format int64
    */
   pendingKopecks?: number;
+  /** Только незачисленная часть своих работ. availableFrom — конец ожидания, если известен. */
+  holds?: {
+    publicId?: string;
+    campaignTitle?: string;
+    platform?: string;
+    amountKopecks: number;
+    approvedAt?: string | null;
+    availableFrom?: string | null;
+  }[];
   /** Можно подать заявку хотя бы в одной сети с учётом минимума, комиссий и ограничений */
   payoutAvailable?: boolean;
   /**
@@ -3750,7 +3779,7 @@ export class Api<
       }),
 
     /**
-     * @description То же, что делает ночной шедулер: по каждому отклику разница между начисленным и уже зачисленным уходит в кошелёк креатора. Ответ — сколько откликов зачислено
+     * @description Проверить доступные к зачислению суммы по работам. Ответ — сколько откликов зачислено
      *
      * @tags TechEarnings
      * @name CreditEarnings
@@ -4579,6 +4608,24 @@ export class Api<
       this.request<OperationDetailDTO, any>({
         path: `/api/earnings/payouts/${publicId}/cancel`,
         method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /** Список офферов для предпросмотра. Только SUPER_ADMIN. */
+    superAdminCampaigns: (params: RequestParams = {}) =>
+      this.request<SuperAdminCampaignDTO[], any>({
+        path: "/api/superadmin/campaigns",
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /** Карточка для предпросмотра креатором без смены учётной записи. Только SUPER_ADMIN. */
+    creatorCampaignPreview: (id: string, params: RequestParams = {}) =>
+      this.request<CampaignDTO, any>({
+        path: `/api/superadmin/campaigns/${encodeURIComponent(id)}/creator-preview`,
+        method: "GET",
         secure: true,
         ...params,
       }),

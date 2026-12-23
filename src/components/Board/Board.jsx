@@ -3,10 +3,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Ticket from './Ticket';
 import apiClient from '../../apiClient';
-import CampaignCard, {
-  CampaignCardSkeleton,
-  campaignAvailability,
-} from '../shared/CampaignCard/CampaignCard';
+import CampaignCard, { CampaignCardSkeleton } from '../shared/CampaignCard/CampaignCard';
+import { boardOffers } from '../../shared/offerAvailability.mjs';
+import { CREDIT_TIMING } from '../../shared/payoutTiming.mjs';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import PublicLayout from '../shared/PublicLayout/PublicLayout';
 import Icon from '../shared/Icon/Icon';
@@ -94,7 +93,7 @@ const Board = ({ embedded = false }) => {
         apiClient.api.boardCampaigns(),
         isCreator ? apiClient.api.myApplications().catch(() => null) : null,
       ]);
-      setCampaigns(Array.isArray(res.data) ? res.data : []);
+      setCampaigns(boardOffers(res.data));
       if (mine) setApplications(Array.isArray(mine.data) ? mine.data : []);
       setError('');
     } catch (err) {
@@ -172,7 +171,6 @@ const Board = ({ embedded = false }) => {
   };
   const empty = emptyState();
 
-  const openCount = campaigns.filter((row) => campaignAvailability(row).open).length;
   const totalRemaining = campaigns.reduce((sum, row) => sum + remaining(row), 0);
 
   const body = (
@@ -212,7 +210,7 @@ const Board = ({ embedded = false }) => {
       </header>}
 
       <div className={styles.catalog} id="offers">
-        <h2>{embedded ? 'Все офферы' : 'Открытые офферы'}{!loading && !error && <span>{openCount}</span>}</h2>
+        <h2>Все офферы{!loading && !error && <span>{campaigns.length}</span>}</h2>
         {!loading && !error && (
           <span className={styles.total}>Остаток бюджетов <b>{formatRubles(totalRemaining)}</b></span>
         )}
@@ -327,7 +325,7 @@ const Board = ({ embedded = false }) => {
           <ol>
             <li><b>Выберите оффер</b>Сверьте ставку по своей тематике, площадку и регион просмотров.</li>
             <li><b>Опубликуйте ролик</b>Добавьте материалы бренда и дождитесь минимума просмотров из настроек оффера. Количество просмотров фиксируется при подаче заявки.</li>
-            <li><b>Получите оплату</b>Сумма зависит от ставки и засчитанных просмотров. Начисления приходят раз в сутки на общий баланс. Вывод от 10 $.</li>
+            <li><b>Получите оплату</b>{CREDIT_TIMING} Вывод от 10 $.</li>
           </ol>
           <Link to="/creator">Условия для авторов <Icon name="arrowRight" size={16} /></Link>
         </section>

@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { formatPercent, formatRubles, signedRubles } from '../../../shared/money';
 import { ROLE_LABELS, WALLET_TRANSACTION_LABELS, formatDate } from '../../../shared/dictionaries';
 import { networkTitle, payoutFee } from '../../../shared/payout.mjs';
-import { isClaimed, netPayout, payoutAddress, payoutDate } from '../../../shared/payoutQueue.mjs';
+import { historicalDeadline, isClaimed, netPayout, payoutAddress, payoutDate } from '../../../shared/payoutQueue.mjs';
 import { MoneyFlow, PayoutDeadline, StatusBadge } from '../OperationRows/OperationRows';
 import Icon from '../Icon/Icon';
 import Skeleton from '../Skeleton/Skeleton';
@@ -125,6 +125,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
   const isPayout = transaction.type === 'PAYOUT';
   const trial = isPayout && transfer?.trial === true;
   const pending = isPayout && transaction.status === 'PENDING';
+  const dueAt = transfer?.dueAt ?? transaction.dueAt;
   const address = isPayout ? payoutAddress(transfer) : transfer?.tronAddress;
   const destination = isPayout
     ? { kind: 'USDT', label: networkTitle(transfer?.network) }
@@ -132,7 +133,6 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
   const isTopUp = transaction.type === 'TOP_UP';
   const showBalanceAfter = !isTopUp || SETTLED_STATUSES.includes(transaction.status);
   const timeline = [
-    isPayout && transfer?.approvedAt && { label: 'Первое одобрение', at: transfer.approvedAt },
     { label: isPayout ? 'Заявка подана' : 'Создана', at: transaction.createdAt },
     isPayout && transfer?.claimedAt && { label: 'Взята в работу', at: transfer.claimedAt },
     transfer?.sentAt && { label: SENT_LABEL[transaction.type] || 'Отправлена', at: transfer.sentAt },
@@ -193,10 +193,10 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
             <dd>{payoutFee(netPayout(transfer))} · {networkTitle(transfer.network)}</dd>
           </>
         )}
-        {pending && (
+        {(pending || historicalDeadline({ ...transaction, dueAt })) && (
           <>
-            <dt>Срок выплаты</dt>
-            <dd><PayoutDeadline transaction={transaction} dueAt={transfer?.dueAt} labelled /></dd>
+            <dt>Срок отправки</dt>
+            <dd><PayoutDeadline transaction={transaction} dueAt={dueAt} labelled /></dd>
           </>
         )}
         {showOwner && pending && isClaimed(transfer) && (
@@ -256,7 +256,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
         {transfer?.expiresAt && (isTopUp ? transaction.status === 'PENDING' : transaction.status === 'SENT') && (
           <>
             <dt>{isTopUp ? 'Оплатить до' : 'Подтвердить до'}</dt>
-            <dd>{formatDate(transfer.expiresAt)}</dd>
+            <dd>{isPayout ? payoutDate(transfer.expiresAt) : formatDate(transfer.expiresAt)}</dd>
           </>
         )}
         {!trial && transfer?.txId && (
