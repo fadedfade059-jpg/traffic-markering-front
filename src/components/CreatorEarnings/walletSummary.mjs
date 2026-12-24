@@ -2,6 +2,30 @@ import { isClaimed, netPayout, payoutDate, payoutDue } from '../../shared/payout
 
 export const cents = (n) => Number.isSafeInteger(n) && n >= 0 ? n : null;
 
+export const reductionOf = (item) => {
+  const percent = item.payoutReductionPercent;
+  if (!Number.isInteger(percent) || percent < 1 || percent > 99) return null;
+  const reason = typeof item.payoutReductionReason === 'string' ? item.payoutReductionReason.trim() : '';
+  // Остаток уже посчитан сервером с учётом лимита и предыдущих проводок.
+  const partial = cents(item.creditedKopecks) > 0 && cents(item.amountKopecks) > 0 &&
+    cents(item.accruedKopecks) === item.creditedKopecks + item.amountKopecks;
+  return {percent, reason, partial};
+};
+
+export function chartParts(available, held, reserved) {
+  const amounts = [available, held, reserved];
+  if (amounts.some(value => cents(value) == null)) return [];
+  const total = amounts.reduce((sum,n) => sum + n, 0);
+  if (!Number.isSafeInteger(total) || total <= 0) return [];
+  let start = 0;
+  return amounts.map((value,i) => {
+    const fraction = value / total;
+    const part = {i, start, fraction, value};
+    start += fraction;
+    return part;
+  });
+}
+
 export const walletSummary = (wallet, rows, now = Date.now()) => {
   const available = cents(wallet?.balanceKopecks);
   const held = cents(wallet?.pendingKopecks);

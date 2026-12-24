@@ -70,7 +70,8 @@ function fixture(scenario) {
     source: { kind: 'WALLET', label: 'Баланс' }, destination: { kind: 'USDT', label: 'BNB Smart Chain (BEP-20)' },
   };
   if (scenario === 'partial') {
-    Object.assign(wallet.holds[1], { approvedAt: null, availableFrom: null });
+    Object.assign(wallet.holds[1], { approvedAt: null, availableFrom: null,
+      payoutReductionPercent:25, payoutReductionReason:null, accruedKopecks:2603, creditedKopecks:203 });
     Object.assign(row, { dueAt: null, transferKopecks: null, networkFeeKopecks: null });
   }
   if (scenario === 'legacy') delete wallet.holds;
@@ -87,6 +88,8 @@ function fixture(scenario) {
       transferKopecks: row.transferKopecks, usdtRate: 1, approvedAt: row.approvedAt, dueAt: row.dueAt, proofs: [] },
   };
   if (scenario === 'full') {
+    Object.assign(wallet.holds[1], {payoutReductionPercent:20, accruedKopecks:2400, creditedKopecks:0,
+      payoutReductionReason:'Логотип показан меньше времени, чем указано в задании.'});
     wallet.paidOutKopecks = 3000;
     wallet.earnedKopecks += 3000;
     const paid = {...row, publicId:'PAID0030', createdAt:iso(created-6*day), dueAt:iso(created-3*day),
@@ -221,6 +224,11 @@ async function run(browser, width, scenario) {
     await contains(main, usd('24'));
     await contains(main, moscow(wallet.holds[0].availableFrom));
     if (scenario === 'partial') {
+      await contains(main, 'Причина не указана');
+      const reduced = main.locator('[data-wallet] summary').nth(1);
+      await reduced.click();
+      await contains(main, /Начислено 26,03\s*\$ · уже зачислено 2,03\s*\$ · в холде 24\s*\$/);
+      await reduced.click();
       await absent(main, moscow(iso(msk(3, 10, 30))));
       await shot('holds');
       await requestsTab.click();
@@ -232,6 +240,18 @@ async function run(browser, width, scenario) {
       return;
     }
     await contains(main, moscow(wallet.holds[1].availableFrom));
+    await contains(main, 'Выплата снижена на 20%');
+    await contains(main, 'Логотип показан меньше времени');
+    if(width>=1100) {
+      const ring=main.locator('[data-wallet] [aria-live="polite"]');
+      await contains(ring, usd('120'));
+      await button(/^Сектор В холде/).click();
+      await contains(ring, usd('58'));
+      await button(/^Сектор В заявках/).click();
+      await contains(ring, usd('40'));
+      await button(/^Сектор Баланс/).click();
+      await contains(ring, usd('120'));
+    }
     await contains(main, /5\s*сут|120\s*час/i);
     await shot('holds');
     const video = main.locator('[data-wallet] summary').first();
@@ -249,6 +269,7 @@ async function run(browser, width, scenario) {
     await shot('requests');
     const paidTab = tab(/^Выплачено/i);
     await paidTab.click();
+    await absent(main.locator('[data-wallet]'), 'В очереди');
     await contains(main, 'Получено после комиссий');
     await contains(main, usd('30'));
     await contains(main, /24(?:,00)?\s*USDT/);

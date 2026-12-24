@@ -7,7 +7,7 @@ import { netPayout, payoutDate } from '../../shared/payoutQueue.mjs';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Icon from '../shared/Icon/Icon';
 import Skeleton from '../shared/Skeleton/Skeleton';
-import { cents, walletSummary } from './walletSummary.mjs';
+import { cents, chartParts, reductionOf, walletSummary } from './walletSummary.mjs';
 import s from './CreatorWallet.module.css';
 
 const money = value => formatRubles(cents(value));
@@ -39,7 +39,44 @@ const Mark = () => (
   </svg>
 );
 
-const HeldVideo = ({item}) => (
+const BalanceChart = ({available, held, reserved, canShow, selected, setSelected}) => {
+  const parts = chartParts(available,held,reserved);
+  const current = parts[selected]?.value > 0 ? selected : 0;
+  const titles = ['Баланс','В холде','В заявках'];
+  const colors = ['#ff712e','#ffc471','#b3baff'];
+  const select = i => setSelected(current === i ? 0 : i);
+  return (
+    <div className={s.chart}>
+      <div className={s.wheel}>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="51" fill="none" stroke="#424744" strokeWidth="10"/>
+          {parts.filter(part => part.fraction > 0).map(({i,start,fraction}) => {
+            const width = fraction * 100;
+            const gap = width === 100 ? 0 : Math.min(width * .15,1.2);
+            return <circle key={i} cx="60" cy="60" r="51" fill="none" stroke={colors[i]}
+              pathLength="100" strokeWidth={current === i ? 11 : 9} transform="rotate(-90 60 60)"
+              strokeDasharray={String(width-gap) + ' 100'} strokeDashoffset={-100*start-gap/2}
+              onClick={() => select(i)}/>;
+          })}
+        </svg>
+        <div className={s.center} aria-live="polite">
+          <span>{current ? titles[current] : canShow ? 'Можно вывести' : 'На балансе'}</span>
+          <b><Money value={current ? parts[current].value : available}/></b>
+          {current > 0 && <small>{new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:1}).format(parts[current].fraction)} от общей суммы</small>}
+        </div>
+      </div>
+      <div className={s.keys} role="group" aria-label="Состав средств">
+        {parts.map(({i,value}) => <button key={i} type="button" disabled={value===0 && i!==0}
+          aria-pressed={i===current} aria-label={'Сектор ' + titles[i] + ' ' + money(value)}
+          onClick={() => select(i)}><i style={{background:colors[i]}}/>{titles[i]}</button>)}
+      </div>
+    </div>
+  );
+};
+
+const HeldVideo = ({item}) => {
+  const reduction = reductionOf(item);
+  return (
   <details className={s.video}>
     <summary>
       <span className={s.thumb} data-platform={item.platform}><Icon name="play" size={24}/></span>
@@ -49,6 +86,10 @@ const HeldVideo = ({item}) => (
           <b>+{money(item.amountKopecks)}</b>
         </span>
         <span className={s.name}>{item.campaignTitle}</span>
+        {reduction && <span className={s.cut}>Выплата снижена на {reduction.percent}%</span>}
+        {reduction && <span className={s.reason}>
+          {reduction.reason ? 'Причина · ' + reduction.reason : 'Причина не указана'}
+        </span>}
         <span className={s.note}>{item.release == null ? 'На проверке · срок уточняется' :
           item.percent >= 100 ? 'Холд завершён · ждём зачисления' : 'До ' + date(item.availableFrom)}</span>
         {item.percent !== null && <span className={s.meter}><i style={{width: item.percent + '%'}}/></span>}
@@ -58,11 +99,14 @@ const HeldVideo = ({item}) => (
     <div className={s.explain}>
       {item.publicId && <strong>Ролик № {item.publicId}</strong>}
       {date(item.approvedAt) !== '—' && <span>Одобрен {date(item.approvedAt)}</span>}
+      {reduction && <strong>Снижение уже учтено в сумме за ролик.</strong>}
+      {reduction?.partial && <span>Начислено {money(item.accruedKopecks)} · уже зачислено {money(item.creditedKopecks)} · в холде {money(item.amountKopecks)}</span>}
       {item.release ? 'Удержание заканчивается ' + date(item.availableFrom) + '. Для зачисления должны быть пройдены все проверки.' :
         'Пока нет точной даты зачисления. Проверьте условия ролика в «Моих работах».'}
     </div>
   </details>
-);
+  );
+};
 
 const Deadline = ({row}) => row.status === 'SENT' ? 'Проверьте поступление и подтвердите получение' :
   row.due ? (row.late ? 'Срок истёк ' : 'Отправим до ') + date(row.dueAt) : 'Срок отправки уточняется';
@@ -93,6 +137,7 @@ const Receipt = ({row, paid}) => {
 
 const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout, minimum, onOpen, busy}) => {
   const [selected, setSelected] = useState(null);
+  const [sector, setSector] = useState(0);
   const {available, held, reserved, split, requests, holds, next, paid, paidNet} = walletSummary(wallet, rows);
   const tab = selected ?? (held > 0 ? 0 : reserved > 0 ? 1 : paid.length ? 2 : 0);
   const tabs = [['В холде', held], ['Заявки', reserved], ['Выплачено', wallet?.paidOutKopecks]];
@@ -107,6 +152,8 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
       <div className={s.left}>
         <section className={s.card} aria-label="Баланс">
           <Mark/>
+          <BalanceChart available={available} held={held} reserved={reserved} canShow={canShow}
+            selected={sector} setSelected={setSector}/>
           <span className={s.label}>{canShow ? 'Можно вывести' : 'На балансе'}</span>
           <div className={s.total}><Money value={available}/></div>
           <div className={s.bar} aria-hidden="true">
@@ -117,7 +164,9 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
             <span>Баланс <strong>{money(available)}</strong></span>
             <span>В холде <strong>{money(held)}</strong></span>
           </div>
-          <div className={s.hint}>{canShow ? 'Минимум ' + money(minimum) + ' · Комиссии при оформлении' :
+          <div className={s.hint}>{canShow ? <><span className={s.mobileHint}>Минимум {money(minimum)} · Комиссии при оформлении</span>
+            <span className={s.desktopHint}>{sector ? 'К выводу доступно только с баланса · ' + money(available) :
+              'Нажмите на сектор, чтобы увидеть сумму'}</span></> :
             available == null ? 'Баланс уточняется' : available < minimum ?
               'До минимума осталось ' + money(minimum - available) + ' · Вывод от ' + money(minimum) :
               'Вывод временно недоступен. Обратитесь в поддержку.'}</div>
@@ -134,7 +183,7 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
           </button>)}
         </div>
         <div className={s.list} id="wallet-items">
-          {reserved > 0 && tab !== 1 && <div className={s.active}>
+          {reserved > 0 && tab === 0 && <div className={s.active}>
             <strong>В заявках {money(reserved)}</strong>
             {first && requests.length === 1 &&
               <span className={s.badge} data-state={first.late ? 'late' : ''}>{first.statusLabel}</span>}
@@ -147,6 +196,10 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
             {!holds.length && <Empty>{held === 0 ? 'Пока нет средств в холде. Здесь появятся начисления за одобренные ролики.' :
               'Разбивка по роликам пока недоступна.'}</Empty>}
             {holds.slice(0,limit).map((item,i) => <HeldVideo key={item.publicId || i} item={item}/>)}
+            {paid.length > 0 && !rowsError && !rowsLoading &&
+              <button type="button" className={s.paidRow} onClick={() => change(2)}>
+                <strong>Получено после комиссий</strong><b>{payoutFee(paidNet)}</b>
+              </button>}
             <p className={s.note}>Холд длится 5 суток с одобрения ролика. Суммы, замороженные антифродом, сюда не входят.</p>
           </>}
           {tab > 0 && (rowsLoading ? <Skeleton block height={110} radius={16}/> : rowsError ? <Empty>{rowsError}</Empty> : <>

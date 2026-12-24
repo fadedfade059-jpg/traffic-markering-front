@@ -2938,6 +2938,10 @@ export interface CreatorWalletDTO {
     amountKopecks: number;
     approvedAt?: string | null;
     availableFrom?: string | null;
+    payoutReductionPercent?: number | null;
+    payoutReductionReason?: string | null;
+    accruedKopecks?: number;
+    creditedKopecks?: number;
   }[];
   /** Можно подать заявку хотя бы в одной сети с учётом минимума, комиссий и ограничений */
   payoutAvailable?: boolean;

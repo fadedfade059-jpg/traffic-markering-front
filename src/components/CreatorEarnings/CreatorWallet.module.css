@@ -1,3 +1,7 @@
+.cut { display:inline-block; margin:4px 0; padding:4px 9px; font-size:12px; font-weight:800; border-radius:9px; color:#953508; background:#ffe9d9 }
+.reason { display:block; font-size:13px; font-weight:600; line-height:1.45; color:var(--color-ink); margin:1px 0 5px; white-space:pre-line; overflow-wrap:anywhere }
+.chart,.desktopHint,.grid .paidRow { display:none }
+
 .grid {
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -119,4 +123,34 @@
   .hint { margin-top:12px }
   .active { gap:5px 10px; font-size:14px; padding-bottom:12px }
   .card .withdraw { margin-top:16px; min-height:48px }
+}
+@media(min-width:1100px) {
+  .grid { max-width:1100px; grid-template-columns:minmax(350px,.84fr) minmax(0,1.16fr); gap:18px }
+  .left { display:block }
+  .card { position:sticky; top:14px; height:100%; min-height:440px; max-height:554px; display:flex; flex-direction:column; justify-content:center; padding-top:34px }
+  .art { width:15%; right:12px; top:13px }
+  .bar,.legend,.total,.label,.mobileHint,.next { display:none }
+  .chart,.desktopHint { display:block }
+  .chart { margin:auto 0; padding-bottom:12px }
+  .wheel { width:min(63%,250px); margin:auto; position:relative }
+  .wheel svg { display:block; width:100% }
+  .wheel circle[stroke-dasharray] { cursor:pointer; pointer-events:stroke }
+  .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none; font-size:14px; font-weight:700; gap:4px }
+  .center b { font:600 clamp(22px,7cqw,35px)/1.24 var(--font-display); width:69%; letter-spacing:-.03em }
+  .center small { font-size:11px; color:#d5d9d4 }
+  .keys { display:flex; flex-wrap:wrap; justify-content:center; gap:0 6px; margin:14px 0 0 }
+  .keys button { font-size:13px; font-weight:700; background:transparent; color:#ced1cc; padding:9px 5px }
+  .keys button[aria-pressed=true] { color:white }
+  .keys i { display:inline-block; width:8px; height:8px; border-radius:8px; margin-right:6px }
+  .keys button:disabled { opacity:.6; cursor:default }
+  .hint { margin:2px 15px 0 }
+  .tabs button { display:flex; flex-direction:column; gap:5px; padding:13px 3px; font-size:14px }
+  .tabs b { font-size:15px; max-width:100% }
+  .list { grid-template-columns:minmax(0,1fr); gap:12px; padding:15px }
+  .list > .video { border:0; border-radius:0; border-bottom:1px solid var(--color-border) }
+  .video summary { padding:3px 4px 15px; gap:14px }
+  .list>.active { order:1; padding:12px 0; border:0; justify-content:space-between; border-bottom:1px solid var(--color-border) }
+  .list>.active .note { flex-basis:100%; text-align:left }
+  .grid .paidRow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:space-between; order:2; color:#135b34; background:#e9f4e8; font-size:14px; padding:12px 14px; border-radius:12px }
+  .list>.note { order:3; font-size:12px }
 }
