@@ -7,7 +7,7 @@ import { netPayout, payoutDate } from '../../shared/payoutQueue.mjs';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import Icon from '../shared/Icon/Icon';
 import Skeleton from '../shared/Skeleton/Skeleton';
-import { cents, chartParts, reductionOf, walletSummary } from './walletSummary.mjs';
+import { cents, chartParts, isPartialCredit, reductionOf, walletSummary } from './walletSummary.mjs';
 import s from './CreatorWallet.module.css';
 
 const money = value => formatRubles(cents(value));
@@ -100,7 +100,7 @@ const HeldVideo = ({item}) => {
       {item.publicId && <strong>Ролик № {item.publicId}</strong>}
       {date(item.approvedAt) !== '—' && <span>Одобрен {date(item.approvedAt)}</span>}
       {reduction && <strong>Снижение уже учтено в сумме за ролик.</strong>}
-      {reduction?.partial && <span>Начислено {money(item.accruedKopecks)} · уже зачислено {money(item.creditedKopecks)} · в холде {money(item.amountKopecks)}</span>}
+      {isPartialCredit(item) && <span>Начислено {money(item.accruedKopecks)} · уже зачислено {money(item.creditedKopecks)} · в холде {money(item.amountKopecks)}</span>}
       {item.release ? 'Удержание заканчивается ' + date(item.availableFrom) + '. Для зачисления должны быть пройдены все проверки.' :
         'Пока нет точной даты зачисления. Проверьте условия ролика в «Моих работах».'}
     </div>
@@ -164,6 +164,7 @@ const Receipt = ({row, paid}) => {
       {!paid && <strong className={row.late ? s.late : s.deadline}><Deadline row={row}/></strong>}
       <div className={s.check}>
         <div className={s.line}>Списано с баланса<strong>{money(Number.isSafeInteger(row.amountKopecks) ? -row.amountKopecks : null)}</strong></div>
+        <div className={s.line}>Из них за приглашения<strong>{row.referralPart == null ? 'Нет разбивки' : money(row.referralPart)}</strong></div>
         {row.network && <div className={s.line}>Сеть<strong>{networkTitle(row.network)}</strong></div>}
         <div className={s.line}>{paid ? 'Получено' : 'После комиссий'}<b>{payoutFee(net)}</b></div>
       </div>
@@ -234,7 +235,14 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
             {tab === 2 && <div className={s.received}><span>Получено после комиссий</span>
               <b>{payoutFee(paidNet)}</b>
               <small>С баланса списано {money(wallet?.paidOutKopecks)} с учётом комиссий.</small>
+              {paidNet > 0 && <p className={s.celebrate}>Похвастайся своим друзьям своим доходом!</p>}
             </div>}
+            {cents(wallet?.referralEarnedKopecks) > 0 && (
+              <details className={s.rewards}>
+                <summary>За приглашения за всё время · {money(wallet.referralEarnedKopecks)}</summary>
+                <p className={s.note}>Вознаграждения зачисляются на общий баланс без холда. Часть этих денег уже могла попасть в заявки или выплаты.</p>
+              </details>
+            )}
             {items.length === 0 && <Empty>{tabs[tab][1] === 0 ?
               (tab === 1 ? 'Открытых заявок нет.' : 'Пока нет подтверждённых выплат.') : 'Данные по заявкам обновляются.'}</Empty>}
             {items.slice(0,limit).map(row => <Receipt key={row.publicId} row={row} paid={tab === 2}/>)}

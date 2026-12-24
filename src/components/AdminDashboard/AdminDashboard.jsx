@@ -245,7 +245,7 @@ const Dashboard = ({ superAdmin }) => {
 
       <div className={`${styles.filters} ${ui.card}`}>
         <div className={styles.filter}>
-          <span className={styles.filterLabel}>{section === 'payouts' ? 'Период подачи заявок' : 'Период'}</span>
+          <span className={styles.filterLabel}>{section === 'payouts' ? 'Период подачи заявок и зачислений за приглашения' : 'Период'}</span>
           <div className={ui.chips} role="group" aria-label="Период">
             {PERIODS.map((item) => (
               <button

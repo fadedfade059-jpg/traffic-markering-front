@@ -75,6 +75,10 @@ function fixture(scenario) {
     Object.assign(row, { dueAt: null, transferKopecks: null, networkFeeKopecks: null });
   }
   if (scenario === 'legacy') delete wallet.holds;
+  if (scenario === 'lastCredit') {
+    wallet.reservedKopecks = 0;
+    return {wallet, rows:[]};
+  }
   if (scenario === 'sent') Object.assign(row, {status:'SENT', statusDescription:'Отправлено'});
   if (scenario === 'mismatch') wallet.reservedKopecks = 5300;
   if (scenario === 'multiple') {
@@ -94,13 +98,22 @@ function fixture(scenario) {
     transfer: { network: row.network, commissionKopecks: 400, networkFeeKopecks: row.networkFeeKopecks,
       transferKopecks: row.transferKopecks, usdtRate: 1, approvedAt: row.approvedAt, dueAt: row.dueAt, proofs: [] },
   };
-  if (scenario === 'full') {
+  if (scenario === 'full' || scenario === 'unverified') {
     Object.assign(wallet.holds[1], {payoutReductionPercent:20, accruedKopecks:2400, creditedKopecks:0,
       payoutReductionReason:'Логотип показан меньше времени, чем указано в задании.'});
     wallet.paidOutKopecks = 3000;
-    wallet.earnedKopecks += 3000;
+    wallet.referralEarnedKopecks = 1850;
+    wallet.earnedKopecks += 3000 - wallet.referralEarnedKopecks;
+    wallet.payoutReferrals = [
+      {publicId:payoutId, grossKopecks:4000, referralKopecks:1250},
+      {publicId:'PAID0030', grossKopecks:3000, referralKopecks:600},
+    ];
     const paid = {...row, publicId:'PAID0030', createdAt:iso(created-6*day), dueAt:iso(created-3*day),
       status:'CONFIRMED', statusDescription:'Получено',amountKopecks:-3000,transferKopecks:2400};
+    if (scenario === 'unverified') {
+      paid.transferKopecks = null;
+      delete wallet.payoutReferrals;
+    }
     return {wallet, rows:[row,paid], detail};
   }
   return { wallet, rows: [row], detail };
@@ -112,12 +125,14 @@ const absent = (element, text) => expect(element).not.toContainText(text, { useI
 const usd = amount => new RegExp('(?:^|[^\\d])' + amount + '\\s*\\$');
 const net = /(?:^|[^\d])33(?:,00)?\s*USDT/;
 const expired = /Срок истёк/i;
+const cheer = 'Похвастайся своим друзьям своим доходом!';
 
 async function run(browser, width, scenario) {
   const record = { width, scenario, calls: [], shots: [], errors: [] };
   results.push(record);
   const { calls, errors } = record;
   const { wallet, rows, detail } = fixture(scenario);
+  let settle = false;
   const row = rows[0];
   const ctx = await browser.newContext({
     viewport: { width, height: width === 320 ? 740 : width === 390 ? 844 : 960 },
@@ -138,6 +153,13 @@ async function run(browser, width, scenario) {
     if (p.startsWith('/favicon') || p === '/apple-touch-icon.png') return route.fulfill({ status: 204 });
     calls.push(p);
     if (p === '/api/auth/me') return route.fulfill({ json: me });
+    if (scenario === 'lastCredit' && settle) {
+      if (p === api) return route.fulfill({json:{...wallet, pendingKopecks:0, balanceKopecks:17800, holds:[]}});
+      if (p === operations && calls.filter(call=>call===operations).length > 2) {
+        return route.fulfill({json:[{publicId:'CREDIT01', type:'EARNING', title:'Зачисление из холда',
+          createdAt:iso(now), amountKopecks:5800, status:'DONE',statusDescription:'Зачислено'}]});
+      }
+    }
     if (p === api) return route.fulfill({ json: wallet });
     if (p === operations) return route.fulfill({ json: rows });
     if (p === detailApi && detail) return route.fulfill({ json: detail });
@@ -184,6 +206,17 @@ async function run(browser, width, scenario) {
     await expect(requestsTab).toBeVisible();
     await absent(switcher, /\$|USDT/);
     await expect.poll(() => calls.includes(api) && calls.includes(operations)).toBe(true);
+    await absent(panel, cheer);
+    if (scenario === 'lastCredit') {
+      await contains(panel, 'TikTok');
+      settle = true;
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await contains(panel, 'Пока нет средств в холде');
+      await contains(main.locator('a[href="/app/earnings/CREDIT01"]'), usd('58'));
+      await contains(main, usd('178'));
+      await shot('settled');
+      return;
+    }
     if (!row) {
       await contains(main, scenario === 'below' ? usd('9,75') : usd('0'));
       await expect(withdraw.and(main.locator('button:enabled'))).toHaveCount(0);
@@ -196,10 +229,21 @@ async function run(browser, width, scenario) {
       await expect(main.locator('a[href^="/app/earnings/"]')).toHaveCount(0);
       await absent(main, /Срок истёк|В очереди|33,00 USDT/);
       await shot('requests');
+      await tab(/^Выплачено/).click();
+      await contains(panel, 'Пока нет подтверждённых выплат');
+      await absent(panel, cheer);
       return;
     }
 
     await expect(withdraw).toBeEnabled();
+    if (scenario === 'unverified') {
+      await tab(/^Выплачено/).click();
+      await contains(panel, 'Нет разбивки');
+      await absent(panel, cheer);
+      await absent(panel, /24,00\s*USDT/);
+      await shot('unverified');
+      return;
+    }
     if (['mismatch','multiple','sent'].includes(scenario)) {
       await contains(preview, usd(String(wallet.reservedKopecks / 100)));
       await absent(preview, /Отправим до|Срок истёк|В очереди/);
@@ -299,6 +343,9 @@ async function run(browser, width, scenario) {
     await expect(requestsTab).toBeFocused();
     await contains(panel, 'В очереди');
     await contains(panel, usd('40'));
+    await contains(panel, /Из них за приглашения\s*12,50\s*\$/);
+    await contains(panel, /За приглашения за всё время · 18,50\s*\$/);
+    await absent(panel, cheer);
     await panel.getByRole('button', { name: /Срок 72 часа/ }).click();
     await contains(panel, 'включая выходные');
     await panel.getByRole('button', { name: /Срок 72 часа/ }).click();
@@ -312,17 +359,21 @@ async function run(browser, width, scenario) {
     await paidTab.click();
     await absent(main.locator('[data-wallet]'), 'В очереди');
     await contains(panel, 'Получено после комиссий');
+    await contains(panel, cheer);
+    await contains(panel, /Из них за приглашения\s*6\s*\$/);
     await contains(main, usd('30'));
     await contains(main, /24(?:,00)?\s*USDT/);
     await expect(main.getByRole('link',{name:/Чек и комиссии/})).toHaveAttribute('href','/app/earnings/PAID0030');
     await shot('paid');
     await holdsTab.click();
+    await absent(panel, cheer);
     await contains(main, /TikTok/i);
 
     // Адрес оставляем пустым, отправку не нажимаем. Любой запрос кроме GET блокируется выше.
     await withdraw.click();
     const form = main.locator('form:has(#payout-amount)');
     await expect(form).toBeVisible();
+    await contains(form, 'вознаграждения за приглашения уже входят в общий баланс');
     await form.locator('input[value="BEP20"]').check();
     await form.locator('#payout-amount').fill('40');
     await contains(form, /−\s*4\s*\$/);
@@ -366,7 +417,7 @@ const browser = await chromium.launch({
   args: ['--disable-background-networking', '--disable-component-update', '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND'],
 });
 try {
-  for (const scenario of ['full', 'empty', 'below', 'overdue', 'partial', 'legacy', 'large', 'sent', 'multiple', 'mismatch']) {
+  for (const scenario of ['full', 'empty', 'below', 'overdue', 'partial', 'legacy', 'large', 'sent', 'multiple', 'mismatch', 'unverified', 'lastCredit']) {
     await Promise.all([390, 320, 1380].map(width => run(browser, width, scenario)));
   }
 } finally {

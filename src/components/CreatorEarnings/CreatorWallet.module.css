@@ -103,6 +103,10 @@
 .received { display:grid; gap:6px; text-align:center; font-weight:700; border-color:#d3e6d3 }
 .received b { font-size:24px }
 .received small { font-weight:500; line-height:1.45 }
+.celebrate { margin:6px 0 0; padding-top:11px; border-top:1px solid #11572e29; font-size:14px; font-weight:750; line-height:1.45; text-wrap:balance }
+.rewards { font-size:14px; line-height:1.45; border-radius:14px; background:var(--color-surface-alt) }
+.rewards summary { cursor:pointer; padding:13px 15px; font-weight:700 }
+.rewards .note { padding:0 15px 13px }
 .deadline,.late { display:block; margin-top:14px; font-size:14px }
 .late { color:#ad291c }
 .check { margin:16px 0; padding:12px 0; border-block:1px dashed var(--color-border); font-size:14px }

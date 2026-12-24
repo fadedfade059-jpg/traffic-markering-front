@@ -41,13 +41,9 @@
 .earnBox,.growCap,.riseRate,.inviteField { display:flex; align-items:center; }
 .earnBox { max-width:100%; }
 .earnName { min-width:0; overflow-wrap:anywhere; }
-.inviteBlock { color:#181a18; }
 .inviteButtons { align-items:stretch; }
 .inviteButtons button { white-space:normal; }
 .inviteButtons button:only-child { grid-column:1 / -1; }
-.inviteHint, .inviteNotice { margin:0; color:#704431; line-height:1.45; }
-.inviteHint { font-size:14px; max-width:38ch; text-wrap:pretty; }
-.inviteNotice { font-size:13px; overflow-wrap:anywhere; }
 .paths { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px; }
 .pathCard,.stats,.allDetails,.history,.help {
   background:var(--color-surface);
@@ -91,97 +87,96 @@
 .earnName>span{font-size:14px;font-weight:645;letter-spacing:-.25px}
 .earnBox>b{font-size:24px;line-height:1.25;letter-spacing:-.9px;padding-left:17px;border-left:1px solid var(--color-border);margin-left:6px;white-space:nowrap}
 .earnBox>svg{color:#72776e;width:15px;margin-left:-4px}
-.topPair{display:grid;grid-template-columns:1.23fr 1fr;gap:16px}
-.levelHero,.inviteBlock{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;min-width:0}
-.levelHero{background:radial-gradient(ellipse 52% 116% at 92% 43%,#4a2c1f 0%,transparent 80%),linear-gradient(116deg,#171917,#20211f 85%);color:white;display:flex;flex-direction:column;align-items:flex-start;padding:24px 26px 0}
-.levelHero:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-2;background-image:radial-gradient(circle,#ffd4b866 .75px,transparent 1px);background-size:13px 13px;opacity:.38;mask-image:linear-gradient(100deg,transparent 42%,black)}
-.stepsArt{position:absolute;height:auto;max-height:calc(100% - 58px);width:36.4%;right:1.7%;bottom:52px;z-index:-1;pointer-events:none}
-.growCap{gap:7px;line-height:1.2;font-size:14px;font-weight:600;letter-spacing:-.16px;color:#f5f4ed}
-.growCap svg{color:#ff893d;width:20px;height:20px;align-self:center}
-.riseRate{font-variant-numeric:proportional-nums;gap:15px;line-height:.98;font-weight:700;margin:14px 0}
-.riseRate span{font-size:clamp(32px,3.5cqw,43px);color:#e6e5e1;letter-spacing:-.07em}
-.riseRate .gainArrow{width:36px;height:auto;color:#a8aaa4}
-.riseRate strong{font-size:clamp(52px,5.6cqw,68px);color:#ff8040;letter-spacing:-.065em;font-weight:780}
-.levelHero h2{max-width:67%;font-weight:635;font-size:clamp(17px,1.76cqw,21px);line-height:1.25;letter-spacing:-.55px;text-wrap:balance}
-.levelHero>p{margin:5px 0 18px;font-size:14px;letter-spacing:-.1px;line-height:1.36;max-width:66%;color:#c6c8c0}
-.levelExample{margin-top:auto;min-height:51px;align-self:stretch;border-top:1px solid #ffffff27;justify-content:flex-start;gap:14px;font-size:14px;font-weight:470;color:#e5e6df;text-align:left;letter-spacing:-.2px;line-height:1.32;padding:11px 0}
-.levelExample strong{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:650;color:white;white-space:nowrap}
-.levelExample svg{width:17px;height:17px;color:#ff945d}
-.levelExample>svg{margin-left:auto;color:#d9dcd4}
-.levelExample:hover,.levelExample:hover strong,.levelExample:hover>svg{color:#ffab7b}
-.maxLevels{display:flex;gap:22px;margin:19px 0 15px;line-height:1.15}
-.maxLevels span{font-size:13px;color:#e9e9e6;display:grid;gap:7px}
-.maxLevels b{font-size:clamp(35px,4cqw,48px);line-height:.95;color:#ff8040;letter-spacing:-.07em}
-/* One invitation for both roles */
-.inviteBlock{border:1px solid #ffc29c;padding:25px 24px;display:flex;flex-direction:column;justify-content:center;gap:14px;background:radial-gradient(ellipse 69% 110% at 105% -10%,#ffb37888,transparent 95%),linear-gradient(130deg,#fff1e6 0%,#ffe4d2 100%)}
-.mailArt{position:absolute;right:13px;top:15px;width:25%;z-index:-1;max-width:126px}
-.inviteText{max-width:83%;margin-bottom:8px}
-.inviteText h2{font-size:clamp(21px,2.1cqw,26px);font-weight:755;line-height:1.12;letter-spacing:-.95px}
-.inviteText p{font-size:14px;line-height:1.35;color:#765340;margin-top:8px;letter-spacing:-.12px}
-.inviteField{background:#fff;border-radius:13px;border:1px solid #efb993;min-height:54px;padding:4px 6px 4px 14px;gap:6px;box-shadow:0 3px 6px #ae531008}
-.inviteField:hover,.inviteField:focus-within{border-color:#f87c43}
-.copyPath{font-family:inherit;font-weight:560;font-size:clamp(14px,1.35cqw,16px);letter-spacing:-.33px;flex:1;align-self:stretch;min-width:0;gap:10px;justify-content:flex-start;text-align:left}
-.pathText{line-height:1.35;overflow-wrap:anywhere;user-select:all;min-width:0}
-.copyPath b{font-weight:740;color:#bf3704}
-.copyPath svg{color:#e04c12;flex-shrink:0;height:18px;width:18px}
-.goInvite{height:36px;width:36px;flex-shrink:0;color:#7b523c;border-radius:9px}
-.goInvite svg{transform:rotate(-45deg);width:17px;height:17px}
-.goInvite:hover{background:#ffead9}
-.inviteButtons{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
-.inviteButtons button{min-height:50px;border-radius:13px;font-size:15px;font-weight:650;letter-spacing:-.16px;padding:10px;gap:8px}
-.inviteButtons svg{width:18px;height:18px}
-.copyAction{background:#e94508;color:#fff;box-shadow:0 3px 8px #c848121f,inset 0 1px #fff3;border:1px solid #dc3e06}
-.copyAction:hover{background:#d83c05}
-.copyAction[data-copied="true"]{background:#187343;border-color:#207748}
-.msgAction{background:#fffaf6;color:#24211f;border:1px solid #eec29f}
-.msgAction:hover{background:#fff;border-color:#df9566}
-@container partners (max-width:1070px){
- .topPair{grid-template-columns:1.16fr 1fr}
-.levelHero{padding:21px 20px 0}
-.inviteBlock{padding:21px 18px;gap:13px}
-.inviteButtons button{font-size:14px;min-height:47px;gap:7px}
-.inviteText p{font-size:13px;max-width:95%}
-.inviteField{padding-left:10px}
-.copyPath{gap:7px}
-.mailArt{top:12px;right:9px;width:23%}
- .levelHero h2{max-width:70%}
-.levelHero>p{font-size:13px;max-width:66%}
-.stepsArt{width:34%;right:.8%;bottom:58px}
-.levelExample{font-size:13px;gap:9px}
-.levelExample strong{gap:5px;font-size:14px}
+
+
+.topPair {
+  display:grid; grid-template-columns:minmax(0,1.21fr) minmax(0,1fr); gap:16px;
+  --inset:clamp(18px,2.7cqw,32px);
+  --action-height:clamp(52px,6cqw,64px);
+}
+.levelHero,.inviteBlock { isolation:isolate; position:relative; overflow:hidden; border-radius:23px; min-width:0; display:flex; flex-direction:column }
+.levelHero {
+  background:radial-gradient(ellipse 42% 104% at 100% 14%,#452d21,transparent 90%),#191c1a;
+  color:#fafbf8; align-items:flex-start; padding:var(--inset) var(--inset) 0;
+}
+.stepsArt { position:absolute; top:3%; right:2.5%; width:24%; max-width:137px; z-index:-1; pointer-events:none }
+.growCap { gap:8px; max-width:78%; line-height:1.35; font-size:clamp(13px,1.5cqw,16px); font-weight:700; letter-spacing:-.16px }
+.growCap svg { color:#ff692c; width:19px; height:19px; flex:none }
+.riseRate,.maxLevels b { font-family:var(--font-display); font-weight:600; line-height:1.12; color:#ff8043; letter-spacing:-.055em }
+.riseRate { gap:clamp(10px,1.6cqw,18px); font-size:clamp(25px,3.8cqw,44px); margin:clamp(14px,2.45cqw,26px) 0 clamp(12px,1.8cqw,21px) }
+.riseRate span { color:#d9dad5 }
+.riseRate .gainArrow { width:clamp(22px,3.7cqw,43px); height:auto; color:#a1a39e }
+.riseRate strong { font:inherit; font-size:1.5em }
+.levelHero h2,.inviteText h2 { font:600 clamp(17px,2.35cqw,27px)/1.25 var(--font-display); letter-spacing:-.035em; text-wrap:balance }
+.levelHero h2 { max-width:23ch }
+.levelHero>p { margin:7px 0 clamp(18px,2.9cqw,31px); font-size:clamp(13px,1.6cqw,16px); line-height:1.45; color:#d2d3cd; text-wrap:pretty }
+.levelExample { margin-top:auto; min-height:var(--action-height); align-self:stretch; border-top:1px solid #ffffff27; justify-content:flex-start; flex-wrap:wrap; gap:5px 12px; font-size:clamp(12px,1.5cqw,15px); font-weight:500; color:#f1f2eb; text-align:left; line-height:1.35; padding:10px 0 }
+.levelExample strong { display:flex; align-items:center; gap:6px; font-size:1.1em; font-weight:750; color:white; white-space:nowrap }
+.levelExample svg { width:16px; height:16px; color:#ff8043 }
+.levelExample>svg { margin-left:auto; color:#d9dcd4 }
+.levelExample:hover,.levelExample:hover strong,.levelExample:hover>svg { color:#ffab7b }
+.maxLevels { display:flex; flex-wrap:wrap; gap:clamp(12px,2cqw,24px); margin:20px 0; line-height:1.2; max-width:80% }
+.maxLevels span { font-size:clamp(12px,1.4cqw,14px); color:#e9e9e6; display:grid; gap:7px }
+.maxLevels b { font-size:clamp(27px,4cqw,46px) }
+.inviteBlock { background:var(--color-surface); color:var(--color-ink); box-shadow:inset 0 0 0 1px var(--color-border-strong) }
+.inviteText { flex:1; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:var(--inset) }
+.mailArt { width:clamp(42px,6.6cqw,71px); height:auto; margin:0 0 clamp(13px,1.9cqw,21px); pointer-events:none }
+.inviteText p { font-size:clamp(13px,1.65cqw,16px); line-height:1.45; color:var(--color-muted); margin:9px 0 0; max-width:30ch; text-wrap:pretty }
+.inviteText .inviteNotice { max-width:none; font-size:14px; color:var(--color-ink); overflow-wrap:anywhere }
+.inviteField { background:var(--color-page); border-radius:13px; border:1px solid var(--color-border); min-height:52px; padding:4px 6px 4px 12px; gap:6px; margin:0 var(--inset) var(--inset) }
+.inviteField:hover,.inviteField:focus-within { border-color:#f87c43 }
+.copyPath { font-family:inherit; font-weight:560; font-size:clamp(13px,1.35cqw,16px); letter-spacing:-.25px; flex:1; align-self:stretch; min-width:0; gap:9px; justify-content:flex-start; text-align:left }
+.pathText { line-height:1.35; overflow-wrap:anywhere; user-select:all; min-width:0 }
+.copyPath b { font-weight:740; color:var(--color-accent-deep) }
+.copyPath svg { color:var(--color-accent-deep); flex:none; height:18px; width:18px }
+.goInvite { height:40px; width:40px; flex:none; color:var(--color-ink); border-radius:9px }
+.goInvite svg { transform:rotate(-45deg); width:17px; height:17px }
+.goInvite:hover { background:var(--color-surface-alt) }
+.inviteButtons { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) }
+.inviteButtons button { min-width:0; min-height:var(--action-height); border-radius:0; font-size:clamp(13px,1.6cqw,16px); font-weight:800; letter-spacing:-.15px; padding:10px 6px; gap:7px }
+.inviteButtons svg { width:18px; height:18px; flex:none }
+.copyAction { background:#ff692c; color:#181b19 }
+.copyAction:hover { background:#ff8048 }
+.copyAction[data-copied="true"] { background:#187343; color:#fff }
+.msgAction { background:#ffeadc; color:#401f11 }
+.msgAction:hover { background:#ffdac0 }
+.topPair button:focus-visible { outline-offset:-4px }
+@container partners (max-width:940px) {
+  .topPair { grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:12px }
+  .inviteButtons button { gap:5px; font-size:13px }
+  .inviteButtons svg { width:16px; height:16px }
+  .inviteField { padding:3px 4px 3px 10px; gap:3px }
+  .copyPath { gap:6px }
+  .levelExample { gap:5px 8px }
+}
+@container partners (max-width:735px) {
+  .topPair { grid-template-columns:minmax(0,1fr); --inset:clamp(15px,4.7cqw,24px) }
+  .levelHero,.inviteBlock { border-radius:20px }
+  .stepsArt { width:22%; right:2%; top:1%; max-width:110px }
+  .riseRate { font-size:clamp(21px,6.7cqw,35px); margin:16px 0 }
+  .levelHero h2,.inviteText h2 { font-size:clamp(16px,4.6cqw,21px) }
+  .maxLevels { max-width:100%; margin-top:23px }
+  .maxLevels b { font-size:clamp(23px,6.8cqw,34px) }
+  .inviteText { position:relative; padding-right:calc(var(--inset) + 52px) }
+  .inviteText .inviteNotice { margin-right:-52px }
+  .mailArt { position:absolute; margin:0; width:40px; top:var(--inset); right:var(--inset) }
+  .inviteButtons button { font-size:14px }
+}
+@container partners (max-width:405px) {
+  .levelExample { justify-content:space-between; font-size:12px; gap:5px 6px }
+  .levelExample strong { gap:3px }
+  .levelExample>svg,.copyPath svg { display:none }
+  .growCap { font-size:12px; gap:5px }
+  .inviteButtons button { font-size:12px; gap:4px }
+  .inviteButtons svg { width:14px; height:14px }
+  .inviteField { margin-inline:12px }
 }
 @container partners (max-width:940px){
- .topPair{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:12px}
-.inviteBlock{padding:18px 15px;gap:12px}
-.inviteText{max-width:83%;margin-bottom:6px}
-.inviteText h2{font-size:20px;letter-spacing:-.7px}
-.inviteText p{margin-top:5px}
-.inviteButtons{gap:7px}
-.inviteButtons button{gap:5px;padding:8px 5px;font-size:13px;min-height:45px}
-.inviteButtons svg{width:16px;height:16px}
- .copyPath{font-size:13px;gap:6px}
-.copyPath svg{width:16px;height:16px}
-.inviteField{min-height:49px;gap:1px;padding:2px 3px 2px 8px}
-.goInvite{width:30px}
- .growCap{font-size:13px}
-.levelHero{padding:19px 16px 0}
-.riseRate{gap:10px}
-.riseRate .gainArrow{width:28px}
-.riseRate strong{font-size:47px}
-.riseRate span{font-size:31px}
-.levelHero h2{font-size:17px;max-width:70%}
-.levelHero>p{margin:5px 0 15px;font-size:12.5px;max-width:68%}
-.levelExample{min-height:46px;font-size:12px;gap:8px}
-.levelExample strong{font-size:13px}
-.levelExample svg{width:15px;height:15px}
-.maxLevels{gap:14px}
-.maxLevels b{font-size:33px}
-.maxLevels span{font-size:12px}
  .pathCard{padding-top:18px}
 .milestones{margin-top:20px;margin-bottom:19px}
 }
 @container partners (max-width:735px){
- 
+
  .headlineV2{margin:0 0 15px;gap:11px}
 .headlineV2 h1{font-size:clamp(25px,6.8cqw,31px);letter-spacing:-1.1px}
 .headlineV2 .vCap{font-size:10px;letter-spacing:.7px;margin-bottom:6px}
@@ -193,36 +188,6 @@
 .earnIcon svg{width:18px;height:18px}
 .earnBox>b{font-size:20px;letter-spacing:-.7px;padding-left:13px}
 .earnBox>svg{width:14px;margin-left:-4px}
- .topPair{grid-template-columns:minmax(0,1fr);gap:12px}
-.levelHero,.inviteBlock{border-radius:18px}
-.levelHero{padding:19px 19px 0}
-.growCap{font-size:13px;gap:6px}
-.growCap svg{width:18px;height:18px}
-.stepsArt{width:34%;max-width:172px;bottom:48px;right:2.4%}
- .riseRate{gap:11px;margin:12px 0}
-.riseRate strong{font-size:clamp(44px,11.8cqw,57px)}
-.riseRate span{font-size:clamp(28px,7.6cqw,37px)}
-.riseRate .gainArrow{width:29px}
- .levelHero h2{font-size:clamp(16px,4.35cqw,20px);max-width:66%;line-height:1.18}
- .levelHero>p{font-size:13px;line-height:1.35;max-width:66%;margin:6px 0 15px}
- .levelExample{gap:10px;min-height:46px;font-size:13px;justify-content:space-between}
-.levelExample strong{font-size:14px;gap:6px;margin-left:auto}
-.levelExample>svg{margin:0}
-.maxLevels{gap:17px;margin:15px 0 13px}
-.maxLevels span{font-size:12px}
-.maxLevels b{font-size:36px}
- .inviteBlock{padding:18px;gap:11px}
-.inviteText h2{font-size:22px;letter-spacing:-.9px;line-height:1.1}
-.inviteText p{font-size:13px;margin-top:5px;line-height:1.26}
-.inviteText{max-width:82%;margin-bottom:4px}
-.mailArt{max-width:100px;right:8px;width:23%;top:9px}
- .inviteField{min-height:47px;gap:5px;border-radius:12px;padding:3px 6px 3px 11px}
-.copyPath{font-size:14px;gap:7px}
-.copyPath svg{width:16px;height:16px}
-.goInvite{width:29px}
- .inviteButtons{gap:8px;grid-template-columns:1.32fr 1fr}
-.inviteButtons button{font-size:14px;min-height:46px;border-radius:12px;gap:6px}
-.inviteButtons svg{width:16px;height:16px}
  .pathCard{padding-top:15px}
 .milestones{margin-top:19px;margin-bottom:16px}
 }
@@ -231,57 +196,13 @@
  .earnBox{width:100%;justify-content:flex-start}
 .earnBox>b{margin-left:auto;border-left:0;padding-left:0}
  .earnBox>svg{margin-left:-5px}
-.stepsArt{width:34%;bottom:64px;right:1.6%}
- .levelHero{padding:17px 17px 0}
-.growCap{font-size:13px;gap:5px}
-.riseRate{margin:12px 0}
-.levelHero>p{margin:5px 0 14px;font-size:12.5px}
- .levelExample{min-height:43px;gap:6px;font-size:12px}
-.levelExample strong{font-size:13.5px}
- .inviteBlock{padding:16px}
-.inviteText{max-width:81%}
-.inviteText h2{font-size:21px}
-.inviteText p{font-size:12.5px;max-width:none}
-.inviteButtons button{font-size:13px}
 }
 @container partners (max-width:405px){
- .inviteField{gap:1px;padding:3px 4px 3px 9px}
-.copyPath{font-size:13px;gap:5px}
-.inviteButtons button{letter-spacing:-.2px;gap:5px}
  .earnName>span{font-size:12px}
 .earnName small{font-size:11px}
 .earnBox b{font-size:19px}
- .levelHero>p{max-width:73%}
-.stepsArt{bottom:73px;width:32.5%;right:1.4%}
- .inviteText p{font-size:12px}
-.inviteText h2{font-size:20px}
-.mailArt{width:22%;right:6px}
 }
 @container partners (max-width:365px){
- .levelHero{padding:15px 13px 0}
-.riseRate{gap:8px}
-.riseRate strong{font-size:40px}
-.riseRate span{font-size:27px}
-.riseRate .gainArrow{width:24px}
-.growCap{font-size:12px}
-.levelHero h2{font-size:16px;max-width:76%}
-.levelHero>p{max-width:83%;font-size:12px}
-.stepsArt{bottom:auto;top:15px;width:28%}
- .levelExample{font-size:11.5px;gap:4px}
-.levelExample strong{font-size:12.5px;gap:3px}
-.levelExample svg{width:12px}
-.maxLevels{gap:9px}
-.maxLevels span{font-size:11px}
-.maxLevels b{font-size:28px}
- .inviteBlock{padding:14px 12px}
-.inviteText{max-width:80%}
-.inviteText h2{font-size:19px}
-.copyPath svg{display:none}
-.copyPath{font-size:12.5px}
-.goInvite{width:27px}
-.inviteButtons{gap:6px}
-.inviteButtons button{font-size:12px;gap:4px}
-.inviteButtons svg{width:14px;height:14px}
  .earnBox{gap:7px;padding:9px 8px}
 .earnName{gap:4px}
 .earnName>span{font-size:11.5px}
@@ -291,32 +212,13 @@
 
 }
 
-
-
-@container partners (min-width:736px) and (max-width:822px){
- .inviteButtons button{font-size:12px}
-.inviteButtons svg{width:14px;height:14px}
- .inviteText h2{font-size:19px}
-.inviteText p{font-size:12px}
-.copyPath svg{display:none}
-.goInvite{width:27px}
- .levelHero h2{max-width:71%}
-.levelHero>p{max-width:71%;font-size:12px}
-.stepsArt{width:30%;bottom:74px}
-}
-@container partners (min-width:366px) and (max-width:458px){
- .levelHero h2{max-width:69%}
-.levelHero>p{max-width:72%}
-.stepsArt{max-width:33%;bottom:76px}
-.inviteButtons button{padding-inline:3px}
-}
-
 .stats,.allDetails,.history,.help { margin-top:16px; }
 .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:17px 0; }
 .stats button { flex-direction:column; gap:5px; align-items:flex-start; padding:3px 20px; text-align:left; }
 .stats button+button { border-left:1px solid var(--color-border); }
 .stats button:hover b { color:var(--color-accent-deep); }
-.stats span { display:flex; align-items:center; gap:7px; color:var(--color-muted); font-weight:550; font-size:14px; }
+.stats button>span { display:flex; align-items:center; gap:7px; color:var(--color-muted); font-weight:550; font-size:14px; }
+.stats b.green { width:100% }
 .stats b { font-size:clamp(20px,2.4cqw,26px); line-height:1.15; letter-spacing:-.7px; overflow-wrap:anywhere; max-width:100%; }
 .green { color:var(--color-success); }
 .allDetails,.help { display:flex; align-items:center; gap:10px; padding:14px 22px; }
@@ -338,7 +240,7 @@
 .secondary:hover { background:var(--color-surface-alt); }
 .primary { color:white; background:#df450e; border:1px solid #da410b; }
 .primary:hover { background:#cf3d09; }
-.history { padding:21px 24px; scroll-margin-top:calc(var(--header-height) + 10px); }
+.history { padding:21px 24px; overflow-wrap:anywhere; scroll-margin-top:calc(var(--header-height) + 10px); }
 .tabs,.filters,.choice { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px; }
 .tabs { border-bottom:1px solid var(--color-border); gap:22px; flex-wrap:nowrap; overflow-x:auto; }
 .tabs button { border-bottom:3px solid transparent; font-size:17px; color:var(--color-muted); letter-spacing:-.4px; padding:0 0 14px; }
@@ -422,7 +324,7 @@
   .pathEnd b { font-size:13px; }
   .milestones b { font-size:21px; }
   .milestones small { font-size:11.5px; }
-  .stats span { font-size:13px; }
+  .stats button>span { font-size:13px; }
   .stats button { padding:4px 12px; }
 }
 @container partners (max-width:735px) {
@@ -448,7 +350,7 @@
   .stats button { padding:13px; }
   .stats button:nth-child(3) { border-left:0; }
   .stats button:nth-child(n+3) { border-top:1px solid var(--color-border); }
-  .stats span { font-size:12px; gap:5px; }
+  .stats button>span { font-size:12px; gap:5px; }
   .stats svg { width:14px; }
   .allDetails { padding:11px 12px; gap:7px; }
   .allDetails b { display:none; }

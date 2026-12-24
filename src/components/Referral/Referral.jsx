@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../../apiClient';
 import Icon from '../shared/Icon/Icon';
+import FitRubles from '../shared/FitRubles/FitRubles';
 import Skeleton, { SkeletonPageHead } from '../shared/Skeleton/Skeleton';
 import { errorMessage } from '../../shared/auth';
 import { formatDate } from '../../shared/dictionaries';
@@ -69,7 +70,7 @@ function Dashboard({ partner, url, createLink }) {
     ['users', 'Приглашены', partner.invitedCount, 'all'],
     ['check', 'Активные', partner.activeCount, 'active'],
     ['chart', 'Принесли доход', partner.paidCount, 'paid'],
-    ['wallet', 'Заработано', formatRubles(partner.earnedKopecks), 'wallet'],
+    ['wallet', 'Заработано', <FitRubles kopecks={partner.earnedKopecks} />, 'wallet'],
   ];
   const show = (next, selector = 'all', group = 'ALL', scroll = true) => {
     setTab(next);

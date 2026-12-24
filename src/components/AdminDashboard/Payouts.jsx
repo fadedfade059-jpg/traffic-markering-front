@@ -47,6 +47,36 @@ function Total({ label, value, highlight }) {
   );
 }
 
+function ReferralPayouts({ data }) {
+  const share = total => Number.isSafeInteger(total.referralKopecks) && total.referralKopecks >= 0 &&
+    total.referralKopecks <= total.grossKopecks ? money(total.referralKopecks) : 'Нет разбивки';
+  return (
+    <section className={ui.card} aria-label="Реферальные вознаграждения">
+      <h3>Доход креаторов за приглашения</h3>
+      <div className={css.panels}>
+        <div>
+          <strong>Сейчас в заявках</strong>
+          <dl>
+            <div><dt>Ждут отправки</dt><dd>{share(data.pending)}</dd></div>
+            <div><dt>Отправлены, ждут подтверждения</dt><dd>{share(data.sent)}</dd></div>
+          </dl>
+        </div>
+        <div>
+          <strong>За выбранный период</strong>
+          <dl>
+            <div><dt>Зачислено на кошельки за приглашения</dt>
+              <dd>{Number.isSafeInteger(data.referralEarnedKopecks) && data.referralEarnedKopecks >= 0
+                ? money(data.referralEarnedKopecks) : 'Нет данных'}</dd></div>
+            <div><dt>В подтверждённых заявках по дате подачи</dt><dd>{share(data.submittedConfirmed)}</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p className={css.note}>Зачисления считаем по дате поступления. В заявках показана доля за приглашения до комиссий.
+        Она уже входит в сумму заявки. Если хотя бы по одной заявке в группе нет полного состава, долю не показываем.</p>
+    </section>
+  );
+}
+
 function Schedule({ report, pending }) {
   if (!pending.count) return null;
   return (
@@ -111,7 +141,7 @@ function Balances({ data: d, report }) {
         <section className={ui.card}>
           <h3>На кошельках креаторов</h3>
           <strong>{money(d.walletKopecks)}</strong>
-          <p className={css.note}>Все источники дохода. Средства в заявках уже вычтены.</p>
+          <p className={css.note}>Включает доход за приглашения. Средства в заявках уже вычтены.</p>
           <dl>
             <div><dt>Могут подать заявку</dt><dd>{count(d.eligibleWallets)} чел.</dd></div>
             <div><dt>Их баланс до комиссий</dt><dd>{money(d.eligibleKopecks)}</dd></div>
@@ -189,7 +219,7 @@ export default function Payouts({ request, days }) {
       <div className={css.heading}>
         <div>
           <h2 className={ui.sectionTitle}>Выплаты на {payoutTime(data.asOf)} МСК</h2>
-          <p className={css.note}>Все даты по Москве. Выбранный период влияет только на раздел «Заявки по дате подачи».</p>
+          <p className={css.note}>Все даты по Москве. Период применяется к поданным заявкам и зачислениям за приглашения. Очередь и балансы показаны на текущий момент.</p>
         </div>
         <div className={ui.pageHeadActions}>
           <button type="button" className={ui.btnSecondary} onClick={retry}><Icon name="refresh" size={16} /> Обновить</button>
@@ -205,6 +235,7 @@ export default function Payouts({ request, days }) {
       <Schedule report={report} pending={data.pending} />
       <Telegram chatLinked={data.chatLinked} linkedChats={data.linkedChats} />
       <Balances data={data} report={report} />
+      <ReferralPayouts data={data} />
       <Submitted report={report} total={data.submitted} />
     </div>
   );
