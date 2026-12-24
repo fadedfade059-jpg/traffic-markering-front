@@ -96,6 +96,7 @@ const PayoutForm = ({ wallet, onClose }) => {
   return (
     <form className={`${ui.card} ${styles.payoutForm}`} onSubmit={handleSubmit} noValidate aria-labelledby="payout-title">
       <h2 className={ui.cardTitle} id="payout-title" tabIndex={-1} ref={heading}>Вывод USDT</h2>
+      <p className={styles.payoutNote}>Зачисленные вознаграждения за приглашения уже входят в общий баланс. Для них нет отдельного вывода и пятидневного холда.</p>
       <div className={styles.formGrid}>
         <div>
           <fieldset className={styles.networks} disabled={disabled}>

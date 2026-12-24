@@ -2930,6 +2930,10 @@ export interface CreatorWalletDTO {
    * @format int64
    */
   pendingKopecks?: number;
+  /** Зачислено за приглашения за всё время. Уже учтено в кошельке. */
+  referralEarnedKopecks?: number;
+  /** Только заявки с полностью подтверждённым составом до комиссий. */
+  payoutReferrals?: { publicId: string; grossKopecks: number; referralKopecks: number }[];
   /** Только незачисленная часть своих работ. availableFrom — конец ожидания, если известен. */
   holds?: {
     publicId?: string;
@@ -2938,6 +2942,10 @@ export interface CreatorWalletDTO {
     amountKopecks: number;
     approvedAt?: string | null;
     availableFrom?: string | null;
+    payoutReductionPercent?: number | null;
+    payoutReductionReason?: string | null;
+    accruedKopecks?: number;
+    creditedKopecks?: number;
   }[];
   /** Можно подать заявку хотя бы в одной сети с учётом минимума, комиссий и ограничений */
   payoutAvailable?: boolean;

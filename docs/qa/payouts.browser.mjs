@@ -13,7 +13,7 @@ const html = (await fs.readFile(build+'/index.html','utf8'))
 assert(!html.includes('https://'));
 const assets = new Map(await Promise.all((await fs.readdir(build+'/assets')).map(async name =>
   ['/assets/'+name, await fs.readFile(build+'/assets/'+name)])));
-const totals = n => ({ count:n, grossKopecks:n*3600, netKopecks:n*3000 });
+const totals = n => ({ count:n, grossKopecks:n*3600, netKopecks:n*3000, referralKopecks:n*750 });
 const asOf = '2026-03-30T21:15:30Z';
 const urgent = ['2026-03-27T21:10:00Z','2026-03-28T01:10:00Z','2026-03-29T04:30:00Z','2026-03-30T12:15:00Z']
   .map((createdAt,index) => ({publicId:'DEMO'+index, createdAt, claimed:index===2, grossKopecks:3600, netKopecks:3000,
@@ -26,7 +26,8 @@ const full = days => ({
   uncreditedKopecks:126000, frozenKopecks:20000, unscheduledKopecks:1000,
   forecast:[{creditAt:'2026-03-30T21:16:00Z',creditKopecks:1000,newlyEligible:0,newBalanceKopecks:0},
     {creditAt:'2026-03-30T23:10:00Z',creditKopecks:104000,newlyEligible:12,newBalanceKopecks:107257}],
-  pending:totals(4), overdue:totals(1), dueWithinDay:totals(1), sent:totals(1),
+  referralEarnedKopecks:days===1 ? 1840 : 6230,
+  pending:totals(4), overdue:totals(1), dueWithinDay:totals(1), sent:{...totals(1),referralKopecks:null},
   submitted:totals(days===1 ? 1 : 6), submittedPending:totals(days===1 ? 1 : 4),
   submittedSent:totals(days===1 ? 0 : 1), submittedConfirmed:totals(days===1 ? 0 : 1),
   submittedRejected:totals(0),submittedCancelled:totals(0),submittedOther:totals(0),
@@ -63,7 +64,7 @@ const run = async (browser,width,role) => {
       if(state==='missing')return reply({...body,forecast:null});
       if(state==='empty') {
         for(const [k,v] of Object.entries(body))if(v && typeof v==='object' && 'count' in v)body[k]=totals(0);
-        return reply({...body,urgent:[],deadlines:[],forecast:[],chatLinked:false,linkedChats:0,nextCreditAt:null});
+        return reply({...body,referralEarnedKopecks:0,urgent:[],deadlines:[],forecast:[],chatLinked:false,linkedChats:0,nextCreditAt:null});
       }
       return reply(body);
     }
@@ -94,6 +95,11 @@ const run = async (browser,width,role) => {
       return;
     }
     await button('Выплаты').click();
+    const rewards=main.getByRole('region',{name:'Реферальные вознаграждения'});
+    await expect(rewards).toContainText(/62,30\s*\$/);
+    await expect(rewards).toContainText(/Ждут отправки\s*30\s*\$/);
+    await expect(rewards).toContainText('Нет разбивки');
+    await expect(rewards).toContainText(/по дате подачи\s*7,50\s*\$/);
     await expect(main.getByText(/120 часов после одобрения/)).toBeVisible();
     await expect(main.getByText(/72 часа с подачи/)).toBeVisible();
     await expect(main.getByText(/сразу после подачи.*10:00 МСК/)).toBeVisible();
@@ -112,6 +118,8 @@ const run = async (browser,width,role) => {
     await expect(main.getByText('02.04.2026',{exact:true})).toBeVisible();
     await shot('expanded');
     await button('24 часа').click();
+    await expect(rewards).toContainText(/18,40\s*\$/);
+    await expect(rewards).toContainText(/Ждут отправки\s*30\s*\$/);
     await expect(main.getByText(/Подано заявок — 1\./)).toBeVisible();
     await expect(main.getByText('В списке 4 из 4 заявок')).toBeVisible();
     await button('Всё время').click();
@@ -126,6 +134,7 @@ const run = async (browser,width,role) => {
     await expect(main.getByText(/За этот период заявок на вывод не поступало/)).toBeVisible();
     await expect(main.getByText(/Ваш чат не подключён/)).toBeVisible();
     await expect(main.getByText('Нет расписания',{exact:true})).toBeVisible();
+    await expect(rewards.getByText(/^0\s*\$$/)).toHaveCount(4);
     await shot('empty');
   } catch(e) {errors.push(e.message.slice(0,700));await shot('failed').catch(()=>{});}
   finally {

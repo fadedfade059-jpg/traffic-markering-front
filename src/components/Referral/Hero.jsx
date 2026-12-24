@@ -19,13 +19,21 @@ function Ticket() {
 }
 
 function Chain() {
+  const id = React.useId();
   return (
-    <svg className={styles.mailArt} viewBox="0 0 140 94" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" pointerEvents="none">
-      <g transform="translate(85 47) rotate(-41)" strokeWidth="10.6">
-      <rect x="-43" y="-13" width="51" height="26" rx="13" stroke="#ff802e"/>
-      <rect x="-8" y="-13" width="51" height="26" rx="13" stroke="#f34b05"/>
-      <path d="M-25-13H-5A13 13 0 0 1 8 0" stroke="#ff802e"/>
-      </g></svg>
+    <svg className={styles.mailArt} viewBox="0 0 88 77" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" x2="1" y1=".35" y2=".6">
+          <stop stopColor="#ffce91"/><stop offset=".18" stopColor="#ff914e"/>
+          <stop offset=".65" stopColor="#ff5d10"/><stop offset="1" stopColor="#ec3900"/>
+        </linearGradient>
+      </defs>
+      <g transform="translate(43 37) rotate(-39)" strokeWidth="10" strokeLinecap="round">
+        <path d="M-5-13h-23a14 14 0 1 0 0 28h23M6-13h23a14 14 0 1 1 0 28H6M-14 1h29" stroke="#bb3909" transform="translate(0 3)"/>
+        <path d="M-5-13h-23a14 14 0 1 0 0 28h23M6-13h23a14 14 0 1 1 0 28H6M-14 1h29" stroke={'url(#' + id + ')'}/>
+        <path d="M-9-16h-19q-9 0-13 7M10-16h19q8 0 12 6M-14-2h27" stroke="#ffd398" strokeWidth="1.25"/>
+      </g>
+    </svg>
   );
 }
 
@@ -124,10 +132,11 @@ function Invitation({ url, code, open, createLink }) {
 
   return (
     <section className={styles.inviteBlock}>
-      <Chain />
       <div className={styles.inviteText}>
+        <Chain />
         <h2>Реферальная ссылка</h2>
-        <p>Одна для креаторов и рекламодателей</p>
+        <p>Одна ссылка для креаторов и рекламодателей.</p>
+        {notice && <p className={styles.inviteNotice} role="status">{notice}</p>}
       </div>
       {url ? (
         <>
@@ -154,18 +163,12 @@ function Invitation({ url, code, open, createLink }) {
           </div>
         </>
       ) : (
-        <>
-          <p className={styles.inviteHint}>
-            Ссылка появится здесь и сразу скопируется в буфер обмена.
-          </p>
-          <div className={styles.inviteButtons}>
-            <button type="button" className={styles.copyAction} onClick={copy} disabled={busy} aria-live="polite">
-              <Icon name="link" /> {busy ? 'Создаём ссылку…' : 'Создать и скопировать'}
-            </button>
-          </div>
-        </>
+        <div className={styles.inviteButtons}>
+          <button type="button" className={styles.copyAction} onClick={copy} disabled={busy} aria-live="polite">
+            <Icon name="link" /> {busy ? 'Создаём ссылку…' : 'Создать и скопировать'}
+          </button>
+        </div>
       )}
-      {notice && <p className={styles.inviteNotice} role="status">{notice}</p>}
     </section>
   );
 }

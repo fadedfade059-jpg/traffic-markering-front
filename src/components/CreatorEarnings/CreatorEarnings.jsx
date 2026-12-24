@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import apiClient from '../../apiClient';
 import ManagerLink from '../shared/ManagerLink/ManagerLink';
 import OperationRows from '../shared/OperationRows/OperationRows';
@@ -18,7 +18,11 @@ const DEFAULT_MIN_PAYOUT_KOPECKS = 10_00;
 const minPayoutOf = (wallet) => wallet?.minPayoutKopecks ?? DEFAULT_MIN_PAYOUT_KOPECKS;
 
 const getWallet = () => apiClient.api.myEarnings();
-const getOperations = () => apiClient.api.myOperations();
+const getOperations = async () => {
+  const result = await apiClient.api.myOperations();
+  if (!Array.isArray(result?.data)) throw new Error();
+  return result;
+};
 
 const FILTERS = [
   { value: 'all', label: 'Все' },
@@ -40,9 +44,17 @@ const CreatorEarnings = () => {
   const { data: operations, loading: rowsLoading, pageError: rowsError, load: loadRows } = useLiveOperations(
     getOperations,
     'Не удалось загрузить операции',
-    (data) => Array.isArray(data) && (wallet?.pendingKopecks > 0 || data.some((row) =>
+    (data) => wallet?.pendingKopecks > 0 || wallet?.reservedKopecks > 0 || (Array.isArray(data) && data.some((row) =>
       row.type === 'PAYOUT' && ['PENDING', 'SENT'].includes(row.status)))
   );
+  // При последнем зачислении оба таймера могут остановиться, пока в истории ещё старый ответ.
+  const watched = useRef(false);
+  useEffect(() => {
+    if (!wallet) return;
+    const active = wallet.pendingKopecks > 0 || wallet.reservedKopecks > 0;
+    if (watched.current && !active) loadRows();
+    watched.current = active;
+  }, [wallet, loadRows]);
   const rows = Array.isArray(operations) ? operations : [];
 
   const openForm = () => setFormWallet(wallet);

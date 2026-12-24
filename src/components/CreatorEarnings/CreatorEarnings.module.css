@@ -10,6 +10,7 @@
 .payoutForm {
   margin-bottom: 20px;
 }
+.payoutNote { color:var(--color-muted); font-size:14px; line-height:1.5; margin:0 0 18px }
 
 .payoutForm h2 {
   scroll-margin-top: 88px;

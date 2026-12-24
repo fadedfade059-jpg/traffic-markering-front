@@ -90,6 +90,22 @@ footer{padding-top:16px;font-weight:500}.shell{background:white;border:1px solid
 #c .fold{padding:18px 20px}
 #c .hold .body{padding:17px 21px}
 @media(max-width:1010px){#c .balance{padding-inline:20px}#c .balance .cta{margin-inline:-20px}#c .distribution{margin-inline:-2px;grid-template-columns:.94fr 1fr;gap:8px}#c .keys b,#c .keys button{font-size:12px}#c .balance>svg{width:65px}}
+#c .balance{justify-content:flex-start;padding:21px 0 0}
+#c .balance>.headline{display:none}
+#c .distribution{display:flex;flex-direction:column;justify-content:center;flex:1;margin:8px 0;gap:15px}
+#c .balance>svg{width:63px;top:14px;right:13px}
+#c .wheel{width:min(60%,230px);flex:none;margin:0 auto}
+#c .middle b{font-size:clamp(25px,3vw,34px)}
+#c .middle small{font-size:14px;font-weight:700}
+#c .keys{width:100%;display:flex;gap:15px;justify-content:center;flex-wrap:wrap}
+#c .keys button,#c .keys button+button{display:flex;gap:6px;border:0;padding:5px 0}
+#c .keys b{display:none}
+#c .exclusion{color:#babeb9;margin:0 0 16px}
+#c .balance .cta{margin:0;width:100%}
+#c .reason{padding:10px 18px;font-size:13px;background:#fff2e5;color:#77340f;border-top:1px solid #f7dbc2}
+#c .reduction{display:inline-block;font-size:12px;padding:3px 8px;border-radius:8px;color:#963700;background:#ffe8d7;font-weight:800;margin:3px 0}
+#c .row + .row{margin-top:11px;padding-top:11px}
+@media(max-width:1010px){#c .keys{gap:12px}#c .balance>svg{width:52px;right:6px}#c .middle small{font-size:12px}}
 </style>
 <nav></nav><main><div class="eyebrow">Кабинет креатора</div><h1>Мой заработок</h1><div id="view"></div><footer>Пример на 24 декабря · Время московское · Без отправки денег</footer></main>
 <script>
@@ -113,30 +129,31 @@ const arcs=parts.map(([name,value,color],i)=>{
  offset+=share;return arc;
 }).join('');
 const keys=parts.map(([name,value,color],i)=>'<button data-segment="'+i+'" aria-pressed="false" style="--swatch:'+color+'"><i></i><span>'+name+'</span><b>'+value+' $</b></button>').join('');
-const pie='<div class="distribution"><div class="wheel"><svg viewBox="0 0 120 120" aria-hidden="true">'+arcs+'</svg><div class="middle" aria-live="polite"></div></div><div class="keys">'+keys+'</div></div><div class="exclusion">Выплачено ранее · <b>30 $</b> до комиссий</div>';
+const pie='<div class="distribution"><div class="wheel"><svg viewBox="0 0 120 120" aria-hidden="true">'+arcs+'</svg><div class="middle" aria-live="polite"></div></div><div class="keys">'+keys+'</div></div><div class="exclusion">Нажмите на сектор, чтобы увидеть сумму</div>';
 const withWheel=hero.replace('<div><strong>','<div class="headline"><strong>').replace('<div class="summary">',pie+'<div class="summary">');
-let selected=-1;
+let selected=0;
 function selectPart(n) {
  selected=n;
  const chosen=parts[n];
  const target=document.querySelector('#c .middle');
  if(!target)return;
- target.innerHTML=chosen?'<small>'+chosen[0]+'</small><b>'+chosen[1]+' $</b><small>'+new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(chosen[1]*100/total)+'% от '+total+' $</small>':'<small>Всего</small><b>'+total+' $</b><small>До комиссий</small>';
+ target.innerHTML=chosen?'<small>'+(n===0?'Можно вывести':chosen[0])+'</small><b>'+chosen[1]+' $</b>'+(n===0?'':'<small>Доля '+new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(chosen[1]*100/total)+'%</small>'):'<small>Всего</small><b>'+total+' $</b><small>До комиссий</small>';
  document.querySelectorAll('[data-segment]').forEach(el=>{
   const active=n===+el.dataset.segment;
   if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',String(active));
-  else{el.classList.toggle('dim',n>=0&&!active);el.classList.toggle('selected',active)}
+  else{el.classList.toggle('dim',n>0&&!active);el.classList.toggle('selected',active)}
  });
 }
 document.querySelector('#view').onclick=e=>{
  const el=e.target.closest('[data-segment]');
  if(!el)return;
  const i=+el.dataset.segment;
- selectPart(selected===i?-1:i);
+ selectPart(selected===i?0:i);
 };
-const layouts=['<div id="a">'+hero+hold+payment(false)+payment(true)+'</div>','<div id="b" class="shell">'+hero+'<div class="panes">'+hold+payment(false)+payment(true)+'</div></div>','<div id="c">'+withWheel+'<div class="shell">'+hold+payment(false,true)+payment(true,true)+'</div></div>'];
+const adjusted=hold.replace('Тихий сад</small>', 'Тихий сад</small><span class="reduction">Выплата снижена на 20%</span>').replace('10:30</small>', '10:30</small>').replace('</div></section>','</div></section>').replace('<div class="next">','<div class="reason"><strong>Причина снижения</strong> · Логотип показан меньше времени, чем указано в задании. Снижение уже учтено в сумме за Reels.</div><div class="next">');
+const layouts=['<div id="a">'+hero+hold+payment(false)+payment(true)+'</div>','<div id="b" class="shell">'+hero+'<div class="panes">'+hold+payment(false)+payment(true)+'</div></div>','<div id="c">'+withWheel+'<div class="shell">'+adjusted+payment(false,true)+payment(true,true)+'</div></div>'];
 document.querySelector('nav').innerHTML=['А · Четыре блока','Б · Три колонки','В · Диаграмма'].map((title,i)=>'<button data-mode="'+i+'">'+title+'</button>').join('');
-function show(i){document.querySelector('#view').innerHTML=layouts[i];selectPart(-1);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mode===i)))}
+function show(i){document.querySelector('#view').innerHTML=layouts[i];selectPart(0);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mode===i)))}
 document.querySelector('nav').onclick=e=>{if(e.target.dataset.mode)show(+e.target.dataset.mode)};
 show(2);
 </script></html>
