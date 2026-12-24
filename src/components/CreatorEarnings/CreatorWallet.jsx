@@ -111,6 +111,45 @@ const HeldVideo = ({item}) => {
 const Deadline = ({row}) => row.status === 'SENT' ? 'Проверьте поступление и подтвердите получение' :
   row.due ? (row.late ? 'Срок истёк ' : 'Отправим до ') + date(row.dueAt) : 'Срок отправки уточняется';
 
+const PanelTotal = ({held, value, count}) => {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className={s.panelTotal}>
+      <div className={s.line}>
+        <div className={s.figure}>
+          <strong><Money value={value}/></strong>
+          <span>{held ? (count ? 'за ' + count + ' видео' : 'в холде') : 'в заявках'}</span>
+        </div>
+        <button type="button" aria-expanded={expanded} aria-controls="wallet-rule"
+          onClick={() => setExpanded(open => !open)}>
+          {held ? 'Холд 5 суток' : 'Срок 72 часа'} <Icon name="info" size={17}/>
+        </button>
+      </div>
+      <p className={s.note} id="wallet-rule" hidden={!expanded}>
+        {held ? 'Холд длится 5 суток с одобрения ролика. Суммы, замороженные антифродом, сюда не входят.' :
+          'Эти суммы уже вычтены из баланса. Срок отправки — 72 часа с подачи, включая выходные.'}
+      </p>
+    </div>
+  );
+};
+
+const RequestPreview = ({reserved, requests, ready, onOpen}) => {
+  // Сводка и операции загружаются отдельно. Срок конкретной заявки показываем только при совпадении.
+  const one = ready && requests.length === 1 && requests[0].amountKopecks === -reserved ? requests[0] : null;
+  return (
+    <button className={s.active} type="button" onClick={onOpen} aria-controls="wallet-items"
+      data-late={one?.late || undefined}>
+      <span className={s.direction}><Icon name="arrowRight" size={21}/></span>
+      <span>
+        <strong>{one ? one.statusLabel : 'В заявках'} · {money(reserved)}</strong>
+        <span className={s.note}>{!one ? 'Посмотреть заявки на вывод' :
+          one.late ? 'Плановая отправка до ' + date(one.dueAt) : <Deadline row={one}/>}</span>
+      </span>
+      <Icon name="arrowRight" size={18}/>
+    </button>
+  );
+};
+
 const Receipt = ({row, paid}) => {
   const net = netPayout(row);
   return (
@@ -138,10 +177,10 @@ const Receipt = ({row, paid}) => {
 const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout, minimum, onOpen, busy}) => {
   const [selected, setSelected] = useState(null);
   const [sector, setSector] = useState(0);
-  const {available, held, reserved, split, requests, holds, next, paid, paidNet} = walletSummary(wallet, rows);
+  const {available, held, reserved, split, requests, holds, paid, paidNet} = walletSummary(wallet, rows);
   const tab = selected ?? (held > 0 ? 0 : reserved > 0 ? 1 : paid.length ? 2 : 0);
-  const tabs = [['В холде', held], ['Заявки', reserved], ['Выплачено', wallet?.paidOutKopecks]];
-  const first = !rowsError && !rowsLoading && requests[0];
+  const tabs = [['В холде', held, 'clock'], ['Заявки', reserved, 'arrowRight'], ['Выплачено', wallet?.paidOutKopecks, 'check']];
+  const requestsButton = React.useRef(null);
   const canShow = canPayout && available != null;
   const [limit, setLimit] = useState(4);
   const items = [holds, requests, paid][tab];
@@ -177,43 +216,33 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
       </div>
       <div className={s.right}>
         <div className={s.tabs} role="group" aria-label="Состояние средств">
-          {tabs.map(([title,value], i) => <button key={title} type="button" aria-pressed={tab === i}
+          {tabs.map(([title,,icon], i) => <button key={title} type="button" aria-pressed={tab === i}
+            ref={i === 1 ? requestsButton : undefined}
             aria-controls="wallet-items" onClick={() => change(i)}>
-            {title}<b><Money value={value}/></b>
+            <Icon name={icon} size={17}/>{title}
           </button>)}
         </div>
         <div className={s.list} id="wallet-items">
-          {reserved > 0 && tab === 0 && <div className={s.active}>
-            <strong>В заявках {money(reserved)}</strong>
-            {first && requests.length === 1 &&
-              <span className={s.badge} data-state={first.late ? 'late' : ''}>{first.statusLabel}</span>}
-            <span className={s.note}>{first && requests.length === 1 ? <Deadline row={first}/> :
-              'Сумма уже вычтена из баланса'}</span>
-          </div>}
           {tab === 0 && <>
-            {next && <div className={s.next}><Icon name="clock" size={21}/><span>Ближайший выход из холда
-              <strong>{date(next.availableFrom)}</strong></span><b>+{money(next.amountKopecks)}</b></div>}
+            <PanelTotal key="holds" held value={held} count={holds.length}/>
             {!holds.length && <Empty>{held === 0 ? 'Пока нет средств в холде. Здесь появятся начисления за одобренные ролики.' :
               'Разбивка по роликам пока недоступна.'}</Empty>}
             {holds.slice(0,limit).map((item,i) => <HeldVideo key={item.publicId || i} item={item}/>)}
-            {paid.length > 0 && !rowsError && !rowsLoading &&
-              <button type="button" className={s.paidRow} onClick={() => change(2)}>
-                <strong>Получено после комиссий</strong><b>{payoutFee(paidNet)}</b>
-              </button>}
-            <p className={s.note}>Холд длится 5 суток с одобрения ролика. Суммы, замороженные антифродом, сюда не входят.</p>
           </>}
+          {tab === 1 && <PanelTotal key="requests" value={reserved}/>}
           {tab > 0 && (rowsLoading ? <Skeleton block height={110} radius={16}/> : rowsError ? <Empty>{rowsError}</Empty> : <>
             {tab === 2 && <div className={s.received}><span>Получено после комиссий</span>
               <b>{payoutFee(paidNet)}</b>
               <small>С баланса списано {money(wallet?.paidOutKopecks)} с учётом комиссий.</small>
             </div>}
-            {tab === 1 && <p className={s.note}>Эти суммы уже вычтены из баланса. Срок отправки — 72 часа с подачи, включая выходные.</p>}
             {items.length === 0 && <Empty>{tabs[tab][1] === 0 ?
               (tab === 1 ? 'Открытых заявок нет.' : 'Пока нет подтверждённых выплат.') : 'Данные по заявкам обновляются.'}</Empty>}
             {items.slice(0,limit).map(row => <Receipt key={row.publicId} row={row} paid={tab === 2}/>)}
           </>)}
-          {items.length > limit && !(tab > 0 && rowsError) &&
+          {items.length > limit && !(tab > 0 && (rowsError || rowsLoading)) &&
             <button type="button" className={s.more} onClick={() => setLimit(n => n + 6)}>Показать ещё</button>}
+          {tab === 0 && reserved > 0 && <RequestPreview reserved={reserved} requests={requests}
+            ready={!rowsLoading && !rowsError} onOpen={() => { change(1); requestsButton.current?.focus(); }}/>}
         </div>
       </div>
     </div>

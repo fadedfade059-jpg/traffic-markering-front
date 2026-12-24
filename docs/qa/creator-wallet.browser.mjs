@@ -75,6 +75,13 @@ function fixture(scenario) {
     Object.assign(row, { dueAt: null, transferKopecks: null, networkFeeKopecks: null });
   }
   if (scenario === 'legacy') delete wallet.holds;
+  if (scenario === 'sent') Object.assign(row, {status:'SENT', statusDescription:'Отправлено'});
+  if (scenario === 'mismatch') wallet.reservedKopecks = 5300;
+  if (scenario === 'multiple') {
+    wallet.reservedKopecks = 6000;
+    return {wallet, rows:[row, {...row, publicId:'DEMO0020', amountKopecks:-2000, transferKopecks:1500,
+      status:'SENT', statusDescription:'Отправлено'}]};
+  }
   if (scenario === 'large') {
     wallet.balanceKopecks = 12345678901;
     wallet.earnedKopecks = wallet.balanceKopecks + wallet.reservedKopecks;
@@ -143,7 +150,10 @@ async function run(browser, width, scenario) {
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text().slice(0, 180)); });
   const main = page.locator('main');
   const button = name => main.getByRole('button', { name });
-  const tab = name => button(name).or(main.getByRole('tab', { name }));
+  const panel = main.locator('#wallet-items');
+  const switcher = main.getByRole('group', {name:'Состояние средств'});
+  const tab = name => switcher.getByRole('button', { name });
+  const preview = panel.getByRole('button', {name:/В очереди|В заявках|Отправлено|Срок истёк/i});
   const holdsTab = tab(/^(?:В холде|Холд)(?![а-я])/i);
   const requestsTab = tab(/^Заявки(?![а-я])/i);
   const withdraw = button(/^Вывести$/);
@@ -172,12 +182,14 @@ async function run(browser, width, scenario) {
     await page.goto(origin + '/app/earnings');
     await expect(holdsTab).toBeVisible();
     await expect(requestsTab).toBeVisible();
+    await absent(switcher, /\$|USDT/);
     await expect.poll(() => calls.includes(api) && calls.includes(operations)).toBe(true);
     if (!row) {
       await contains(main, scenario === 'below' ? usd('9,75') : usd('0'));
       await expect(withdraw.and(main.locator('button:enabled'))).toHaveCount(0);
       if (scenario === 'below') await contains(main, /До минимума осталось\s*0,25\s*\$/i);
       await holdsTab.click();
+      await expect(preview).toHaveCount(0);
       await absent(main, /TikTok|Reels|Instagram/i);
       await shot('holds');
       await requestsTab.click();
@@ -188,6 +200,18 @@ async function run(browser, width, scenario) {
     }
 
     await expect(withdraw).toBeEnabled();
+    if (['mismatch','multiple','sent'].includes(scenario)) {
+      await contains(preview, usd(String(wallet.reservedKopecks / 100)));
+      await absent(preview, /Отправим до|Срок истёк|В очереди/);
+      if (scenario === 'sent') await contains(preview, /Отправлено.*Проверьте поступление/s);
+      else await contains(preview, 'Посмотреть заявки на вывод');
+      await preview.click();
+      await expect(requestsTab).toHaveAttribute('aria-pressed','true');
+      if (scenario !== 'mismatch') await contains(panel, 'Проверить перевод');
+      if (scenario === 'multiple') await contains(panel, 'В очереди');
+      await shot('requests');
+      return;
+    }
     await contains(main, usd('40'));
     if (scenario === 'large') {
       // FitRubles может сокращать миллионы на узком экране. Полная сумма должна остаться в title.
@@ -211,6 +235,8 @@ async function run(browser, width, scenario) {
       return;
     }
     if (scenario === 'overdue') {
+      await contains(preview, expired);
+      await contains(preview, moscow(row.dueAt));
       await requestsTab.click();
       await contains(main, expired);
       await contains(main, moscow(row.dueAt));
@@ -253,14 +279,29 @@ async function run(browser, width, scenario) {
       await contains(ring, usd('120'));
     }
     await contains(main, /5\s*сут|120\s*час/i);
+    await contains(panel, usd('58'));
+    await absent(panel, /Получено после комиссий|24,00\s*USDT/);
+    await contains(preview, usd('40'));
+    await contains(preview, moscow(row.dueAt));
+    const help = panel.getByRole('button', {name:/Холд 5 суток/});
+    await help.click();
+    await contains(panel, 'с одобрения ролика');
+    await help.click();
+    await absent(panel, 'с одобрения ролика');
     await shot('holds');
     const video = main.locator('[data-wallet] summary').first();
     await video.click();
     await contains(main, moscow(wallet.holds[0].approvedAt));
     await video.click();
 
-    await requestsTab.click();
-    await contains(main, 'В очереди');
+    await preview.click();
+    await expect(requestsTab).toHaveAttribute('aria-pressed','true');
+    await expect(requestsTab).toBeFocused();
+    await contains(panel, 'В очереди');
+    await contains(panel, usd('40'));
+    await panel.getByRole('button', { name: /Срок 72 часа/ }).click();
+    await contains(panel, 'включая выходные');
+    await panel.getByRole('button', { name: /Срок 72 часа/ }).click();
     await contains(main, moscow(row.dueAt));
     await absent(main, /TikTok|Reels|Instagram/i);
     await contains(main, net);
@@ -270,7 +311,7 @@ async function run(browser, width, scenario) {
     const paidTab = tab(/^Выплачено/i);
     await paidTab.click();
     await absent(main.locator('[data-wallet]'), 'В очереди');
-    await contains(main, 'Получено после комиссий');
+    await contains(panel, 'Получено после комиссий');
     await contains(main, usd('30'));
     await contains(main, /24(?:,00)?\s*USDT/);
     await expect(main.getByRole('link',{name:/Чек и комиссии/})).toHaveAttribute('href','/app/earnings/PAID0030');
@@ -325,7 +366,7 @@ const browser = await chromium.launch({
   args: ['--disable-background-networking', '--disable-component-update', '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND'],
 });
 try {
-  for (const scenario of ['full', 'empty', 'below', 'overdue', 'partial', 'legacy', 'large']) {
+  for (const scenario of ['full', 'empty', 'below', 'overdue', 'partial', 'legacy', 'large', 'sent', 'multiple', 'mismatch']) {
     await Promise.all([390, 320, 1380].map(width => run(browser, width, scenario)));
   }
 } finally {

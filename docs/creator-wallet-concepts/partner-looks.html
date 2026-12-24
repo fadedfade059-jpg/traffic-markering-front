@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OFFER · Варианты фона партнёрской программы</title>
+</head>
+<body>
+<div id="of-partner">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap');
+    body {max-width:1100px;margin:0 auto 30px;background:#fff;color:#191c1a;font:600 16px Manrope,Arial,sans-serif}
+    .versions > section:before {display:block;content:attr(data-variant);padding:24px 16px 14px;font-weight:800}
+    .demo-button {cursor:pointer}
+    #of-partner {container-type:inline-size}
+    #of-partner .op-window {
+      --paper:#f6f6f2;--ink:#191c1a;--grey:#62635e;--accent:#ff692c;--edge:#e0e1da;
+      --round:23px;--pad:clamp(17px,2.95cqw,35px);
+      --display:Unbounded,Manrope,system-ui,sans-serif;
+      color-scheme:light; background:var(--paper); color:var(--ink); font:500 clamp(13px,1.8cqw,16px)/1.45 Manrope,Arial,sans-serif;
+      padding:clamp(12px,2.3cqw,26px);border-radius:18px;text-align:left;overflow-wrap:anywhere;letter-spacing:normal
+    }
+    #of-partner .op-window * {box-sizing:border-box}
+    #of-partner .op-window :is(p,h2,h3) {padding:0;margin:0;color:inherit;line-height:inherit;font:inherit}
+    #of-partner .op-window button {appearance:none;color:inherit;font:inherit;letter-spacing:inherit;background:transparent;padding:0;border:none;text-align:inherit;min-width:0}
+    #of-partner .op-window button:focus-visible {outline:3px solid #4285fe;outline-offset:-4px}
+    #of-partner .op-window svg {display:block;flex:none;max-width:100%}
+    #of-partner .op-head,#of-partner .op-earned,#of-partner .op-tag,#of-partner .op-rates,#of-partner .op-small,#of-partner .op-action {display:flex;align-items:center}
+    #of-partner .op-head {justify-content:space-between;gap:12px;margin:0 0 clamp(16px,2.4cqw,29px)}
+    #of-partner .op-eyebrow {color:var(--grey);display:flex;align-items:center;gap:7px;letter-spacing:.08em;text-transform:uppercase;font-size:clamp(10px,1.35cqw,13px);font-weight:800}
+    #of-partner .op-eyebrow:before {content:"";width:14px;height:4px;border-radius:4px;background:var(--accent)}
+    #of-partner .op-window h2 {font:700 clamp(23px,4.35cqw,47px)/1.18 var(--display);letter-spacing:-.054em;margin-top:5px}
+    #of-partner .op-earned {gap:12px;color:#575c56;font-size:clamp(11px,1.6cqw,14px);background:white;border:1px solid var(--edge);border-radius:16px;padding:10px 15px}
+    #of-partner .op-earned b {font-weight:800;font-size:1.55em;color:var(--ink);padding-left:12px;border-left:1px solid var(--edge);white-space:nowrap}
+    #of-partner .op-grid {display:grid;grid-template-columns:minmax(0,1.21fr) minmax(0,1fr);gap:clamp(11px,1.65cqw,19px)}
+    #of-partner .op-level,#of-partner .op-invite {position:relative;display:flex;flex-direction:column;isolation:isolate;border-radius:var(--round);overflow:hidden}
+    #of-partner .op-level {color:#fafbf8;padding:var(--pad) var(--pad) 0;background:radial-gradient(ellipse 42% 104% at 100% 14%,#452d21,transparent 90%),#191c1a}
+    #of-partner .op-tag {gap:8px;font-size:.98em;font-weight:700}
+    #of-partner .op-tag svg {color:var(--accent);width:18px}
+    #of-partner .op-logo {position:absolute;width:16%;max-width:90px;right:4%;top:5%;z-index:-1}
+    #of-partner .op-rates {gap:clamp(7px,1.65cqw,17px);margin:clamp(14px,2.5cqw,24px) 0 clamp(13px,1.9cqw,22px);font:600 clamp(24px,3.8cqw,44px)/1.1 var(--display);letter-spacing:-.058em}
+    #of-partner .op-rates span {color:#d9dad5}
+    #of-partner .op-rates svg {width:clamp(21px,3.9cqw,44px);color:#a1a39e}
+    #of-partner .op-rates strong {font:inherit;font-size:1.51em;color:#ff8043}
+    #of-partner .op-level h3,#of-partner .op-invite h3 {font:600 clamp(16px,2.35cqw,27px)/1.25 var(--display);letter-spacing:-.036em;text-wrap:balance}
+    #of-partner .op-level .op-sub {color:#d2d3cd;margin:7px 0 clamp(18px,3cqw,30px);text-wrap:pretty}
+    #of-partner .op-level .op-small {margin-top:auto;border-top:1px solid #ffffff24;min-height:clamp(52px,7.3cqw,65px);width:100%;font-size:.92em;gap:6px 11px;text-align:left;flex-wrap:wrap;padding:10px 0}
+    #of-partner .op-small b {font-size:1.1em;white-space:nowrap}
+    #of-partner .op-small b span {color:var(--accent);margin:0 4px}
+    #of-partner .op-small svg {margin-left:auto;width:15px}
+    #of-partner .op-invite {background:white;box-shadow:inset 0 0 0 1px var(--edge)}
+    #of-partner .op-body {flex:1;display:flex;flex-direction:column;padding:var(--pad);justify-content:center;align-items:flex-start}
+    #of-partner .op-link-icon {width:clamp(39px,6.6cqw,71px);margin-bottom:clamp(14px,2cqw,22px)}
+    #of-partner .op-invite .op-sub {color:var(--grey);margin-top:9px;max-width:30ch;text-wrap:pretty}
+    #of-partner .op-invite .op-action {background:var(--accent);color:#181b19;justify-content:center;gap:9px;min-height:clamp(52px,7.3cqw,65px);width:100%;font-weight:800;font-size:1.02em;padding:11px 8px}
+    #of-partner .op-action:hover {background:#ff8048}
+    #of-partner .op-action svg {width:19px}
+    #of-partner .op-window .op-small:hover {text-decoration:underline;text-underline-offset:3px}
+    #of-partner .op-window .op-note {padding:12px 0 0;color:#575b54;font-size:.93em;line-height:1.55}
+    #of-partner .op-note:empty {display:none}
+    #of-partner .op-single .op-grid {gap:0;overflow:hidden;border-radius:var(--round);background:radial-gradient(ellipse 62% 145% at 107% -4%,#713215,#39271f 55%,transparent 99%),#191c1a;color:white}
+    #of-partner .op-single .op-level,#of-partner .op-single .op-invite {border-radius:0;background:transparent;box-shadow:none}
+    #of-partner .op-single .op-invite {padding:0 var(--pad);margin:var(--pad) 0;border-left:1px solid #ffffff26}
+    #of-partner .op-single .op-body {padding:0 0 15px}
+    #of-partner .op-single .op-invite .op-sub {color:#e1d7cf}
+    #of-partner .op-single .op-invite .op-action {border-radius:14px;min-height:47px}
+    #of-partner .op-single .op-logo {right:5.5%}
+    #of-partner .op-single .op-link-icon {width:clamp(38px,5.6cqw,63px);margin-bottom:14px}
+    #of-partner .op-light .op-level {color:var(--ink);background:radial-gradient(ellipse 75% 125% at 104% -10%,#ffb38055,transparent 98%),#fff9f4;box-shadow:inset 0 0 0 1px #ffcdaf}
+    #of-partner .op-light .op-rates span {color:#3f3c38}
+    #of-partner .op-light .op-rates strong {color:#d84a0a}
+    #of-partner .op-light .op-level .op-sub {color:#6e5448}
+    #of-partner .op-light .op-level .op-small {border-color:#e5cfc0}
+    #of-partner .op-light .op-invite {color:#fafbf8;box-shadow:none;background:radial-gradient(ellipse 57% 112% at 100% 0%,#4b2c1c,transparent 97%),#191c1a}
+    #of-partner .op-light .op-invite .op-sub {color:#dbd9d3}
+    #of-partner .op-light .op-body {align-items:center;text-align:center}
+    #of-partner .op-light .op-link-icon {width:clamp(50px,7.9cqw,76px)}
+    @container(max-width:645px) {
+      #of-partner .op-grid {grid-template-columns:1fr}
+      #of-partner .op-head {padding-left:4px}
+      #of-partner .op-earned span {display:none}
+      #of-partner .op-earned b {border:0;padding:0;font-size:17px}
+      #of-partner .op-rates {font-size:clamp(22px,6.7cqw,32px);margin:16px 0}
+      #of-partner .op-level h3,#of-partner .op-invite h3 {font-size:clamp(16px,4.6cqw,20px)}
+      #of-partner .op-invite .op-sub {max-width:34ch}
+      #of-partner .op-single .op-invite {border:0;border-top:1px solid #ffffff26;margin:0 var(--pad) var(--pad);padding:var(--pad) 0 0}
+      #of-partner .op-body,#of-partner .op-light .op-body {padding:var(--pad);align-items:flex-start;text-align:left;position:relative}
+      #of-partner .op-window .op-link-icon {position:absolute;top:15px;right:14px;width:39px;margin:0}
+      #of-partner .op-single .op-link-icon {right:0;top:0}
+      #of-partner .op-invite h3,#of-partner .op-invite .op-sub {padding-right:44px}
+      #of-partner .op-small svg {display:none}
+      #of-partner .op-level .op-small {justify-content:space-between}
+    }
+    @container(max-width:380px) {
+      #of-partner .op-earned {display:none}
+      #of-partner .op-tag {font-size:12px}
+      #of-partner .op-logo {top:7%;right:3%}
+    }
+  </style>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="op-sheen" x1="0" x2="1" y1=".35" y2=".6">
+        <stop stop-color="#ffce91"/><stop offset=".18" stop-color="#ff914e"/><stop offset=".65" stop-color="#ff5d10"/><stop offset="1" stop-color="#ec3900"/>
+      </linearGradient>
+      <linearGradient id="op-side" x2=".12" y2="1">
+        <stop stop-color="#ff9050"/><stop offset=".68" stop-color="#c23e08"/><stop offset="1" stop-color="#862304"/>
+      </linearGradient>
+      <symbol id="op-mark" viewBox="0 0 160 146">
+        <g transform="translate(22 3) rotate(12 60 72)">
+          <g fill="url(#op-side)" transform="translate(7 6)">
+            <rect x="3" y="73" width="32" height="53" rx="16"/><rect x="41" y="14" width="32" height="112" rx="16"/><rect x="79" y="45" width="32" height="81" rx="16"/>
+          </g>
+          <g fill="url(#op-sheen)">
+            <rect x="3" y="73" width="32" height="53" rx="16"/><rect x="41" y="14" width="32" height="112" rx="16"/><rect x="79" y="45" width="32" height="81" rx="16"/>
+          </g>
+          <path d="M7 88q1-10 12-11 M45 29q1-10 12-11 M83 60q1-10 12-11" fill="none" stroke="#ffe0ad" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+      </symbol>
+      <symbol id="op-chain" viewBox="0 0 88 77">
+        <g transform="translate(43 37) rotate(-39)" fill="none" stroke-width="10" stroke-linecap="round">
+          <path d="M-5-13h-23a14 14 0 1 0 0 28h23M6-13h23a14 14 0 1 1 0 28H6M-14 1h29" stroke="url(#op-side)" transform="translate(0 3)"/>
+          <path d="M-5-13h-23a14 14 0 1 0 0 28h23M6-13h23a14 14 0 1 1 0 28H6M-14 1h29" stroke="url(#op-sheen)"/>
+          <path d="M-9-16h-19q-9 0-13 7M10-16h19q8 0 12 6M-14-2h27" stroke="#ffd398" stroke-width="1.25"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+  <template id="op-frame">
+    <div class="op-head">
+      <div><div class="op-eyebrow">Партнёрская программа</div><h2>Мои уровни</h2></div>
+      <div class="op-earned" aria-label="Зачислено за всё время 0 долларов"><span>Зачислено за всё время</span><b>0 $</b></div>
+    </div>
+    <div class="op-grid">
+      <section class="op-level" aria-label="Ближайшее повышение">
+        <div class="op-tag"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 7-6 7 6m-14 7 7-6 7 6"/></svg>Ближайшее повышение</div>
+        <svg class="op-logo" viewBox="0 0 160 146" aria-hidden="true"><use href="#op-mark"/></svg>
+        <div class="op-rates"><span>5%</span><svg aria-hidden="true" viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h33M25 2l10 10-10 10"/></svg><strong>7,5%</strong></div>
+        <h3>Ещё 3 активных рекламодателя</h3>
+        <p class="op-sub">Засчитаем первое подтверждённое пополнение.</p>
+        <button type="button" class="op-small demo-button" aria-expanded="false">
+          <span>С 10 $ комиссии Offer</span><b>0,50 $ <span>→</span> 0,75 $</b>
+          <svg viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.6" fill="none"><path d="m5 2 6 6-6 6"/></svg>
+        </button>
+      </section>
+      <section class="op-invite" aria-label="Реферальная ссылка">
+        <div class="op-body">
+          <svg class="op-link-icon" viewBox="0 0 88 77" aria-hidden="true"><use href="#op-chain"/></svg>
+          <h3>Реферальная ссылка</h3>
+          <p class="op-sub">Одна ссылка для креаторов и рекламодателей.</p>
+        </div>
+        <button type="button" class="op-action demo-button" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M11 6l2-2a5 5 0 0 1 7 7l-4 4M13 18l-2 2a5 5 0 0 1-7-7l4-4M8 16l8-8"/></svg>
+          <span>Создать и скопировать</span>
+        </button>
+      </section>
+    </div>
+    <p class="op-note" aria-live="polite"></p>
+  </template>
+  <div class="versions">
+    <section data-variant="Как в кошельке" aria-label="Как в кошельке"><div class="op-window op-split" aria-label="Графит и белый фон"></div></section>
+    <section data-variant="Единый графит" aria-label="Единый графит"><div class="op-window op-single" aria-label="Общий графитовый фон"></div></section>
+    <section data-variant="Тёмный акцент справа" aria-label="Тёмный акцент справа"><div class="op-window op-light" aria-label="Светлый уровень и тёмная ссылка"></div></section>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('of-partner');
+      const frame = root.querySelector('#op-frame');
+      const views = Array.from(root.querySelectorAll('.op-window'));
+      const modes = ['calc','link'];
+      const update = (view, mode) => {
+        const opened = modes.includes(mode) ? mode : '';
+        view.dataset.open = opened;
+        view.querySelector('.op-action').setAttribute('aria-expanded', String(opened === 'link'));
+        view.querySelector('.op-small').setAttribute('aria-expanded', String(opened === 'calc'));
+        view.querySelector('.op-action span').textContent = opened === 'link' ? 'Закрыть пример' : 'Создать и скопировать';
+        view.querySelector('.op-note').textContent = opened === 'link'
+          ? 'Пример ссылки — offer.example/r/demo. В макете ссылка не создаётся и буфер обмена не меняется.'
+          : opened === 'calc' ? 'При комиссии Offer в 10 $ ваша доля составит 0,50 $ на текущем уровне и 0,75 $ на следующем. Разница — 0,25 $.' : '';
+      };
+      views.forEach(view => {
+        view.append(frame.content.cloneNode(true));
+        view.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+          const mode = button.classList.contains('op-small') ? 'calc' : 'link';
+          update(view,view.dataset.open === mode ? '' : mode);
+        }));
+      });
+    })();
+  </script>
+</div>
+</body>
+</html>
