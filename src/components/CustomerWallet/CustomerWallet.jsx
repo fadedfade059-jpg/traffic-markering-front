@@ -12,7 +12,10 @@ import { formatPercent, formatRubInput, formatRubles, rubToKopecks } from '../..
 import { formatDate } from '../../shared/dictionaries';
 import FitRubles from '../shared/FitRubles/FitRubles';
 import UsdtQuote from '../shared/UsdtQuote/UsdtQuote';
-import CommissionSummary, { totalWithCommission } from '../shared/CommissionSummary/CommissionSummary';
+import CommissionSummary from '../shared/CommissionSummary/CommissionSummary';
+import WalletPromo from '../shared/WalletPromo/WalletPromo';
+import useWalletPromo from '../shared/WalletPromo/useWalletPromo';
+import { topUpQuote } from '../../shared/promo.mjs';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import ui from '../../shared/ui.module.css';
 import styles from './CustomerWallet.module.css';
@@ -29,6 +32,8 @@ const CustomerWallet = () => {
   const [amountRub, setAmountRub] = useState('');
   const [amountError, setAmountError] = useState('');
   const [creating, setCreating] = useState(false);
+  const submitting = useRef(false);
+  const offer = useWalletPromo('CUSTOMER');
 
   const loadWallet = useCallback(async () => {
     try {
@@ -66,20 +71,35 @@ const CustomerWallet = () => {
 
   const createTopUp = async (e) => {
     e.preventDefault();
-    const amountKopecks = rubToKopecks(amountRub);
-    if (amountKopecks == null || amountKopecks <= 0) {
+    if (submitting.current || topUpDisabled) return;
+    if (!quote) {
       setAmountError('Сумма в долларах, больше нуля');
       amountRef.current?.focus();
       return;
     }
+    submitting.current = true;
     setCreating(true);
     setAmountError('');
     try {
-      const res = await apiClient.api.requestTopUp({ amountKopecks });
-      toast.success('Заявка создана — переведите USDT на адрес из заявки');
+      const res = await apiClient.api.requestTopUp({
+        amountKopecks: topUpKopecks,
+        expectedCommissionKopecks: quote.commissionKopecks,
+        expectedTronAddress: wallet.topUpTronAddress,
+      });
+      if (!res.data?.transaction?.publicId) throw new Error();
+      toast.success('Заявка создана. Для перевода используйте только адрес из этой заявки.');
       navigate(`/app/wallet/${res.data.transaction.publicId}`);
     } catch (err) {
-      setAmountError(errorMessage(err, 'Не удалось создать заявку'));
+      if (err.response?.status === 409) {
+        setAmountError(errorMessage(err, 'Условия изменились.') + ' Проверьте сумму и подтвердите заново.');
+        await Promise.all([loadWallet(), loadTransactions(), offer.reload()]);
+      } else if (!err.response || err.response.status >= 500) {
+        setAmountError('Не удалось получить подтверждение. Перед повторной подачей проверьте историю операций.');
+        await Promise.all([loadTransactions(), offer.reload()]);
+      } else {
+        setAmountError(errorMessage(err, 'Не удалось создать заявку'));
+      }
+      submitting.current = false;
       setCreating(false);
     }
   };
@@ -96,6 +116,8 @@ const CustomerWallet = () => {
   const topUpAvailable = Boolean(wallet?.topUpTronAddress);
   const commissionPercent = Number(wallet?.commissionPercent) || 0;
   const topUpKopecks = rubToKopecks(amountRub);
+  const quote = topUpQuote(topUpKopecks, commissionPercent, offer.promo);
+  const topUpDisabled = loading || creating || offer.loading || !topUpAvailable || Boolean(pageError);
 
   const amount = (kopecks, className) =>
     loading ? (
@@ -165,19 +187,19 @@ const CustomerWallet = () => {
       </div>
 
       <section className={`${ui.card} ${styles.topUp}`}>
-        <form className={styles.topUpMain} onSubmit={createTopUp} noValidate>
+        <div className={styles.topUpMain}>
           <h2 className={ui.cardTitle}>Пополнить баланс</h2>
           <ol className={styles.steps}>
             <li>
               Укажите, сколько должно прийти на баланс
               {commissionPercent > 0
-                ? ` — к сумме добавится комиссия платформы ${formatPercent(commissionPercent)}, и заявка выставится на итог с адресом для оплаты.`
+                ? `. Комиссия платформы до скидки — ${formatPercent(commissionPercent)}. Перед созданием заявки проверьте итог к оплате.`
                 : ' — заведём заявку на пополнение с адресом для оплаты.'}
             </li>
-            <li>Переведите USDT (TRC-20) на этот адрес и приложите к заявке скриншот или PDF перевода.</li>
+            <li>Переведите USDT (TRC-20) только на адрес из этой заявки. Приложите скриншот или PDF перевода.</li>
             <li>Финансист сверит поступление и зачислит деньги на баланс.</li>
           </ol>
-          <div className={styles.topUpForm}>
+          <form id="top-up" className={styles.topUpForm} onSubmit={createTopUp} noValidate>
             <Field label="Сумма, $" className={styles.amount}>
               <input
                 ref={amountRef}
@@ -195,35 +217,33 @@ const CustomerWallet = () => {
               />
               <FieldError>{amountError}</FieldError>
             </Field>
-            <button
-              type="submit"
-              className={ui.btnPrimary}
-              disabled={loading || creating || !topUpAvailable}
-            >
-              {creating ? 'Создаём…' : 'Создать заявку'}
-            </button>
-          </div>
-          {topUpAvailable && topUpKopecks > 0 && (
+          </form>
+          {/* Отдельная форма: Enter в поле промокода не создаёт заявку на пополнение. */}
+          <WalletPromo offer={offer} disabled={loading || creating} />
+          {topUpAvailable && quote && !offer.loading && (
             <>
-              <CommissionSummary kopecks={topUpKopecks} percent={commissionPercent} />
+              <CommissionSummary kopecks={topUpKopecks} percent={commissionPercent} discountKopecks={quote.discountKopecks} />
               <UsdtQuote
-                kopecks={totalWithCommission(topUpKopecks, commissionPercent, 'onTop')}
+                kopecks={quote.transferKopecks}
                 className={styles.quote}
               />
             </>
           )}
+          <button type="submit" form="top-up" className={`${ui.btnPrimary} ${styles.create}`} disabled={topUpDisabled}>
+            {creating ? 'Создаём…' : 'Создать заявку'}
+          </button>
           {!loading && !topUpAvailable && (
             <p className={ui.hintWarn}>
               Адрес для пополнения ещё не настроен — напишите <ManagerLink />.
             </p>
           )}
-        </form>
+        </div>
         <p className={styles.topUpAside}>
           Деньги появятся на балансе после проверки перевода. Пока заявка не оплачена, её можно
           отменить. При уменьшении бюджета кампании разница вернётся в кошелёк.
           У переданной кампании можно вернуть только свободные средства сверх закреплённого лимита.
           {commissionPercent > 0 &&
-            ` Комиссия платформы ${formatPercent(commissionPercent)} берётся с пополнений сверху, а с выводов — из суммы.`}
+            ' Комиссия за пополнение добавляется к сумме с учётом скидки, за вывод — удерживается из суммы.'}
         </p>
       </section>
 

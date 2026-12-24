@@ -1014,6 +1014,25 @@ export interface ModerationMemoDTO {
   memo: string;
 }
 
+/** Льгота на комиссию платформы в личном кошельке. */
+export interface MyPromoDTO {
+  code: string | null;
+  role: "CREATOR" | "CUSTOMER";
+  state: "NONE" | "WAITING" | "ACTIVE" | "RESERVED" | "USED" | "EXPIRED" | "REVIEW" | "DECLINED";
+  days: number | null;
+  limitKopecks: number | null;
+  remainingKopecks: number | null;
+  usedKopecks: number;
+  reservedKopecks: number;
+  startsAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface ApplyPromoRequestDTO {
+  code: string;
+  fromLink: boolean;
+}
+
 /** Заявка заказчика на пополнение: сколько он собирается перевести */
 export interface TopUpCreateRequestDTO {
   /**
@@ -1022,6 +1041,38 @@ export interface TopUpCreateRequestDTO {
    * @example 5000000
    */
   amountKopecks: number;
+  /** Комиссия после скидки, показанная перед подтверждением заявки, в центах */
+  expectedCommissionKopecks?: number;
+  /** Адрес из загруженного кошелька, сверяется при создании новой заявки */
+  expectedTronAddress?: string;
+}
+
+export interface TopUpAddressDTO {
+  address: string | null;
+  version: number;
+  updatedAt: string | null;
+  history: {
+    version: number;
+    previousAddress: string | null;
+    address: string;
+    changedAt: string;
+    changedByName: string;
+  }[];
+}
+
+export interface TopUpAddressRequestDTO {
+  address: string;
+  expectedVersion: number;
+}
+
+export interface TopUpAddressChallengeDTO {
+  challengeId: string;
+  expiresAt: string;
+}
+
+export interface TopUpAddressConfirmDTO extends TopUpAddressRequestDTO {
+  challengeId: string;
+  code: string;
 }
 
 /** Одна сторона движения денег: откуда они ушли или куда пришли */
@@ -3707,6 +3758,57 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        ...params,
+      }),
+
+    /** @request GET:/api/superadmin/top-up-address */
+    topUpAddress: (params: RequestParams = {}) =>
+      this.request<TopUpAddressDTO, any>({
+        path: "/api/superadmin/top-up-address",
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /** @request POST:/api/superadmin/top-up-address/request */
+    requestTopUpAddress: (data: TopUpAddressRequestDTO, params: RequestParams = {}) =>
+      this.request<TopUpAddressChallengeDTO, any>({
+        path: "/api/superadmin/top-up-address/request",
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        secure: true,
+        ...params,
+      }),
+
+    /** @request POST:/api/superadmin/top-up-address/confirm */
+    confirmTopUpAddress: (data: TopUpAddressConfirmDTO, params: RequestParams = {}) =>
+      this.request<TopUpAddressDTO, any>({
+        path: "/api/superadmin/top-up-address/confirm",
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        secure: true,
+        ...params,
+      }),
+
+    /** @request GET:/api/promos/me */
+    myPromo: (params: RequestParams = {}) =>
+      this.request<MyPromoDTO, any>({
+        path: "/api/promos/me",
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /** @request POST:/api/promos/apply */
+    applyPromo: (data: ApplyPromoRequestDTO, params: RequestParams = {}) =>
+      this.request<MyPromoDTO, any>({
+        path: "/api/promos/apply",
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        secure: true,
         ...params,
       }),
 

@@ -19,6 +19,7 @@ import { errorMessage, verifyCode } from '../../shared/auth';
 import { attachPendingTelegram } from '../../shared/telegramAuth';
 import TelegramLogin from '../shared/TelegramLogin/TelegramLogin';
 import { loginWithReferral, registrationReferralCode, rememberReferralCode } from '../../shared/referral';
+import { pendingPromo } from '../../shared/promo.mjs';
 import ui from '../../shared/ui.module.css';
 import form from '../shared/AuthLayout/authForm.module.css';
 
@@ -75,6 +76,7 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();
   const ref = searchParams.get('ref');
+  const promo = pendingPromo();
   const referralCode = useMemo(() => registrationReferralCode(ref), [ref]);
   const [inviter, setInviter] = useState(null);
   const invited = inviter?.code === referralCode && Boolean(referralCode);
@@ -262,6 +264,11 @@ const Register = () => {
         <p className={form.invited}>
           Регистрация по приглашению {inviter.name}
           {inviter.company ? ` из ${inviter.company}` : ''}.
+        </p>
+      )}
+      {promo && (
+        <p className={form.invited}>
+          После регистрации подставим промокод {promo} в кошельке. Вы сами решите, применять ли его.
         </p>
       )}
 

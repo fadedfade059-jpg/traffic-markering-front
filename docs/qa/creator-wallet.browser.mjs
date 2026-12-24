@@ -153,6 +153,7 @@ async function run(browser, width, scenario) {
     if (p.startsWith('/favicon') || p === '/apple-touch-icon.png') return route.fulfill({ status: 204 });
     calls.push(p);
     if (p === '/api/auth/me') return route.fulfill({ json: me });
+    if (p === '/api/promos/me') return route.fulfill({ json: { role, state: 'NONE', code: null } });
     if (scenario === 'lastCredit' && settle) {
       if (p === api) return route.fulfill({json:{...wallet, pendingKopecks:0, balanceKopecks:17800, holds:[]}});
       if (p === operations && calls.filter(call=>call===operations).length > 2) {

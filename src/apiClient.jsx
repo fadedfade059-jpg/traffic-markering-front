@@ -3,6 +3,7 @@ import config from './config';
 import { jwtDecode } from 'jwt-decode';
 import { forgetVisit, trafficEventId } from './shared/trafficSource.mjs';
 import { forgetReferralCode } from './shared/referralInvite.mjs';
+import { forgetPromo } from './shared/promo.mjs';
 
 // Храним JWT в localStorage (без куки)
 export const jwt_key = 'jwt_authentication';
@@ -81,6 +82,7 @@ apiClient.getToken = () => getStoredToken();
 
 // Очистка токена (логаут)
 apiClient.clearToken = () => {
+    forgetPromo();
     setStoredToken(null);
     apiClient.setSecurityData(null);
     tokenListeners.forEach((listener) => listener());

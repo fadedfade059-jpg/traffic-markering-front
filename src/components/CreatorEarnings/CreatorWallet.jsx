@@ -175,7 +175,7 @@ const Receipt = ({row, paid}) => {
   );
 };
 
-const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout, minimum, onOpen, busy}) => {
+const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout, minimum, onOpen, busy, promo}) => {
   const [selected, setSelected] = useState(null);
   const [sector, setSector] = useState(0);
   const {available, held, reserved, split, requests, holds, paid, paidNet} = walletSummary(wallet, rows);
@@ -189,7 +189,7 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
   if (loading) return <Skeleton block height={280} radius={22}/>;
   return (
     <div className={s.grid} data-wallet="" aria-busy={busy || undefined}>
-      <div className={s.left}>
+      <div className={promo ? `${s.left} ${s.withPromo}` : s.left}>
         <section className={s.card} aria-label="Баланс">
           <Mark/>
           <BalanceChart available={available} held={held} reserved={reserved} canShow={canShow}
@@ -210,6 +210,7 @@ const CreatorWallet = ({wallet, rows, loading, rowsLoading, rowsError, canPayout
             available == null ? 'Баланс уточняется' : available < minimum ?
               'До минимума осталось ' + money(minimum - available) + ' · Вывод от ' + money(minimum) :
               'Вывод временно недоступен. Обратитесь в поддержку.'}</div>
+          {promo}
           <button type="button" className={s.withdraw} onClick={onOpen} disabled={!canShow || busy}>
             Вывести <Icon name="arrowRight" size={19}/>
           </button>

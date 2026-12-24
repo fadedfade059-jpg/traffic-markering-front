@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
+import { useSession } from '../../shared/session';
 import { errorMessage } from '../../shared/auth';
 import { formatDate } from '../../shared/dictionaries';
 import { formatPercent, formatViews } from '../../shared/money';
 import { sourceUrl } from '../../shared/trafficSource.mjs';
 import Icon from '../shared/Icon/Icon';
 import { Empty, Retry } from './Desk';
+import PromoCodes from './PromoCodes';
 import { downloadSourceReport } from './videoExport';
 import { percent, registrationStats, sourceTotals } from './sourceReport.mjs';
 import { share, sourceSteps } from './acquisitionInsights.mjs';
@@ -258,6 +260,7 @@ function LinkRow({ item, total, days, disabled, onToggle }) {
 }
 
 export default function TrafficLinks({ days }) {
+  const { user } = useSession();
   const [name, setName] = useState('');
   const [sort, setSort] = useState('recent');
   const [rows, setRows] = useState(null);
@@ -342,6 +345,7 @@ export default function TrafficLinks({ days }) {
         </form>
         {error && <p className={ui.errorBanner} role="alert">{error}</p>}
       </section>
+      {user?.role === 'SUPER_ADMIN' && <PromoCodes days={days} sources={loadError ? [] : rows ?? []} />}
       <section className={ui.card}>
         <div className={styles.heading}>
           <h2 className={ui.cardTitle}>Переходы по источникам{rows && !loadError && ' · ' + formatViews(total.periodVisits)}</h2>
