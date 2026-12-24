@@ -3,6 +3,8 @@ import apiClient from '../../apiClient';
 import OperationRows from '../shared/OperationRows/OperationRows';
 import Skeleton from '../shared/Skeleton/Skeleton';
 import { errorMessage } from '../../shared/auth';
+import { useSession } from '../../shared/session';
+import TopUpAddress from './TopUpAddress';
 import { formatRubles } from '../../shared/money';
 import Desk, { Empty, Retry } from '../AdminDashboard/Desk';
 import ui from '../../shared/ui.module.css';
@@ -15,6 +17,7 @@ const FILTERS = [
 ];
 
 const FinanceTopUps = () => {
+  const { user } = useSession();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -51,13 +54,15 @@ const FinanceTopUps = () => {
             {pageError ? 'Не удалось обновить список заявок.' : loading ? (
               <Skeleton width="min(28rem, 90%)" />
             ) : onReview.length ? (
-              `На проверке: ${onReview.length} на ${formatRubles(onReviewTotal)}. Сверьте поступление на адрес платформы и зачислите.`
+              `На проверке: ${onReview.length} на ${formatRubles(onReviewTotal)}. Сверьте каждый перевод с адресом и суммой из его заявки.`
             ) : (
               'Нет пополнений, которые нужно проверить.'
             )}
           </p>
         </div>
       </header>
+
+      {user?.role === 'SUPER_ADMIN' && <TopUpAddress key={user.id} />}
 
       <div className={`${ui.chips} ${styles.filters}`} role="group" aria-label="Фильтр заявок">
         {FILTERS.map((item) => {

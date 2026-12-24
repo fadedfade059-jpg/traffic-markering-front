@@ -146,6 +146,7 @@
 @media(min-width:1100px) {
   .grid { max-width:1100px; grid-template-columns:minmax(350px,.84fr) minmax(0,1.16fr); gap:18px }
   .left { display:block }
+  .withPromo .card { max-height:none; height:auto }
   .card { position:sticky; top:14px; height:100%; min-height:440px; max-height:554px; display:flex; flex-direction:column; justify-content:center; padding-top:34px }
   .art { width:15%; right:12px; top:13px }
   .bar,.legend,.total,.label,.mobileHint { display:none }

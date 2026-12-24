@@ -70,15 +70,14 @@
 
 .topUpForm {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex-wrap: wrap;
+  margin-bottom: 14px;
 }
 
 .amount {
-  flex: 1 1 220px;
-  max-width: 320px;
+  flex: 1;
 }
+
+.create { margin-top: 16px; }
 
 .topUpAside {
   align-self: end;
@@ -125,11 +124,7 @@
     grid-template-columns: 1fr;
   }
 
-  .amount {
-    max-width: none;
-  }
-
-  .topUpForm > button {
+  .create {
     width: 100%;
   }
 }

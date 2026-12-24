@@ -240,12 +240,16 @@ const OperationDetail = ({ scope, operationId }) => {
         {config.customerActions && isTopUp && transaction.status === 'PENDING' && !timeIsUp && (
           <div className={styles.payment}>
             {timer('Оплатите и приложите чек за')}
-            <p className={styles.actionText}>
-              Переведите USDT (TRC-20) на сумму {transferAmount} на адрес для оплаты выше. Затем
-              приложите скриншот или PDF перевода — заявка уйдёт на проверку, и после неё на баланс
-              поступит {amount}.
-            </p>
-            <UsdtQuote kopecks={transferKopecks} fixedRate={detail.transfer?.usdtRate} />
+            {detail.transfer?.tronAddress && detail.transfer.transferKopecks > 0 ? <>
+              <p className={styles.actionText}>
+                Переведите USDT (TRC-20) на сумму {transferAmount} только на адрес из этой заявки,
+                даже если для новых пополнений указан другой адрес. Приложите скриншот или PDF перевода.
+                После проверки на баланс поступит {amount}.
+              </p>
+              <UsdtQuote kopecks={transferKopecks} fixedRate={detail.transfer.usdtRate} />
+            </> : <p className={ui.errorText} role="alert">
+              Реквизиты заявки недоступны. Не переводите деньги. Обновите страницу или напишите <ManagerLink />.
+            </p>}
             <ProofUploader proofs={proofs} onChange={setProofs} disabled={busy} />
             <Field label="Номер транзакции">
               <input
@@ -331,13 +335,13 @@ const OperationDetail = ({ scope, operationId }) => {
           <div className={styles.actions}>
             <p className={styles.actionText}>
               {transaction.status === 'SENT'
-                ? 'Рекламодатель отметил оплату. Сверьте поступление на адрес платформы: пришли деньги — зачислите, нет — отклоните с причиной.'
-                : 'Рекламодатель ещё не отметил оплату. Если перевод уже пришёл на адрес платформы, можно зачислить сразу.'}
+                ? 'Рекламодатель отметил оплату. Сверьте сумму и адрес из этой заявки. Если перевод не поступил, укажите причину отклонения.'
+                : 'Рекламодатель ещё не отметил оплату. Если перевод уже поступил на адрес из этой заявки, можно зачислить сразу.'}
             </p>
             <UsdtQuote
               kopecks={transferKopecks}
               fixedRate={detail.transfer?.usdtRate}
-              label="Ожидаем на адресе платформы"
+              label="Ожидаем на адресе из заявки"
             />
             <div className={styles.buttons}>
               <button type="button" className={ui.btnDanger} onClick={reject} disabled={busy}>
@@ -350,7 +354,7 @@ const OperationDetail = ({ scope, operationId }) => {
                 onClick={() =>
                   act(
                     apiClient.api.confirmTopUp,
-                    `Подтверждаете, что ${transferAmount} пришли на адрес платформы? На баланс рекламодателя зачислится ${amount}.`,
+                    `Подтверждаете поступление ${transferAmount} на адрес из этой заявки? На баланс рекламодателя зачислится ${amount}.`,
                     'Поступление подтверждено, баланс пополнен'
                   )
                 }
@@ -363,13 +367,12 @@ const OperationDetail = ({ scope, operationId }) => {
         {config.financeActions && isTopUp && transaction.status === 'EXPIRED' && (
           <div className={styles.actions}>
             <p className={styles.actionText}>
-              Рекламодатель не оплатил заявку за час, она просрочена. Если перевод всё же пришёл на
-              адрес платформы — его можно зачислить.
+              Срок оплаты истёк. Если перевод всё же пришёл на адрес из этой заявки, его можно зачислить.
             </p>
             <UsdtQuote
               kopecks={transferKopecks}
               fixedRate={detail.transfer?.usdtRate}
-              label="Ожидали на адресе платформы"
+              label="Ожидали на адресе из заявки"
             />
             <button
               type="button"
@@ -378,7 +381,7 @@ const OperationDetail = ({ scope, operationId }) => {
               onClick={() =>
                 act(
                   apiClient.api.confirmTopUp,
-                  `Подтверждаете, что ${transferAmount} пришли на адрес платформы? На баланс рекламодателя зачислится ${amount}.`,
+                  `Подтверждаете поступление ${transferAmount} на адрес из этой заявки? На баланс рекламодателя зачислится ${amount}.`,
                   'Поступление подтверждено, баланс пополнен'
                 )
               }

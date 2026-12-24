@@ -205,14 +205,14 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
             <dd>{transfer.claimedByName || 'Финансист'}</dd>
           </>
         )}
-        {!isPayout && transfer?.commissionKopecks > 0 && (
+        {!isPayout && (transfer?.commissionKopecks > 0 || (isTopUp && transfer?.commissionKopecks === 0)) && (
           <>
             <dt>Комиссия платформы</dt>
             <dd>{formatRubles(transfer.commissionKopecks)}</dd>
             <dt>Сумма перевода</dt>
             <dd>
               {formatRubles(transfer.transferKopecks)}
-              {isTopUp ? ' — с комиссией' : ' — за вычетом комиссии'}
+              {isTopUp ? (transfer.commissionKopecks ? ' — с комиссией' : ' — без комиссии') : ' — за вычетом комиссии'}
             </dd>
           </>
         )}
@@ -239,7 +239,7 @@ const TransferCard = ({ detail, showOwner = false, showPayoutAddress = false, ch
         )}
         {!trial && address && (!pending || !showOwner || showPayoutAddress) && (
           <>
-            <dt>{isPayout ? 'Адрес получателя' : isTopUp ? 'Адрес для оплаты' : 'Кошелёк TRON'}</dt>
+            <dt>{isPayout ? 'Адрес получателя' : isTopUp ? 'Адрес из заявки · TRC-20' : 'Кошелёк TRON'}</dt>
             <dd className={styles.addressRow}>
               <code className={styles.address}>{address}</code>
               <button

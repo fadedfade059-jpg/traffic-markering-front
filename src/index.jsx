@@ -10,9 +10,11 @@ import MiniAppGate from './components/MiniApp/MiniAppGate';
 import config from './config';
 import apiClient from './apiClient';
 import { recordLanding } from './shared/trafficSource.mjs';
+import { capturePromoLanding } from './shared/promo.mjs';
 import TrafficConsent from './components/TrafficConsent/TrafficConsent';
 import './index.css';
 
+capturePromoLanding();
 recordLanding(config.apiUrl, apiClient.hasLiveToken);
 initTheme();
 

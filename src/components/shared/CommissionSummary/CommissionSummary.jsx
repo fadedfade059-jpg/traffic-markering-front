@@ -13,7 +13,7 @@ export const totalWithCommission = (kopecks, percent, mode) => {
   return mode === 'deducted' ? kopecks - commission : kopecks + commission;
 };
 
-const CommissionSummary = ({ kopecks, percent, mode = 'onTop', amountLabel, totalLabel, className = '' }) => {
+const CommissionSummary = ({ kopecks, percent, mode = 'onTop', amountLabel, totalLabel, className = '', discountKopecks = 0 }) => {
   if (!(Number(percent) > 0) || !(kopecks > 0)) return null;
   const labels = MODES[mode] || MODES.onTop;
   const commission = commissionOf(kopecks, percent);
@@ -30,9 +30,16 @@ const CommissionSummary = ({ kopecks, percent, mode = 'onTop', amountLabel, tota
           {labels.sign} {formatRubles(commission)}
         </span>
       </div>
+      {discountKopecks > 0 && (
+        <div className={ui.kv}>
+          <span className={ui.kvKey}>Скидка по промокоду</span>
+          <span className={ui.kvValue}>{mode === 'onTop' ? '−' : '+'} {formatRubles(discountKopecks)}</span>
+        </div>
+      )}
       <div className={`${ui.kv} ${styles.total}`}>
         <span className={ui.kvKey}>{totalLabel || labels.totalLabel}</span>
-        <span className={ui.kvValue}>{formatRubles(totalWithCommission(kopecks, percent, mode))}</span>
+        <span className={ui.kvValue}>{formatRubles(totalWithCommission(kopecks, percent, mode) +
+          (mode === 'onTop' ? -discountKopecks : discountKopecks))}</span>
       </div>
     </div>
   );

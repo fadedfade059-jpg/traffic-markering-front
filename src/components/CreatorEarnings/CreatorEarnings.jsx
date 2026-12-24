@@ -9,6 +9,8 @@ import PayoutForm from './PayoutForm';
 import { CREDIT_TIMING, PAYOUT_TIMING } from '../../shared/payoutTiming.mjs';
 
 import CreatorWallet from './CreatorWallet';
+import WalletPromo from '../shared/WalletPromo/WalletPromo';
+import useWalletPromo from '../shared/WalletPromo/useWalletPromo';
 
 import ui from '../../shared/ui.module.css';
 import styles from './CreatorEarnings.module.css';
@@ -34,6 +36,7 @@ const FILTERS = [
 const CreatorEarnings = () => {
   // Фиксируем показанные тарифы до отправки. Сервер сверит сумму к получению.
   const [formWallet, setFormWallet] = useState(null);
+  const offer = useWalletPromo('CREATOR');
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('all');
   const { data: wallet, loading, pageError, load: loadWallet } = useLiveOperations(
@@ -55,13 +58,23 @@ const CreatorEarnings = () => {
     if (watched.current && !active) loadRows();
     watched.current = active;
   }, [wallet, loadRows]);
+  // Пока страница открыта, последнее зачисление может запустить срок промокода.
+  const previousBalance = useRef(null);
+  useEffect(() => {
+    if (!wallet) return;
+    if (offer.promo?.state === 'WAITING' && previousBalance.current !== null &&
+      previousBalance.current !== wallet.balanceKopecks && wallet.balanceKopecks >= minPayoutOf(wallet)) {
+      offer.reload();
+    }
+    previousBalance.current = wallet.balanceKopecks;
+  }, [wallet, offer.promo?.state, offer.reload]);
   const rows = Array.isArray(operations) ? operations : [];
 
-  const openForm = () => setFormWallet(wallet);
+  const openForm = () => setFormWallet({ wallet, promo: offer.promo });
   const closeForm = async () => {
     setFormWallet(null);
     setRefreshing(true);
-    await Promise.all([loadWallet(), loadRows()]);
+    await Promise.all([loadWallet(), loadRows(), offer.reload()]);
     setRefreshing(false);
   };
 
@@ -92,9 +105,11 @@ const CreatorEarnings = () => {
       {pageError && <p className={ui.errorBanner}>{pageError}</p>}
       <CreatorWallet wallet={wallet} rows={rows} loading={loading} rowsLoading={rowsLoading}
         rowsError={rowsError} canPayout={canPayout} minimum={minPayoutKopecks} onOpen={openForm}
-        busy={Boolean(formWallet) || refreshing}/>
+        promo={offer.enabled && <WalletPromo offer={offer} disabled={Boolean(formWallet) || refreshing} creator />}
+        busy={Boolean(formWallet) || refreshing || offer.loading}/>
 
-      {formWallet && <PayoutForm wallet={formWallet} onClose={closeForm} />}
+      {formWallet && <PayoutForm wallet={formWallet.wallet} promo={formWallet.promo}
+        onConflict={offer.reload} onClose={closeForm} />}
 
       <details className={ui.card} style={{marginBottom:20}}>
         <summary className={styles.infoTitle} style={{cursor:"pointer"}}>Когда можно вывести деньги</summary>
@@ -156,7 +171,7 @@ const CreatorEarnings = () => {
             {options.length > 0 && (
               <>
                 {' '}Из суммы заявки удерживаем{' '}
-                {commissionPercent > 0 && `${formatPercent(commissionPercent)} за услуги платформы и `}
+                {commissionPercent > 0 && `${formatPercent(commissionPercent)} за услуги платформы до скидки и `}
                 фиксированную комиссию за вывод.{' '}
                 {options.map((item) => `${networkTitle(item.network)} — ${payoutFee(item.networkFeeKopecks)}`).join(', ')}.
               </>

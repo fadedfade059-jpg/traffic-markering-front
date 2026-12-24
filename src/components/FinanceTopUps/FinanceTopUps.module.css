@@ -2,6 +2,26 @@
   margin-bottom: 20px;
 }
 
+.settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 20px; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+.settings p, .settings h2 { margin: 0; }
+.head, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.head { justify-content: space-between; }
+.head p, .addresses span, .form > span { color: var(--color-muted); font-size: 14px; }
+.addresses { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,345px),1fr)); gap: 12px; }
+.addresses > div { background: var(--color-surface-alt); padding: 12px 14px; border-radius: 12px; }
+.addresses > div + div { background: var(--color-accent-soft); }
+.address { display: block; margin-top: 5px; user-select: all; color: var(--color-ink); }
+.form { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); }
+.form input { display: block; max-width: 520px; margin-top: 6px; font-size: 16px; }
+.form input[inputmode=numeric] { max-width: 224px; letter-spacing: .12em; }
+.settings summary { cursor: pointer; font-weight: 700; }
+.settings ol { margin: 0; padding: 0; list-style: none; }
+.settings li { margin-top: 14px; }
+.settings li strong { display: block; margin-bottom: 8px; }
+@media (max-width: 560px) {
+  .settings button { white-space: normal; width: 100%; }
+}
+
 .count {
   display: inline-flex;
   align-items: center;

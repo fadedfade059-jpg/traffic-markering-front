@@ -1,4 +1,5 @@
 import { commissionOf, formatRubles, formatUsdt, rubToKopecks } from './money.js';
+import { promoDiscount } from './promo.mjs';
 
 const networks = {
   TRC20: {
@@ -61,7 +62,7 @@ export const parsePayoutAmount = (value) => {
   return Number.isSafeInteger(amount) ? amount : null;
 };
 
-export const payoutQuote = (wallet, network, amountKopecks) => {
+export const payoutQuote = (wallet, network, amountKopecks, promo) => {
   const option = payoutOptions(wallet).find((item) => item.network === network);
   const { balanceKopecks, minPayoutKopecks, commissionPercent } = wallet ?? {};
   if (!option) return { error: 'Выберите сеть для перевода.' };
@@ -77,10 +78,13 @@ export const payoutQuote = (wallet, network, amountKopecks) => {
   if (amountKopecks < minPayoutKopecks) return { error: `Вывод от ${formatRubles(minPayoutKopecks)}.` };
   if (amountKopecks > balanceKopecks) return { error: `Доступно ${formatRubles(balanceKopecks)}.` };
 
-  const commissionKopecks = commissionOf(amountKopecks, commissionPercent);
+  const original = commissionOf(amountKopecks, commissionPercent);
+  const discountKopecks = promoDiscount(promo, 'CREATOR', original);
+  const commissionKopecks = original - discountKopecks;
   const transferKopecks = amountKopecks - commissionKopecks - option.networkFeeKopecks;
   if (transferKopecks <= 0) {
     return { error: 'Сумма должна покрывать обе комиссии. Увеличьте её или выберите другую сеть.' };
   }
-  return { commissionKopecks, networkFeeKopecks: option.networkFeeKopecks, transferKopecks };
+  const result = { commissionKopecks, networkFeeKopecks: option.networkFeeKopecks, transferKopecks };
+  return discountKopecks ? { ...result, discountKopecks } : result;
 };

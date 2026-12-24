@@ -34,7 +34,7 @@ const networkIcons = {
   ),
 };
 
-const PayoutForm = ({ wallet, onClose }) => {
+const PayoutForm = ({ wallet, promo, onConflict, onClose }) => {
   const navigate = useNavigate();
   const heading = useRef(null);
   const submitting = useRef(false);
@@ -49,7 +49,7 @@ const PayoutForm = ({ wallet, onClose }) => {
   const options = payoutOptions(wallet);
   const selected = options.find((option) => option.network === network);
   const amountKopecks = parsePayoutAmount(amount);
-  const quote = payoutQuote(wallet, network, amountKopecks);
+  const quote = needsRefresh ? { error: true } : payoutQuote(wallet, network, amountKopecks, promo);
   const disabled = saving || needsRefresh;
 
   useEffect(() => {
@@ -77,13 +77,14 @@ const PayoutForm = ({ wallet, onClose }) => {
       });
       const publicId = res.data?.transaction?.publicId;
       if (!publicId) throw new Error();
-      toast.success(`Заявка отправлена. К получению ${payoutFee(quote.transferKopecks)}.`);
+      toast.success(`Заявка отправлена. К получению ${payoutFee(res.data.transfer?.transferKopecks ?? quote.transferKopecks)}.`);
       navigate(`/app/earnings/${publicId}`);
     } catch (err) {
       // При потере ответа заявка уже могла сохраниться. Сначала сверяем историю.
       const status = err.response?.status;
       const uncertain = !status || status >= 500;
       setNeedsRefresh(uncertain || status === 409);
+      if (status === 409) onConflict();
       setError(uncertain
         ? 'Не удалось получить ответ. Проверьте историю операций перед повторной подачей.'
         : errorMessage(err, 'Не удалось создать заявку.'));
@@ -175,11 +176,17 @@ const PayoutForm = ({ wallet, onClose }) => {
           <span className={ui.hint}>
             От {formatRubles(wallet.minPayoutKopecks)} до {formatRubles(wallet.balanceKopecks)}.
           </span>
-          <FieldError>{selected && quote.error}</FieldError>
+          <FieldError>{selected && !needsRefresh && quote.error}</FieldError>
           <div className={ui.kv}>
             <span className={ui.kvKey}>Комиссия платформы · {formatPercent(wallet.commissionPercent)}</span>
-            <span className={ui.kvValue}>{quote.error ? '—' : `− ${formatRubles(quote.commissionKopecks)}`}</span>
+            <span className={ui.kvValue}>{quote.error ? '—' : `− ${formatRubles(quote.commissionKopecks + (quote.discountKopecks ?? 0))}`}</span>
           </div>
+          {quote.discountKopecks > 0 && (
+            <div className={ui.kv}>
+              <span className={ui.kvKey}>Скидка по промокоду</span>
+              <span className={ui.kvValue}>+ {formatRubles(quote.discountKopecks)}</span>
+            </div>
+          )}
           <div className={ui.kv}>
             <span className={ui.kvKey}>За вывод</span>
             <span className={ui.kvValue}>{selected ? `− ${payoutFee(selected.networkFeeKopecks)}` : '—'}</span>
