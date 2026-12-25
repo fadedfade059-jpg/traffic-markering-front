@@ -152,6 +152,15 @@ const useCampaignForm = (initialCampaign) => {
 
   const setViewRegion = (region) => updateField('viewRegion', region);
   const setPaymentModel = (model) => updateField('paymentModel', model);
+  const setBrandAccounts = (enabled) => {
+    if (campaign.status !== 'DRAFT' || enabled === form.brandAccounts) return;
+    if (enabled && form.contentRates.length && !window.confirm('В этом формате одна тематика. Оставить первую и убрать ставки по остальным тематикам?')) return;
+    setForm((prev) => enabled
+      ? { ...prev, brandAccounts: true, paymentModel: 'CONTINUOUS', maxVideosPerCreator: null, contentRates: [] }
+      : { ...prev, brandAccounts: false });
+    touch('brandAccounts');
+    touchTopics();
+  };
   // Найденная поиском или только что добавленная тематика в топ не входит — запоминаем её
   const rememberTopic = (picked) =>
     setPickedTopics((prev) => (findTopic(prev, picked.code) ? prev : [...prev, picked]));
@@ -427,6 +436,7 @@ const useCampaignForm = (initialCampaign) => {
     togglePlatform,
     setViewRegion,
     setPaymentModel,
+    setBrandAccounts,
     removeContentRate,
     setContentRate,
     toggleTopic: toggleTopicChoice,

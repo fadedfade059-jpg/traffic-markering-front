@@ -305,6 +305,7 @@ export interface CampaignContentRateDTO {
 
 /** Создание/обновление объявления. Черновик можно сохранять частично: пустые поля остаются незаполненными. Запустить объявление можно, только когда заполнены заголовок, описание, фотография, тематика, площадки, ставка и бюджет */
 export interface CampaignCreateUpdateRequestDTO {
+  brandAccounts?: boolean;
   /**
    * Заголовок объявления; обязателен для запуска
    * @minLength 0
@@ -509,6 +510,7 @@ export interface CampaignMaterialRequestDTO {
 
 /** Объявление целиком: карточка заказчика и публичная страница */
 export interface CampaignDTO {
+  brandAccounts?: boolean;
   /** @format uuid */
   id?: string;
   /** Короткий номер для публичных ссылок */
@@ -706,6 +708,8 @@ export interface ApplicationVideoRequestDTO {
 
 /** Отклик креатора: и в списке заказчика, и в списке креатора */
 export interface ApplicationDTO {
+  brandTaskId?: string;
+  brandBonusKopecks?: number;
   /** @format uuid */
   id?: string;
   /** Короткий номер отклика */
@@ -2672,6 +2676,7 @@ export interface PartnerInviteDTO {
 
 /** Карточка объявления на публичной доске */
 export interface CampaignBoardDTO {
+  brandAccounts?: boolean;
   /** @format uuid */
   id?: string;
   /** Короткий номер для публичных ссылок */

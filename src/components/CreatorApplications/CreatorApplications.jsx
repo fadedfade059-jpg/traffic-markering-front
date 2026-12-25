@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import BrandCreator, { BrandLinks } from '../BrandAccounts/BrandCreator';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
 import { formatRubles } from '../../shared/money';
@@ -36,6 +37,13 @@ const EMPTY_TITLE = {
 };
 
 const CreatorApplications = () => {
+  const [params] = useSearchParams();
+  const campaignId = params.get('brand');
+  if (campaignId) return <BrandCreator key={campaignId} campaignId={campaignId} />;
+  return <ApplicationsList />;
+};
+
+const ApplicationsList = () => {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -129,6 +137,7 @@ const CreatorApplications = () => {
         </div>
       </header>
 
+      <BrandLinks />
       <div className={ui.grid3}>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Всего работ</span>

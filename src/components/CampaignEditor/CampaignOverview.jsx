@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
+import BrandManager from '../BrandAccounts/BrandManager';
 import BudgetBar from '../shared/BudgetBar/BudgetBar';
 import CreatorSocials from '../shared/CreatorSocials/CreatorSocials';
 import Icon from '../shared/Icon/Icon';
@@ -236,6 +237,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
         </div>
       </header>
 
+      {campaign.brandAccounts && <BrandManager campaignId={campaign.id} />}
       {budgetKopecks != null && waitsForBudget(campaign) && (
         <p className={styles.waitingBudgetBanner}>
           Бюджет равен нулю. Кампания на паузе и скрыта от авторов. Пополните кошелёк и
@@ -426,6 +428,12 @@ const CampaignOverview = ({ campaign, onReload }) => {
                         <p className={styles.appMeta}>Telegram: {application.creatorTelegram}</p>
                       )}
                       {application.comment && <p className={styles.comment}>{application.comment}</p>}
+                      {application.brandTaskId && application.statsRecordingUrl && (
+                        <a className={styles.videoLink} href={application.statsRecordingUrl} target="_blank" rel="noreferrer">
+                          <Icon name="external" size={16}/> Открыть запись статистики
+                        </a>
+                      )}
+                      {application.brandBonusKopecks > 0 && <p>В начисление включён бонус {formatRubles(application.brandBonusKopecks)}</p>}
                       {application.status === 'REJECTED' && application.rejectionReason && (
                         <p className={styles.appMeta}>Причина отказа: {application.rejectionReason}</p>
                       )}
@@ -455,7 +463,9 @@ const CampaignOverview = ({ campaign, onReload }) => {
                       )}
                       <FraudFlags flags={application.fraudFlags} />
                       <div className={styles.appActions}>
-                        {APPLICATION_ACTIONS.filter((action) => action.status !== application.status).map(
+                        {APPLICATION_ACTIONS.filter((action) => application.brandTaskId
+                          ? application.status === 'PENDING' && action.status !== 'COMPLETED'
+                          : action.status !== application.status).map(
                           (action) => (
                             <button
                               key={action.status}

@@ -15,6 +15,7 @@ import CampaignTransfer, { canTransferCampaigns } from './CampaignTransfer';
 import CampaignMemo from '../AdminModeration/CampaignMemo';
 import { waitsForBudget } from '../AppHome/homeStats';
 import { RequiredNote, STEP_FIELDS } from './CampaignSections';
+import BrandManager from '../BrandAccounts/BrandManager';
 import {
   CAMPAIGN_STEPS,
   FORM_STEPS,
@@ -42,6 +43,7 @@ const moneyOrDash = (value) => {
 
 const reviewRows = (form, topic) => ({
   brief: [
+    ...(form.brandAccounts ? [['Формат', 'Бренд-аккаунты · готовый контент']] : []),
     ['Название', orDash(form.title.trim())],
     ['Организация', form.organizationName.trim() || 'Из профиля заказчика'],
     form.contentRates.length > 0
@@ -164,13 +166,14 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
   const [visited, setVisited] = useState(step);
   const [returnToReview, setReturnToReview] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [brandBusy, setBrandBusy] = useState(false);
 
   const current = CAMPAIGN_STEPS[step];
   const next = CAMPAIGN_STEPS[step + 1];
   const reachable = firstIncompleteStep(editor.form);
   const missing = next ? missingLabels(editor.form, current.fields) : missingLabels(editor.form);
   const StepFields = STEP_FIELDS[current.id];
-  const busy = editor.busy || deleting;
+  const busy = editor.busy || deleting || brandBusy;
 
   useEffect(() => {
     if (searchParams.get('step') === current.id) return;
@@ -228,6 +231,7 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (busy) return;
     if (!next) launch();
     else goTo(returnToReview ? LAUNCH_STEP : step + 1);
   };
@@ -332,6 +336,8 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
         </div>
       </div>
 
+      {!next && editor.campaign.id && editor.campaign.brandAccounts && !editor.dirty &&
+        <BrandManager campaignId={editor.campaign.id} onBusy={setBrandBusy} />}
       <form className={styles.editor} onSubmit={handleSubmit} noValidate>
         <div className={styles.formColumn}>
           <section className={ui.card}>

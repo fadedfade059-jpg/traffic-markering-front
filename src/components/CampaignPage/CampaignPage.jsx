@@ -154,6 +154,7 @@ const CampaignPage = () => {
   }, [isCreator, publicId]);
 
   const handleTake = async () => {
+    if (campaign?.brandAccounts) return;
     setTaking(true);
     try {
       if (isSnapshot(campaign)) {
@@ -241,7 +242,11 @@ const CampaignPage = () => {
     },
   ];
 
-  const steps = snapshot ? snapshotSteps : [
+  const steps = campaign.brandAccounts ? [
+    { title: 'Выберите персонажа', text: 'Создайте для него отдельный профиль в соцсети. Бренд даёт аватар, примеры описания и готовые видео. Профиль останется у вас.' },
+    { title: 'Забронируйте ролик на 24 часа', text: 'Отметьте площадки и прикрепите ссылки на публикации. Одновременно можно держать до трёх броней без подтверждённых ссылок. Ограничения на число публикаций в сутки нет.' },
+    { title: 'Подайте одну ссылку на оплату', text: 'Выберите одну публикацию и зафиксируйте просмотры до истечения семи суток с её выхода. Без подачи начисления не будет.' },
+  ] : snapshot ? snapshotSteps : [
     {
       title: 'Снять ролик по брифу',
       text: [
@@ -281,6 +286,11 @@ const CampaignPage = () => {
         </Link>
       );
     }
+    if (campaign.brandAccounts) {
+      return <Link to={'/app/applications?brand=' + campaign.id} className={size}>
+        {availability.open ? 'Выбрать персонажа' : 'Мои задания'}
+      </Link>;
+    }
     if (!availability.open) {
       return (
         <span className={`${size} ${styles.ctaDisabled}`} aria-disabled="true">
@@ -306,6 +316,8 @@ const CampaignPage = () => {
     ? 'Откликаются креаторы. Для регистрации пароль не нужен.'
     : !isCreator
       ? `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`
+      : campaign.brandAccounts
+        ? 'Участие без отбора. Все задания доступны в «Моих работах» и основном боте.'
       : workInProgress
         ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
         : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
@@ -326,6 +338,7 @@ const CampaignPage = () => {
           <h1 className={ui.title}>{campaign.title}</h1>
           {customer && <p className={styles.crumbs}>{customer}</p>}
           <div className={ui.chips}>
+            {campaign.brandAccounts && <span className={ui.chipSuccess}>Бренд-аккаунты · готовый контент</span>}
             {platforms.map((platform) => (
               <span key={platform} className={ui.chip}>
                 <SocialIcon name={platform} className={styles.chipIcon} />
@@ -385,7 +398,7 @@ const CampaignPage = () => {
                 )}
               </>
             ) : (
-              <p className={ui.message}>Бренд не прикладывал материалы. Ориентируйтесь на описание.</p>
+              <p className={ui.message}>{campaign.brandAccounts ? 'Аватары, примеры оформления и ролики доступны в карточке персонажа.' : 'Бренд не прикладывал материалы. Ориентируйтесь на описание.'}</p>
             )}
             {requirements.length > 0 && (
               <dl className={styles.requirements}>
@@ -494,7 +507,7 @@ const CampaignPage = () => {
             <p className={styles.ctaNote}>{ctaNote}</p>
           </section>
 
-          <SegmentComparison publicId={publicId} />
+          {!campaign.brandAccounts && <SegmentComparison publicId={publicId} />}
         </aside>
       </div>
 
@@ -513,7 +526,7 @@ const CampaignPage = () => {
       <section className={styles.bottomCta}>
         <div>
           <p className={styles.bottomTitle}>Всё готово к первой публикации?</p>
-          <p className={styles.bottomText}>Изучите бриф и отправьте заявку на участие.</p>
+          <p className={styles.bottomText}>{campaign.brandAccounts ? 'Выберите персонажа и получите готовый ролик.' : 'Изучите бриф и отправьте заявку на участие.'}</p>
         </div>
         {renderCta()}
       </section>

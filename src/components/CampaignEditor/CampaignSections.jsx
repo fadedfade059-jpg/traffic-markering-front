@@ -392,11 +392,11 @@ const TopicField = ({ editor }) => {
           <FieldError>{errors.contentRates}</FieldError>
         </>
       )}
-      <span className={ui.hint}>
+      {form.brandAccounts ? <span className={ui.hint}>Выберите одну тематику для оффера. Для отдельных персонажей можно будет указать свою ставку.</span> : <span className={ui.hint}>
         Можно выбрать несколько тематик и назначить свою ставку за каждую: креатор при подаче укажет
         тематику ролика, и ролик оплатится по её ставке. Рядом с тематикой — средняя ставка за 1 000
         просмотров. Нет подходящей — найдите поиском или добавьте свою.
-      </span>
+      </span>}
     </div>
   );
 };
@@ -431,6 +431,22 @@ export const BriefFields = ({ editor }) => {
   const { form, errors, photoPreview, uploadProgress, materialProgress, materialsFull, link } = editor;
   return (
     <>
+      {editor.campaign.status === 'DRAFT' && (
+        <div className={styles.field}>
+          <span className={ui.label}>Формат оффера</span>
+          <div className={ui.chips} role="group" aria-label="Формат оффера">
+            {[false, true].map((brand) => (
+              <button key={String(brand)} type="button" className={form.brandAccounts === brand ? ui.chipActive : ui.chip}
+                aria-pressed={form.brandAccounts === brand} onClick={() => editor.setBrandAccounts(brand)}>
+                {brand ? 'Бренд-аккаунты' : 'Обычный оффер'}
+              </button>
+            ))}
+          </div>
+          <span className={ui.hint}>{form.brandAccounts
+            ? 'Креаторы ведут профили персонажей и публикуют ваши готовые видео. На шаге проверки добавьте персонажей, загрузите ролики и настройте выплаты.'
+            : 'Креаторы снимают и публикуют свои ролики по вашему брифу.'}</span>
+        </div>
+      )}
       <div className={styles.field}>
         <FieldLabel field="title" htmlFor="campaign-title">
           Название кампании
@@ -700,7 +716,7 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
 
   return (
     <>
-    <div className={styles.field}>
+    {form.brandAccounts ? <p className={ui.hint}>Бренд-аккаунты · За каждый готовый ролик оплачиваются просмотры одной выбранной публикации. Максимальную сумму за ролик можно настроить в разделе персонажей.</p> : <div className={styles.field}>
       <span className={ui.label}>Как платить за просмотры</span>
       <div className={ui.chips} role="radiogroup" aria-label="Как платить за просмотры">
         {PAYMENT_MODELS.map((model) => {
@@ -726,7 +742,7 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
           : 'Креатор подаёт ролик, когда он набрал просмотры: они фиксируются один раз, на момент подачи, и после неё не обновляются.'}
         {launched && campaign.applicationsCount > 0 ? ' Способ оплаты не поменять: по кампании уже есть отклики.' : ''}
       </span>
-    </div>
+    </div>}
     {hasContentRates(form) && <ContentRatesField editor={editor} snapshot={snapshot} />}
     <div className={styles.fieldGrid}>
       {!hasContentRates(form) && (

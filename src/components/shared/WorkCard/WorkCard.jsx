@@ -96,6 +96,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
           </div>
         </div>
         <div className={styles.badges}>
+          {application.brandTaskId && <span className={ui.chipOutline}>Бренд-аккаунты</span>}
           <FraudBadge status={application.fraudStatus} />
           <span className={chip.className}>{chip.label}</span>
         </div>
@@ -146,6 +147,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
           <span>
             <span className={ui.muted}>Начислено </span>
             <b className={ui.success}>{formatRubles(application.accruedKopecks ?? 0)}</b>
+            {application.brandBonusKopecks > 0 && <span> · в том числе бонус {formatRubles(application.brandBonusKopecks)}</span>}
           </span>
         )}
       </div>
@@ -184,7 +186,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
               Открыть оффер
             </Link>
           )}
-          {onWithdraw && (application.status === 'PENDING' || awaitingVideo) && (
+          {!application.brandTaskId && onWithdraw && (application.status === 'PENDING' || awaitingVideo) && (
             <button
               type="button"
               className={`${ui.btnDanger} ${ui.btnSmall}`}
