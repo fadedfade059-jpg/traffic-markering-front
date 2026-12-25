@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canPay, canPublish, estimatedAmount, reservationBlock, fileType, mergeVideos,
+  canPay, canPublish, estimatedAmount, reservationBlock, fileType, mergeVideos, mergeProfileVideos,
 } from '../src/components/BrandAccounts/brand.mjs';
 
 const hour = 3600_000;
@@ -63,4 +63,40 @@ test('Партия пополняется без повторного добав
   assert.equal(next[0].status,'saved');
   assert.equal(fileType(next[3].file),'video/quicktime');
   assert.equal(mergeVideos([], [{...file,size:500 * 1024 * 1024 + 1}])[0].status,'invalid');
+});
+
+const profiles = [{id:'game', name:'Игра'}, {id:'brand', name:'  Бренд '}];
+const clip = {name:'intro.mp4', size:1234, lastModified:5678, type:''};
+const inFolder = folder => ({...clip, webkitRelativePath: folder + '/' + clip.name});
+
+test('Ближайшая совпавшая папка задаёт профиль, путь сохраняет вложенность и исходное написание', () => {
+  const files = {0:inFolder('Игра/ БРЕНД /Январь'), 1:inFolder('иГРА/Январь'), length:2};
+  const rows = mergeProfileVideos([], files, profiles);
+  assert.deepEqual(rows.map(({profileId, folder}) => [profileId, folder]), [
+    ['brand', 'Игра/ БРЕНД /Январь'], ['game', 'иГРА/Январь'],
+  ]);
+  assert.equal(rows[0].file, files[0]);
+  assert.notEqual(rows[0].key, rows[1].key);
+});
+
+test('Профиль по умолчанию действует только для отдельных файлов и должен существовать', () => {
+  const rows = mergeProfileVideos([], [clip, inFolder('Общее'), inFolder('Бренд')], profiles, 'game');
+  assert.deepEqual(rows.map(row => row.profileId), ['game', '', 'brand']);
+  assert.equal(rows[0].folder, '');
+  assert.equal(mergeProfileVideos([], [clip], profiles, 'removed')[0].profileId, '');
+  const ambiguous = [...profiles, {id:'second', name:'бренд'}];
+  assert.equal(mergeProfileVideos([], [inFolder('Игра/бренд')], ambiguous, 'game')[0].profileId, '');
+});
+
+test('Повторная загрузка сохраняет ручной выбор и прогресс, одинаковые файлы в разных папках остаются', () => {
+  const first = inFolder('Общее/1');
+  const rows = mergeProfileVideos([], [first, first], profiles);
+  assert.equal(rows.length, 1);
+  rows[0] = {...rows[0], profileId:'brand', status:'saved', progress:100};
+  const next = mergeProfileVideos(rows, [first, inFolder('Общее/2'), {...clip,size:0}], profiles, 'game');
+  assert.equal(rows.length, 1);
+  assert.equal(next[0], rows[0]);
+  assert.deepEqual(next.map(row => row.status), ['saved', 'waiting', 'invalid']);
+  assert.deepEqual(next.map(row => row.profileId), ['brand', '', 'game']);
+  assert.equal(mergeVideos([], [first, inFolder('Общее/2')]).length, 1);
 });

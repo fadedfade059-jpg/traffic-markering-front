@@ -36,7 +36,7 @@ export function BrandLinks() {
   </section>;
 }
 
-function PersonHeader({item}) {
+function ProfileHeader({item}) {
   return <div className={s.row}>
     <Avatar item={item}/>
     <div className={s.grow}><h3>{item.name}</h3><p className={s.subtle}>{money(item.rate)} за 1 000 просмотров</p></div>
@@ -47,15 +47,16 @@ function Catalog({view, open}) {
   const items = view.characters.filter(c => c.enabled).sort((a,b) => b.available - a.available);
   return <>
     <div>
-      <h2 className={ui.sectionTitle}>Выберите персонажа</h2>
-      <p className={s.subtle}>Можно вести несколько персонажей. Для каждого нужен отдельный профиль. «Выбрали» — креаторы, привязавшие профиль. «Активны» — публиковали за последние семь дней.</p>
+      <h2 className={ui.sectionTitle}>Выберите профиль</h2>
+      <p>Профиль бренда — это шаблон от рекламодателя для продвижения бренда, игры, продукта или персонажа. Для каждого профиля нужен отдельный аккаунт в соцсети.</p>
+      <p className={s.subtle}>«Выбрали» показывает, сколько креаторов привязали аккаунт. «Активны» — сколько из них публиковали ролики за последние семь дней.</p>
     </div>
-    {!items.length && <p className={s.panel}>Бренд ещё не добавил персонажей. Задания, которые вы взяли раньше, доступны в «Моих заданиях».</p>}
+    {!items.length && <p className={s.panel}>Рекламодатель ещё не добавил профили. Ранее взятые ролики доступны в «Моих заданиях».</p>}
     <div className={s.grid}>
       {items.map(item => {
         const mine = view.profiles.filter(p => p.characterId === item.id);
         return <article className={s.panel} key={item.id}>
-          <PersonHeader item={item}/>
+          <ProfileHeader item={item}/>
           {item.bio && <p className={s.text}>{item.bio}</p>}
           <Metrics entries={[[ 'Выбрали', number(item.chosen) ],[ 'Активны', number(item.active) ]]}/>
           <div className={s.end}>
@@ -72,34 +73,34 @@ function Catalog({view, open}) {
   </>;
 }
 
-function Profiles({item, state, profiles}) {
+function SocialAccounts({item, state, profiles}) {
   const {view, busy, mutate} = state;
   const accounts = view.accounts.filter(a => view.platforms.includes(a.platform)
     && !view.profiles.some(p => p.accountId === a.id)
     && !profiles.some(p => p.platform === a.platform));
   const archive = profile => {
-    if (window.confirm('Архивировать профиль? Сохранятся история, оплата и сроки уже выданных работ. Для другого персонажа понадобится новый профиль.')) {
-      mutate('archive', {profileId:profile.id}, 'Профиль в архиве');
+    if (window.confirm('Отправить привязку аккаунта ' + profile.username + ' в архив? История, оплата и сроки уже выданных работ сохранятся.')) {
+      mutate('archive', {profileId:profile.id}, 'Привязка аккаунта в архиве');
     }
   };
   return <section className={s.panel}>
-    <h3>Профили персонажа</h3>
+    <h3>Ваши аккаунты в соцсетях</h3>
     {profiles.map(p => <div key={p.id} className={s.between}>
       <strong>{PLATFORM_LABELS[p.platform]} · {p.username}</strong>
       <button type="button" className={ui.btnGhost} disabled={busy} onClick={() => archive(p)}>В архив</button>
     </div>)}
     {profiles.length < view.platforms.length && <>
-      <p>Оформите отдельный профиль и подтвердите владение в настройках Offer. Вернувшись сюда, привяжите его к персонажу. Профиль останется у вас.</p>
+      <p>Оформите отдельный аккаунт в соцсети по шаблону «{item.name}». Подтвердите владение в настройках Offer, затем вернитесь сюда и привяжите аккаунт. Он останется вашим.</p>
       <small>Площадки оффера · {view.platforms.map(p => PLATFORM_LABELS[p]).join(', ')}</small>
       {accounts.map(a => <div className={s.between} key={a.id}>
         <p>{PLATFORM_LABELS[a.platform]} · {a.username}</p>
         <button type="button" className={ui.btnSecondary} disabled={busy} onClick={() => {
-          if (window.confirm('Привязать ' + a.username + ' к персонажу «' + item.name + '»? Этот профиль нельзя будет использовать для другого персонажа.'))
-            mutate('bind', {characterId:item.id, accountId:a.id}, 'Профиль привязан');
+          if (window.confirm('Привязать аккаунт ' + a.username + ' к профилю бренда «' + item.name + '»? Для другого профиля нужен отдельный аккаунт.'))
+            mutate('bind', {characterId:item.id, accountId:a.id}, 'Аккаунт привязан');
         }}>Привязать</button>
       </div>)}
       <div className={s.row}>
-        <Link className={ui.btnSecondary} to="/app/profile#socials" target="_blank" rel="noopener">Подключить соцсеть <Icon name="external" size={15}/></Link>
+        <Link className={ui.btnSecondary} to="/app/profile#socials" target="_blank" rel="noopener">Подключить аккаунт <Icon name="external" size={15}/></Link>
         <Refresh state={state}/>
       </div>
     </>}
@@ -166,14 +167,14 @@ function Options({item, profiles, state, open, block}) {
   </section>;
 }
 
-function Character({item, state, open, block}) {
+function BrandProfile({item, state, open, block}) {
   const profiles = state.view.profiles.filter(p => p.characterId === item.id && state.view.platforms.includes(p.platform));
   return <>
     <section className={s.panel}>
-      <PersonHeader item={item}/>
+      <ProfileHeader item={item}/>
       {item.bio && <p className={s.text}>{item.bio}</p>}
       <details open={!profiles.length}>
-        <summary>Оформление профиля</summary>
+        <summary>Как оформить аккаунт в соцсети</summary>
         <div className={s.stack}>
           {!!item.avatars?.length && <div className={s.row}>
             {item.avatars.map((url,i) => <a key={url} className={s.row} href={url} download target="_blank" rel="noreferrer">
@@ -181,12 +182,12 @@ function Character({item, state, open, block}) {
             </a>)}
           </div>}
           {item.examples && <p className={s.text}>{item.examples}</p>}
-          <p className={s.subtle}>Можно придумать свой вариант по правилам бренда. Отметьте, что персонаж создан с помощью ИИ, и сохраните рекламную маркировку. Предварительное согласование не требуется.</p>
+          <p className={s.subtle}>Можно оформить аккаунт по-своему в рамках правил бренда. Предварительное согласование не требуется. Сохраните рекламную маркировку. Если для создания материалов использовали ИИ, укажите это по правилам площадки.</p>
         </div>
       </details>
       {item.instructions && <div className={s.note}><strong>Условия бренда</strong><p className={s.text}>{item.instructions}</p></div>}
     </section>
-    <Profiles state={state} item={item} profiles={profiles}/>
+    <SocialAccounts state={state} item={item} profiles={profiles}/>
     {!!profiles.length && item.enabled && <Options key={profiles.map(p => p.id).join('-')} item={item} profiles={profiles} state={state} open={open} block={block}/>}
   </>;
 }
@@ -243,7 +244,7 @@ export default function BrandCreator({campaignId}) {
         <Refresh state={state}/>
       </header>
       <div className={s.row}>
-        <button type="button" className={!jobs ? ui.btnPrimary : ui.btnSecondary} onClick={() => open({})}>Персонажи</button>
+        <button type="button" className={!jobs ? ui.btnPrimary : ui.btnSecondary} onClick={() => open({})}>Профили бренда</button>
         <button type="button" className={jobs ? ui.btnPrimary : ui.btnSecondary} onClick={() => open({jobs:1})}>Мои задания · {view.jobs.length}</button>
       </div>
       <section className={s.panel}>
@@ -259,7 +260,7 @@ export default function BrandCreator({campaignId}) {
       </section>
       {job ? <BrandJob key={job.id} job={job} state={state} now={now} open={open}/>
         : jobs ? <Jobs view={view} open={open}/>
-          : item ? <Character key={item.id} item={item} state={state} open={open} block={block}/>
+          : item ? <BrandProfile key={item.id} item={item} state={state} open={open} block={block}/>
             : <Catalog view={view} open={open}/>}
     </div>}
   </div>;

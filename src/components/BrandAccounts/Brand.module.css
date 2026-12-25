@@ -117,6 +117,15 @@
 }
 .dropzone svg { color: var(--color-accent); }
 .dropzone:hover, .dropzone[data-drag="true"] { border-color: var(--color-accent); background: var(--color-accent-tint); }
+.distribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.destination { flex: 0 1 270px; min-width: 0; max-width: 100%; }
+.box > p + button, .box > p + .row { margin-top: 10px; }
 .queue { max-height: 260px; overflow-y: auto; }
 .queue > div { padding: 9px 0; border-top: 1px solid var(--color-border-strong); font-size: .86rem; }
 .confirm { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; font-size: .87rem; }

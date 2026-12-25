@@ -243,7 +243,7 @@ const CampaignPage = () => {
   ];
 
   const steps = campaign.brandAccounts ? [
-    { title: 'Выберите персонажа', text: 'Создайте для него отдельный профиль в соцсети. Бренд даёт аватар, примеры описания и готовые видео. Профиль останется у вас.' },
+    { title: 'Выберите профиль бренда', text: 'Оформите отдельный аккаунт в соцсети по примерам бренда. Вы получите готовый контент, а аккаунт останется у вас.' },
     { title: 'Забронируйте ролик на 24 часа', text: 'Отметьте площадки и прикрепите ссылки на публикации. Одновременно можно держать до трёх броней без подтверждённых ссылок. Ограничения на число публикаций в сутки нет.' },
     { title: 'Подайте одну ссылку на оплату', text: 'Выберите одну публикацию и зафиксируйте просмотры до истечения семи суток с её выхода. Без подачи начисления не будет.' },
   ] : snapshot ? snapshotSteps : [
@@ -288,7 +288,7 @@ const CampaignPage = () => {
     }
     if (campaign.brandAccounts) {
       return <Link to={'/app/applications?brand=' + campaign.id} className={size}>
-        {availability.open ? 'Выбрать персонажа' : 'Мои задания'}
+        {availability.open ? 'Выбрать профиль' : 'Мои задания'}
       </Link>;
     }
     if (!availability.open) {
@@ -398,7 +398,7 @@ const CampaignPage = () => {
                 )}
               </>
             ) : (
-              <p className={ui.message}>{campaign.brandAccounts ? 'Аватары, примеры оформления и ролики доступны в карточке персонажа.' : 'Бренд не прикладывал материалы. Ориентируйтесь на описание.'}</p>
+              <p className={ui.message}>{campaign.brandAccounts ? 'Аватары, примеры оформления и ролики доступны в карточке профиля бренда.' : 'Бренд не прикладывал материалы. Ориентируйтесь на описание.'}</p>
             )}
             {requirements.length > 0 && (
               <dl className={styles.requirements}>
@@ -526,7 +526,7 @@ const CampaignPage = () => {
       <section className={styles.bottomCta}>
         <div>
           <p className={styles.bottomTitle}>Всё готово к первой публикации?</p>
-          <p className={styles.bottomText}>{campaign.brandAccounts ? 'Выберите персонажа и получите готовый ролик.' : 'Изучите бриф и отправьте заявку на участие.'}</p>
+          <p className={styles.bottomText}>{campaign.brandAccounts ? 'Выберите профиль и получите готовый контент.' : 'Изучите бриф и отправьте заявку на участие.'}</p>
         </div>
         {renderCta()}
       </section>

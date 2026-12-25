@@ -60,7 +60,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
     bonusOf(campaign, campaign.offersLink, campaign.linkBonusPerThousandKopecks) +
     bonusOf(campaign, campaign.offersPromo, campaign.promoBonusPerThousandKopecks);
   const task = campaign.brandAccounts
-    ? 'Выберите персонажа и публикуйте готовые ролики в его профиле.'
+    ? 'Выберите профиль бренда и публикуйте готовый контент в отдельном аккаунте.'
     : campaign.description?.split(/\n+/).map((s) => s.trim()).find((s) => s && !/^(?:привет|приглашаем|добро пожаловать)/i.test(s));
   const customer = campaignOrganization(campaign);
   const target = to || `/campaigns/${campaign.publicId}`;

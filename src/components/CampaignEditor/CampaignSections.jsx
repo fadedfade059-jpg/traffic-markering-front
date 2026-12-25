@@ -392,7 +392,7 @@ const TopicField = ({ editor }) => {
           <FieldError>{errors.contentRates}</FieldError>
         </>
       )}
-      {form.brandAccounts ? <span className={ui.hint}>Выберите одну тематику для оффера. Для отдельных персонажей можно будет указать свою ставку.</span> : <span className={ui.hint}>
+      {form.brandAccounts ? <span className={ui.hint}>Выберите одну тематику для оффера. Для каждого профиля можно указать свою ставку.</span> : <span className={ui.hint}>
         Можно выбрать несколько тематик и назначить свою ставку за каждую: креатор при подаче укажет
         тематику ролика, и ролик оплатится по её ставке. Рядом с тематикой — средняя ставка за 1 000
         просмотров. Нет подходящей — найдите поиском или добавьте свою.
@@ -431,22 +431,6 @@ export const BriefFields = ({ editor }) => {
   const { form, errors, photoPreview, uploadProgress, materialProgress, materialsFull, link } = editor;
   return (
     <>
-      {editor.campaign.status === 'DRAFT' && (
-        <div className={styles.field}>
-          <span className={ui.label}>Формат оффера</span>
-          <div className={ui.chips} role="group" aria-label="Формат оффера">
-            {[false, true].map((brand) => (
-              <button key={String(brand)} type="button" className={form.brandAccounts === brand ? ui.chipActive : ui.chip}
-                aria-pressed={form.brandAccounts === brand} onClick={() => editor.setBrandAccounts(brand)}>
-                {brand ? 'Бренд-аккаунты' : 'Обычный оффер'}
-              </button>
-            ))}
-          </div>
-          <span className={ui.hint}>{form.brandAccounts
-            ? 'Креаторы ведут профили персонажей и публикуют ваши готовые видео. На шаге проверки добавьте персонажей, загрузите ролики и настройте выплаты.'
-            : 'Креаторы снимают и публикуют свои ролики по вашему брифу.'}</span>
-        </div>
-      )}
       <div className={styles.field}>
         <FieldLabel field="title" htmlFor="campaign-title">
           Название кампании
@@ -456,7 +440,7 @@ export const BriefFields = ({ editor }) => {
           type="text"
           onChange={editor.setField}
           maxLength={255}
-          placeholder="Например, «Город в твоём ритме»"
+          placeholder={form.brandAccounts ? 'Название бренда или проекта' : 'Например, «Город в твоём ритме»'}
           {...inputProps(editor, 'title')}
         />
         <FieldError>{errors.title}</FieldError>
@@ -468,13 +452,15 @@ export const BriefFields = ({ editor }) => {
 
       <div className={styles.field}>
         <FieldLabel field="description" htmlFor="campaign-description">
-          Описание оффера
+          {form.brandAccounts ? 'Задача для креаторов' : 'Описание оффера'}
         </FieldLabel>
         <textarea
           id="campaign-description"
           onChange={editor.setField}
           rows={6}
-          placeholder="Расскажите о продукте и задаче. Обязательные правила добавьте отдельными пунктами ниже."
+          placeholder={form.brandAccounts
+            ? 'Расскажите, от чьего имени вести аккаунт, что публиковать и как часто.'
+            : 'Расскажите о продукте и задаче. Обязательные правила добавьте отдельными пунктами ниже.'}
           {...inputProps(editor, 'description')}
           className={ui.textarea}
         />
@@ -521,7 +507,10 @@ export const BriefFields = ({ editor }) => {
       </div>
 
       <div className={styles.field}>
-        <FieldLabel field="materials">Бриф и материалы</FieldLabel>
+        <FieldLabel field="materials">{form.brandAccounts ? 'Общие инструкции' : 'Бриф и материалы'}</FieldLabel>
+        {form.brandAccounts && <span className={ui.hint}>
+          Здесь можно приложить брендбук или памятку. Ролики для публикации загружайте в «Профили и контент».
+        </span>}
         <span className={ui.hint}>
           PDF, изображения, архив до 100 МБ или ссылка. Всего до {MATERIALS_MAX} материалов.
         </span>
@@ -614,7 +603,9 @@ export const TermsFields = ({ editor }) => {
           })}
         </div>
         <FieldError>{errors.platforms}</FieldError>
-        <span className={ui.hint}>Креатор сможет подать ролик только с выбранных площадок.</span>
+        <span className={ui.hint}>{form.brandAccounts
+          ? 'Креатор может опубликовать один ролик на нескольких выбранных площадках. Для оплаты он выберет одну публикацию.'
+          : 'Креатор сможет подать ролик только с выбранных площадок.'}</span>
       </div>
 
       <div className={styles.field}>
@@ -716,7 +707,7 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
 
   return (
     <>
-    {form.brandAccounts ? <p className={ui.hint}>Бренд-аккаунты · За каждый готовый ролик оплачиваются просмотры одной выбранной публикации. Максимальную сумму за ролик можно настроить в разделе персонажей.</p> : <div className={styles.field}>
+    {form.brandAccounts ? <p className={ui.hint}>Бренд-аккаунты · За каждый готовый ролик оплачиваются просмотры одной выбранной публикации. Лимит выплаты и бонус можно настроить {editor.campaign.status === 'DRAFT' ? 'на шаге «Запуск»' : 'в разделе «Бренд-аккаунты» → «Условия»'}.</p> : <div className={styles.field}>
       <span className={ui.label}>Как платить за просмотры</span>
       <div className={ui.chips} role="radiogroup" aria-label="Как платить за просмотры">
         {PAYMENT_MODELS.map((model) => {

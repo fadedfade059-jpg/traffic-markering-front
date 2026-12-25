@@ -95,6 +95,16 @@ export const CAMPAIGN_STEPS = [
 
 export const FORM_STEPS = CAMPAIGN_STEPS.filter((step) => step.fields.length > 0);
 
+const BRAND_STEPS = [
+  { ...CAMPAIGN_STEPS[0], heading: 'О бренде и задаче' },
+  { id: 'content', title: 'Профили и контент', heading: 'Профили и контент', fields: [] },
+  { ...CAMPAIGN_STEPS[1], title: 'Площадки', heading: 'Где публиковать контент' },
+  { ...CAMPAIGN_STEPS[2], title: 'Оплата', heading: 'Ставка и бюджет' },
+  { ...CAMPAIGN_STEPS[3], title: 'Запуск', heading: 'Проверьте бренд-аккаунты' },
+];
+
+export const getCampaignSteps = (form) => form.brandAccounts ? BRAND_STEPS : CAMPAIGN_STEPS;
+
 const moneyFilled = (value) => rubToKopecks(value) != null;
 
 const REQUIRED = {
@@ -183,8 +193,9 @@ export const missingLabels = (form, fields = FORM_FIELDS) =>
   missingFields(form, fields).map((field) => REQUIRED[field].label);
 
 export const firstIncompleteStep = (form) => {
-  const index = CAMPAIGN_STEPS.findIndex((step) => missingFields(form, step.fields).length > 0);
-  return index === -1 ? CAMPAIGN_STEPS.length - 1 : index;
+  const steps = getCampaignSteps(form);
+  const index = steps.findIndex((step) => missingFields(form, step.fields).length > 0);
+  return index === -1 ? steps.length - 1 : index;
 };
 
 const positiveOrEmpty = (value, message) => (value != null && value <= 0 ? message : '');

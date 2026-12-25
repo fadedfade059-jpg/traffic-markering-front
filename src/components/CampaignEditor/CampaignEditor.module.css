@@ -554,6 +554,19 @@
   list-style: none;
 }
 
+.brandSteps {
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.65fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .95fr);
+}
+
+.brandSteps .stepperTitle {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.25;
+}
+
+.brandSteps .stepperButton { gap: 7px; }
+.contentActions { margin-top: 20px; }
+
 .stepperItem {
   min-width: 0;
 }

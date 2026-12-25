@@ -43,6 +43,12 @@ export function fileType(file) {
 
 export const fileKey = (file) => [file.name, file.size, file.lastModified].join('|');
 
+function videoRow(file, key) {
+  const valid = file.size > 0 && file.size <= 500 * 1024 * 1024 &&
+    ['video/mp4', 'video/webm', 'video/quicktime'].includes(fileType(file));
+  return {key, file, status: valid ? 'waiting' : 'invalid', progress: 0};
+}
+
 export function mergeVideos(rows, files) {
   const known = new Set(rows.map((item) => item.key));
   const result = [...rows];
@@ -50,8 +56,38 @@ export function mergeVideos(rows, files) {
     const key = fileKey(file);
     if (known.has(key)) continue;
     known.add(key);
-    const valid = file.size > 0 && file.size <= 500 * 1024 * 1024 && ['video/mp4', 'video/webm', 'video/quicktime'].includes(fileType(file));
-    result.push({key, file, status: valid ? 'waiting' : 'invalid', progress: 0});
+    result.push(videoRow(file, key));
+  }
+  return result;
+}
+
+export function mergeProfileVideos(rows, files, characters, defaultProfileId = '') {
+  const normalize = name => name.trim().toLowerCase();
+  const profiles = new Map();
+  for (const {id, name} of characters) {
+    const label = normalize(name);
+    if (label) profiles.set(label, profiles.has(label) ? '' : id);
+  }
+  const fallback = characters.some(c => c.id === defaultProfileId) ? defaultProfileId : '';
+  const known = new Set(rows.map(row => row.key));
+  const result = [...rows];
+  for (const file of Array.from(files)) {
+    const path = file.webkitRelativePath || '';
+    const segments = path.split(/[\\/]/).slice(0, -1).filter(Boolean);
+    const folder = segments.join('/');
+    const key = folder ? JSON.stringify([folder, fileKey(file)]) : fileKey(file);
+    if (known.has(key)) continue;
+    known.add(key);
+
+    let profileId = path ? '' : fallback;
+    for (let i = segments.length - 1; i >= 0; i--) {
+      const label = normalize(segments[i]);
+      if (!profiles.has(label)) continue;
+      // Неоднозначную ближайшую папку оставляем для ручного выбора.
+      profileId = profiles.get(label);
+      break;
+    }
+    result.push({...videoRow(file, key), profileId, folder});
   }
   return result;
 }

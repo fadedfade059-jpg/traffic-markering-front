@@ -16,19 +16,20 @@ function Amount({label, name, value, ...props}) {
   </label>;
 }
 
-function Settings({state}) {
+function Settings({state, onSaved}) {
   const {config} = state.view;
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const bonus = rubToKopecks(form.get('bonus')) || 0;
     const goal = Number(form.get('goal'));
     if (!!bonus !== !!goal) return toast.error('Для бонуса укажите сумму и число одобренных работ. Для отключения обнулите оба поля.');
-    state.mutate('settings', {cap: rubToKopecks(form.get('cap')), delay: Number(form.get('delay')), bonus, goal}, 'Условия сохранены');
+    const saved = await state.mutate('settings', {cap: rubToKopecks(form.get('cap')), delay: Number(form.get('delay')), bonus, goal}, 'Условия сохранены');
+    if (saved) onSaved?.();
   };
   return <form className={s.panel} onSubmit={submit}>
     <h3>Оплата готовых роликов</h3>
-    <p>Общая ставка за 1 000 просмотров — {money(config.rate)}. Измените её в бюджете кампании. Для отдельных персонажей ставку можно указать в их карточке.</p>
+    <p>Общая ставка за 1 000 просмотров — {money(config.rate)}. Измените её в бюджете кампании. Для отдельных профилей ставку можно указать в их карточке.</p>
     <div className={s.split}>
       <Amount label="Лимит выплаты за ролик, $" name="cap" value={config.cap} required />
       <label className={s.field}>Через сколько часов открыть расчёт
@@ -43,7 +44,7 @@ function Settings({state}) {
         <input className={ui.input} type="number" min="0" name="goal" defaultValue={config.goal || 0}/>
       </label>
     </div>
-    <p className={s.subtle}>Серия общая для всех персонажей оффера. Для работы без бонуса оставьте оба значения нулевыми.</p>
+    <p className={s.subtle}>Серия общая для всех профилей оффера. Для работы без бонуса оставьте оба значения нулевыми.</p>
     <div><button type="submit" className={ui.btnPrimary} disabled={state.busy}>Сохранить условия</button></div>
   </form>;
 }
@@ -59,12 +60,12 @@ function CharacterForm({ state, item, onSaved, onCancel, running, setRunning }) 
     if (disabled) return;
     const form = new FormData(e.currentTarget);
     const name = form.get('name').trim();
-    if (!name) return setError('Укажите имя персонажа.');
+    if (!name) return setError('Укажите название профиля.');
     setRunning(true);
     setError('');
     try {
       const avatarKeys = (item?.avatarKeys || []).filter(key => !removed.includes(key));
-      if (avatarKeys.length + images.length > 12) return setError('На одного персонажа можно загрузить до 12 аватаров.');
+      if (avatarKeys.length + images.length > 12) return setError('Для одного профиля можно загрузить до 12 аватаров.');
       if (images.some(file => !file.size || file.size > 10 * 1024 * 1024)) return setError('Проверьте размер аватаров. Нужны непустые файлы до 10 МБ.');
       for (const [index, file] of images.entries()) {
         avatarKeys.push(await sendFile(state.view.id, file, pct => setProgress('Аватар ' + (index + 1) + ' из ' + images.length + ' · ' + pct + '%')));
@@ -73,7 +74,7 @@ function CharacterForm({ state, item, onSaved, onCancel, running, setRunning }) 
         id: item?.id, name, bio: form.get('bio').trim(), examples: form.get('examples').trim(),
         instructions: form.get('instructions').trim(), enabled: !!form.get('enabled'),
         rate: rubToKopecks(form.get('rate')), avatarKeys,
-      }, item ? 'Изменения сохранены' : 'Персонаж добавлен');
+      }, item ? 'Изменения сохранены' : 'Профиль добавлен');
       if (result) {
         const created = result.characters.find(c => !state.view.characters.some(old => old.id === c.id));
         onSaved(item?.id || created?.id);
@@ -82,15 +83,15 @@ function CharacterForm({ state, item, onSaved, onCancel, running, setRunning }) 
     finally { setRunning(false); setProgress(''); }
   };
   return <form onSubmit={submit} className={s.panel}>
-    <h3>{item ? 'Карточка персонажа' : 'Новый персонаж'}</h3>
+    <h3>{item ? 'Настройки профиля' : 'Новый профиль'}</h3>
     <div className={s.split}>
-      <label className={s.field}>Имя
-        <input className={ui.input} name="name" required maxLength={100} defaultValue={item?.name} placeholder="Кира"/>
+      <label className={s.field}>Название профиля
+        <input className={ui.input} name="name" required maxLength={100} defaultValue={item?.name} placeholder="Например, Game Studio • Обзоры игр"/>
       </label>
       <Amount name="rate" value={item?.customRate} label="Своя ставка за 1 000 просмотров, $" placeholder={'Общая · ' + money(state.view.config.rate)} />
     </div>
-    <label className={s.field}>Описание персонажа
-      <textarea className={ui.textarea} rows="2" maxLength={3000} name="bio" defaultValue={item?.bio} placeholder="Кто этот персонаж и чему посвящены ролики"/>
+    <label className={s.field}>Описание профиля
+      <textarea className={ui.textarea} rows="2" maxLength={3000} name="bio" defaultValue={item?.bio} placeholder="О чём аккаунт и для какой аудитории вы его создаёте"/>
     </label>
     <label className={s.field}>До 12 аватаров · JPEG, PNG или WebP до 10 МБ
       <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={disabled}
@@ -106,18 +107,18 @@ function CharacterForm({ state, item, onSaved, onCancel, running, setRunning }) 
         </label>;
       })}
     </div>}
-    <label className={s.field}>Варианты ника и описания, примеры видео
+    <label className={s.field}>Примеры ника и описания аккаунта
       <textarea className={ui.textarea} name="examples" rows="4" maxLength={6000} defaultValue={item?.examples}
-        placeholder="@kira.story — Кира, виртуальная ИИ-героиня. Делюсь моментами дня."/>
+        placeholder="@gamestudio.tips — короткие гайды, обзоры обновлений и советы для игроков"/>
     </label>
     <label className={s.field}>Правила, подпись, рекламная ссылка и допустимые правки
       <textarea className={ui.textarea} name="instructions" rows="4" maxLength={6000} defaultValue={item?.instructions}
-        placeholder="Отметки об ИИ и рекламе, где поставить ссылку, можно ли добавлять субтитры"/>
+        placeholder="Как отметить рекламу, где поставить ссылку, можно ли добавлять субтитры"/>
     </label>
     <label className={s.confirm}><input type="checkbox" name="enabled" defaultChecked={item?.enabled ?? true}/> Показывать в каталоге</label>
     {error && <p role="alert" className={ui.errorBanner}>{error}</p>}
     <div className={s.row}>
-      <button className={ui.btnPrimary} type="submit" disabled={disabled}>{progress || (item ? 'Сохранить' : 'Добавить персонажа')}</button>
+      <button className={ui.btnPrimary} type="submit" disabled={disabled}>{progress || (item ? 'Сохранить' : 'Добавить профиль')}</button>
       <button className={ui.btnSecondary} type="button" disabled={disabled} onClick={onCancel}>Отмена</button>
     </div>
   </form>;
@@ -196,9 +197,9 @@ function Analytics({state}) {
           <option value="0">За всё время</option><option value="7">За 7 дней</option><option value="30">За 30 дней</option>
         </select>
       </label>
-      <label className={s.field}>Персонаж
+      <label className={s.field}>Профиль
         <select className={ui.input} value={filter} onChange={e => setFilter(e.target.value)}>
-          <option value="">Все персонажи</option>
+          <option value="">Все профили</option>
           {view.characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
@@ -228,25 +229,90 @@ function Analytics({state}) {
   </section>;
 }
 
-export default function BrandManager({campaignId, onBusy}) {
+export function BrandReview({campaignId, onBusy, onContent, disabled}) {
+  const state = useBrand(campaignId);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    onBusy(editing || state.busy);
+    return () => onBusy(false);
+  }, [editing, state.busy, onBusy]);
+  if (!state.view) return <LoadState state={state}/>;
+  if (!state.view.owner) return null;
+  const {characters, config} = state.view;
+  const enabled = characters.filter(c => c.enabled);
+  const available = enabled.reduce((total, c) => total + (c.available || 0), 0);
+  return <section className={s.panel}>
+    <div className={s.between}>
+      <h2>Профили и контент</h2>
+      <button type="button" className={ui.btnSecondary} onClick={onContent} disabled={disabled || editing || state.busy}>
+        Изменить профили и контент
+      </button>
+    </div>
+    <LoadState state={state}/>
+    <Metrics entries={[
+      ['Профили в каталоге', enabled.length], ['Доступно роликов', available],
+      ['Лимит за ролик', money(config.cap)], ['До подачи', config.delay ? config.delay + ' ч' : 'Сразу'],
+      ['Бонус за серию', config.bonus ? money(config.bonus) + ' за ' + config.goal + ' работ' : 'Выкл.'],
+    ]}/>
+    {!available && <p className={s.notice}>Сейчас креаторам нечего бронировать. Добавьте контент в открытый профиль. Это можно сделать и после запуска.</p>}
+    <div><button type="button" disabled={disabled || state.busy} className={ui.btnSecondary} onClick={() => setEditing(!editing)}>
+      {editing ? 'Отменить изменения' : 'Настроить выплаты'}
+    </button></div>
+    {editing && <Settings state={state} onSaved={() => setEditing(false)}/>}
+  </section>;
+}
+
+export default function BrandManager({campaignId, onBusy, setup = false, onLater, navigating = false}) {
   const state = useBrand(campaignId);
   const {view} = state;
-  const [tab, setTab] = useState('Персонажи');
+  const [tab, setTab] = useState('Профили и контент');
   const [selected, setSelected] = useState('');
+  const [bulk, setBulk] = useState(false);
   const [editing, setEditing] = useState(false);
   const [running, setRunning] = useState(false);
-  const disabled = running || state.busy;
+  const [pending, setPending] = useState(false);
+  const disabled = navigating || running || state.busy;
   useEffect(() => {
-    onBusy?.(disabled);
+    onBusy?.(running || state.busy || (setup && (editing || pending)));
     return () => onBusy?.(false);
-  }, [disabled, onBusy]);
+  }, [running, state.busy, editing, pending, setup, onBusy]);
   if (!view) return <LoadState state={state}/>;
   if (!view.owner) return null;
   const item = view.characters.find(c => c.id === selected);
   const {config} = view;
-  const open = id => { setSelected(id || ''); setEditing(false); };
+  const open = id => { setSelected(id || ''); setEditing(false); setBulk(false); };
+  const overview = !item && !editing && !bulk;
+  const canDefer = !editing && !bulk && !pending && !running &&
+    (item ? !item.lastUpload : !view.characters.some(c => c.lastUpload));
+  const actions = <div className={s.row}>
+    {view.characters.length > 0 && <button type="button" className={ui.btnPrimary} disabled={disabled}
+      onClick={() => setBulk(true)}>Загрузить по профилям</button>}
+    <button type="button" className={view.characters.length ? ui.btnSecondary : ui.btnPrimary}
+      disabled={disabled} onClick={() => setEditing(true)}>Добавить профиль</button>
+  </div>;
   return <section className={s.stack} aria-label="Бренд-аккаунты">
-    <div className={s.panel}>
+    {setup ? <>
+      {overview && <div className={s.panel}>
+        <div className={s.between}>
+          <h2>Профили и контент</h2>
+          {actions}
+        </div>
+        <p>Профиль задаёт оформление и тему аккаунта. Можно завести несколько профилей для разных продуктов, игр, рубрик или персонажей.</p>
+        {!view.characters.length && <div className={s.split}>
+          <div className={s.box}><h3>1. Задайте оформление</h3>
+            <p className={s.subtle}>Добавьте название, аватары и примеры описания. По ним креатор оформит отдельный аккаунт в соцсети.</p></div>
+          <div className={s.box}><h3>2. Загрузите контент</h3>
+            <p className={s.subtle}>Выберите сразу несколько роликов для этого профиля. Пополнять коллекцию можно и после запуска.</p></div>
+        </div>}
+      </div>}
+      {canDefer && (
+        <div className={s.between}>
+          <p className={s.subtle}>Вернуться к загрузке можно в «Моих кампаниях». Креаторы смогут бронировать ролики, когда вы их добавите.</p>
+          <button type="button" className={ui.btnSecondary} disabled={disabled} onClick={onLater}>Загрузить позже</button>
+        </div>
+      )}
+      <LoadState state={state}/>
+    </> : <div className={s.panel}>
       <div className={s.between}>
         <h2>Бренд-аккаунты</h2>
         {!running && <Refresh state={state}/>}
@@ -258,11 +324,11 @@ export default function BrandManager({campaignId, onBusy}) {
       ]}/>
       {config.free < config.cap && <p className={s.notice}>Для новой выдачи нужно ещё {money(config.cap - config.free)}. Пополните бюджет или дождитесь освобождения резерва.</p>}
       <div className={s.row}>
-        {['Персонажи','Условия','Аналитика'].map(label => <button type="button" key={label} disabled={disabled} aria-pressed={tab === label}
+        {['Профили и контент','Условия','Аналитика'].map(label => <button type="button" key={label} disabled={disabled || pending} aria-pressed={tab === label}
           className={tab === label ? ui.chipActive : ui.chip} onClick={() => {setTab(label); open('');}}>{label}</button>)}
       </div>
-    </div>
-    {!!view.inspections?.length && <section className={s.panel}>
+    </div>}
+    {!setup && !!view.inspections?.length && <section className={s.panel}>
       <h3>Проверьте публикации · {view.inspections.length}</h3>
       <p className={s.subtle}>Offer не смог проверить выход ролика автоматически. Если в указанных профилях нет публикации за время брони, освободите резерв без штрафа для креатора.</p>
       {view.inspections.map(job => <div key={job.id} className={s.between}>
@@ -280,26 +346,38 @@ export default function BrandManager({campaignId, onBusy}) {
     {tab === 'Условия' ? <Settings state={state} key={[config.cap,config.delay,config.bonus,config.goal].join('-')}/>
       : tab === 'Аналитика' ? <Analytics state={state}/> : editing
         ? <CharacterForm state={state} item={item} onSaved={open} onCancel={() => setEditing(false)} running={running} setRunning={setRunning}/>
-        : item ? <>
+        : bulk ? <>
           <div className={s.between}>
-            <button type="button" className={ui.btnSecondary} disabled={disabled} onClick={() => open('')}>Все персонажи</button>
-            <button type="button" className={ui.btnSecondary} disabled={disabled} onClick={() => setEditing(true)}>Изменить персонажа</button>
+            <button type="button" className={ui.btnSecondary} disabled={disabled || pending} onClick={() => open('')}>Все профили</button>
+            {pending && !running && <span className={s.subtle}>Загрузите файлы или очистите список перед выходом.</span>}
           </div>
-          <BrandUpload key={item.id} state={state} item={item} onRunning={setRunning} running={running}/>
+          <BrandUpload state={state} onRunning={setRunning} running={running} onPending={setPending}/>
+        </> : item ? <>
+          <div className={s.between}>
+            <button type="button" className={ui.btnSecondary} disabled={disabled || pending} onClick={() => open('')}>Все профили</button>
+            {pending && !running ? <span className={s.subtle}>Загрузите файлы или очистите список перед выходом.</span>
+              : <div className={s.row}>
+                <button type="button" className={ui.btnSecondary} disabled={disabled} onClick={() => setEditing(true)}>Изменить профиль</button>
+                <button type="button" className={ui.btnSecondary} disabled={disabled}
+                  onClick={() => { setSelected(''); setEditing(true); }}>Добавить ещё профиль</button>
+              </div>}
+          </div>
+          <BrandUpload key={item.id} state={state} item={item} onRunning={setRunning} running={running} onPending={setPending}/>
           <VideoList state={state} item={item} disabled={disabled}/>
         </> : <>
-          <div className={s.between}>
-            <p className={s.subtle}>{view.characters.length ? 'Откройте персонажа, чтобы пополнить или изменить набор роликов.' : 'Добавьте персонажа, затем загрузите его готовые ролики.'}</p>
-            <button type="button" className={ui.btnPrimary} disabled={disabled} onClick={() => setEditing(true)}>Добавить персонажа</button>
-          </div>
+          {!setup && <div className={s.between}>
+            <p className={s.subtle}>{view.characters.length ? 'Выберите профиль, чтобы добавить контент или изменить оформление.' : 'Добавьте профиль, затем загрузите контент для публикации.'}</p>
+            {actions}
+          </div>}
           <div className={s.grid}>
             {view.characters.map(c => <article key={c.id} className={s.panel}>
               <div className={s.row}><Avatar item={c}/><div>
                 <h3>{c.name}</h3><small>{!c.enabled ? 'Скрыт · ' : ''}{money(c.rate)} за 1 000</small>
               </div></div>
-              <p>Выбрали {c.chosen} · активны {c.active}<br/>Доступно видео · {c.available}</p>
-              <small>Пополнение · {date(c.lastUpload)}</small>
-              <button type="button" className={ui.btnSecondary + ' ' + s.end} onClick={() => open(c.id)}>Видео и настройки</button>
+              {!setup && <p>Выбрали {c.chosen} · активны {c.active}</p>}
+              {(!setup || view.platforms?.length > 0) && <p>Доступно роликов · {c.available}</p>}
+              <small>{c.lastUpload ? 'Последняя загрузка · ' + date(c.lastUpload) : 'Контент ещё не загружен'}</small>
+              <button type="button" className={ui.btnSecondary + ' ' + s.end} onClick={() => open(c.id)}>Контент и настройки</button>
             </article>)}
           </div>
         </>}

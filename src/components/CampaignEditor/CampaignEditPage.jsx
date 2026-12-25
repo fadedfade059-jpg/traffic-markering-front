@@ -8,7 +8,7 @@ import CampaignPreview from './CampaignPreview';
 import { CampaignFormSkeleton } from './CampaignSkeletons';
 import { CAMPAIGN_CHIP, campaignStatusLabel } from './CampaignOverview';
 import { STEP_FIELDS } from './CampaignSections';
-import { FORM_STEPS } from './campaignForm';
+import { getCampaignSteps } from './campaignForm';
 import useCampaignForm from './useCampaignForm';
 import { waitsForBudget } from '../AppHome/homeStats';
 import ui from '../../shared/ui.module.css';
@@ -63,7 +63,7 @@ const CampaignEditForm = ({ campaign: initialCampaign }) => {
 
       <form className={styles.editor} onSubmit={handleSubmit} noValidate>
         <div className={styles.formColumn}>
-          {FORM_STEPS.map((step) => {
+          {getCampaignSteps(editor.form).filter((step) => step.fields.length).map((step) => {
             const Fields = STEP_FIELDS[step.id];
             return (
               <section key={step.id} className={ui.card}>

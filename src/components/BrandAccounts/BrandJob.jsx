@@ -105,7 +105,7 @@ export default function BrandJob({job, state, now, open}) {
         {job.downloadUrl && pending && <a className={ui.btnPrimary} href={job.downloadUrl} target="_blank" rel="noreferrer" download>
           <Icon name="download" size={16}/> Скачать видео
         </a>}
-        {item?.enabled && <button className={ui.btnSecondary} type="button" onClick={() => open({character:item.id})}>К персонажу</button>}
+        {item?.enabled && <button className={ui.btnSecondary} type="button" onClick={() => open({character:item.id})}>К профилю бренда</button>}
       </div>
       {after[job.status] && <p className={s.note}>{after[job.status]}</p>}
       {job.views != null && <p>Зафиксировано просмотров · <strong>{number(job.views)}</strong></p>}
@@ -115,7 +115,7 @@ export default function BrandJob({job, state, now, open}) {
     {!!platforms.length && <section className={s.panel}>
       <h2>{job.status === 'INSPECTION' ? 'Проверяем, вышел ли ролик во время брони' : 'Подтвердите публикацию до ' + date(job.expiresAt)}</h2>
       {job.status === 'INSPECTION' && <p className={s.notice}>Если ролик вышел в срок, приложите ссылку. До завершения проверки в резерве остаются сумма и место ролика на площадке. Новые ролики брать можно.</p>}
-      <p className={s.subtle}>Вставьте прямую ссылку с привязанного профиля. {job.status === 'RESERVED' && 'Проверка первой ссылки освободит одно место. '}Для оплаты отдельно выберите одну публикацию ниже.</p>
+      <p className={s.subtle}>Вставьте прямую ссылку на ролик из привязанного аккаунта в соцсети. {job.status === 'RESERVED' && 'Проверка первой ссылки освободит одно место. '}Для оплаты отдельно выберите одну публикацию ниже.</p>
       {platforms.map(platform => <Publication key={platform} job={job} platform={platform} state={state}/>)}
     </section>}
     {job.status === 'RESERVED' && !platforms.length && <p className={s.notice}>Срок брони истёк. Обновите задание, чтобы увидеть результат проверки.</p>}
