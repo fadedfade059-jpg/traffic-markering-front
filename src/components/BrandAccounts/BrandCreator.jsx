@@ -142,14 +142,17 @@ function Options({item, profiles, state, open, block}) {
       {config.minViews > 0 && ' Оплата от ' + number(config.minViews) + ' просмотров.'}
       {config.maxViews > 0 && ' Учитываем до ' + number(config.maxViews) + ' просмотров.'}
       {' '}Прикрепите ссылки в течение 24 часов. Расчёт {config.delay ? 'через ' + config.delay + ' ч' : 'сразу'} после публикации, до истечения семи суток.</p>
-    <p className={s.subtle}>Можно выложить на нескольких площадках. Оплату получите по одной ссылке на выбор. Другие ролики остаются свободны, пока вы их не забронируете.</p>
+    <p className={s.subtle}>Можно выложить на нескольких площадках. Оплату получите по одной ссылке на выбор. До бронирования доступен короткий фрагмент без звука. После бронирования вы получите исходный файл.</p>
     {block ? <p className={s.notice}>{block}</p> : !selected.length ? <p>Выберите хотя бы одну площадку.</p> : error
       ? <div role="alert" className={ui.errorBanner}>{error} <button type="button" className={ui.btnSecondary} onClick={() => setRetry(retry + 1)}>Повторить</button></div>
       : !options ? <p role="status">Подбираем варианты…</p>
         : !options.length ? <p className={s.note}>Для выбранных площадок сейчас нет свободных роликов. Можно изменить выбор или дождаться пополнения.</p>
           : <div className={s.grid}>
             {options.map(video => <article key={video.id} className={s.stack}>
-              {video.previewUrl && <video className={s.video} controls playsInline preload="metadata" src={video.previewUrl} aria-label={video.title}/>}
+              {video.previewUrl
+                ? <video className={s.video} controls playsInline muted preload="metadata" src={video.previewUrl} aria-label={video.title}/>
+                : <div className={s.note}>Превью пока недоступно. <button type="button" className={ui.btnGhost}
+                    disabled={state.busy} onClick={() => setRetry(retry + 1)}>Обновить</button></div>}
               <strong>{video.title}</strong>
               <button type="button" disabled={state.busy} className={ui.btnPrimary + ' ' + s.end} onClick={() => reserve(video)}>Забронировать на 24 ч</button>
             </article>)}
