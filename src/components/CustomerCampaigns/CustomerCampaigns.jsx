@@ -171,6 +171,7 @@ const CustomerCampaigns = () => {
                   <div className={styles.head}>
                     <h2 className={styles.title}>{campaign.title || 'Новая кампания'}</h2>
                     <div className={ui.chips}>
+                      {campaign.brandAccounts && <span className={ui.chipSuccess}>Бренд-аккаунты</span>}
                       <span className={STATUS_CHIP[campaign.status] || ui.chipOutline}>
                         {campaign.statusDescription ||
                           CAMPAIGN_STATUS_LABELS[campaign.status] ||

@@ -14,10 +14,12 @@ import CampaignPreview from './CampaignPreview';
 import CampaignTransfer, { canTransferCampaigns } from './CampaignTransfer';
 import CampaignMemo from '../AdminModeration/CampaignMemo';
 import { waitsForBudget } from '../AppHome/homeStats';
-import { RequiredNote, STEP_FIELDS } from './CampaignSections';
+import DraftPlatforms from './DraftPlatforms';
+import { MaterialFields, RequiredNote, STEP_FIELDS } from './CampaignSections';
+import BrandManager, { BrandReview } from '../BrandAccounts/BrandManager';
+import OfferFormat from './OfferFormat';
 import {
-  CAMPAIGN_STEPS,
-  FORM_STEPS,
+  getCampaignSteps,
   compareToTopicAverage,
   fieldLabel,
   firstIncompleteStep,
@@ -31,8 +33,6 @@ import styles from './CampaignEditor.module.css';
 
 const TIME_FORMATTER = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-const LAUNCH_STEP = CAMPAIGN_STEPS.length - 1;
-
 const orDash = (value) => value || '—';
 
 const moneyOrDash = (value) => {
@@ -42,6 +42,7 @@ const moneyOrDash = (value) => {
 
 const reviewRows = (form, topic) => ({
   brief: [
+    ...(form.brandAccounts ? [['Формат', 'Бренд-аккаунты · готовый контент']] : []),
     ['Название', orDash(form.title.trim())],
     ['Организация', form.organizationName.trim() || 'Из профиля заказчика'],
     form.contentRates.length > 0
@@ -50,12 +51,12 @@ const reviewRows = (form, topic) => ({
     ['Описание', form.description.trim() ? 'заполнено' : '—'],
     ['Правила оффера', String(cleanRules(form.creatorRules).length)],
     ['Обложка', form.photoKey ? 'загружена' : '—'],
-    [
+    ...(!form.brandAccounts ? [[
       'Материалы',
       form.materials.length
         ? `${form.materials.length} ${pluralize(form.materials.length, ['материал', 'материала', 'материалов'])}`
         : 'нет',
-    ],
+    ]] : []),
   ],
   terms: [
     ['Площадки', orDash(form.platforms.map((p) => PLATFORM_LABELS[p] || p).join(', '))],
@@ -86,6 +87,7 @@ const reviewRows = (form, topic) => ({
 });
 
 const LaunchReview = ({ form, topic, onEdit, disabled }) => {
+  const steps = getCampaignSteps(form);
   const rows = reviewRows(form, topic);
   const rateKopecks = rubToKopecks(form.rateRub);
   // При нескольких тематиках ставки сравниваются со средней в самих строках ставок
@@ -95,7 +97,7 @@ const LaunchReview = ({ form, topic, onEdit, disabled }) => {
   const missing = missingLabels(form);
   return (
     <div className={styles.review}>
-      {FORM_STEPS.map((item) => {
+      {steps.filter((item) => item.fields.length && item.id !== 'content').map((item) => {
         const stepMissing = missingLabels(form, item.fields);
         return (
           <section key={item.id} className={styles.reviewBlock}>
@@ -107,7 +109,7 @@ const LaunchReview = ({ form, topic, onEdit, disabled }) => {
               <button
                 type="button"
                 className={`${ui.linkAccent} ${styles.reviewEdit}`}
-                onClick={() => onEdit(CAMPAIGN_STEPS.indexOf(item))}
+                onClick={() => onEdit(steps.indexOf(item))}
                 disabled={disabled}
               >
                 Изменить
@@ -151,9 +153,11 @@ const submitLabel = ({ next, saving, returnToReview }) => {
 };
 
 const initialStep = (campaign, requestedId) => {
-  const limit = firstIncompleteStep(formFromCampaign(campaign));
-  const requested = CAMPAIGN_STEPS.findIndex((item) => item.id === requestedId);
-  return requested >= 0 && requested <= limit ? requested : limit;
+  const form = formFromCampaign(campaign);
+  const steps = getCampaignSteps(form);
+  const limit = firstIncompleteStep(form);
+  const requested = steps.findIndex((item) => item.id === requestedId);
+  return requested >= 0 && (requested <= limit || requestedId === 'content') ? requested : limit;
 };
 
 const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }) => {
@@ -164,13 +168,19 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
   const [visited, setVisited] = useState(step);
   const [returnToReview, setReturnToReview] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [brandBusy, setBrandBusy] = useState(false);
 
-  const current = CAMPAIGN_STEPS[step];
-  const next = CAMPAIGN_STEPS[step + 1];
+  const steps = getCampaignSteps(editor.form);
+  const launchStep = steps.length - 1;
+  const contentStep = steps.findIndex((item) => item.id === 'content');
+  const current = steps[step];
+  const isContent = current.id === 'content';
+  const next = steps[step + 1];
   const reachable = firstIncompleteStep(editor.form);
+  const needsBrief = isContent && reachable === 0;
   const missing = next ? missingLabels(editor.form, current.fields) : missingLabels(editor.form);
   const StepFields = STEP_FIELDS[current.id];
-  const busy = editor.busy || deleting;
+  const busy = editor.busy || deleting || brandBusy;
 
   useEffect(() => {
     if (searchParams.get('step') === current.id) return;
@@ -179,13 +189,17 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
 
   const goTo = async (index, fromReview = false) => {
     if (index === step || busy) return;
-    const forward = index > step;
+    const forward = index > step && index !== contentStep;
     const saved = await editor.save({ fields: current.fields, requireFilled: forward });
     if (!saved) return;
+    if (index === contentStep && !saved.brandAccounts) {
+      toast.error('Формат не сохранился. Выберите «Бренд-аккаунты» ещё раз.');
+      return;
+    }
     const target = forward ? Math.min(index, firstIncompleteStep(formFromCampaign(saved))) : index;
     setStep(target);
     setVisited((prev) => Math.max(prev, target));
-    setReturnToReview((prev) => target !== LAUNCH_STEP && (fromReview || prev));
+    setReturnToReview((prev) => target !== launchStep && (fromReview || prev));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -228,8 +242,10 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!next) launch();
-    else goTo(returnToReview ? LAUNCH_STEP : step + 1);
+    if (busy) return;
+    if (needsBrief) goTo(0);
+    else if (!next) launch();
+    else goTo(returnToReview ? launchStep : step + 1);
   };
 
   const handleDelete = async () => {
@@ -266,11 +282,11 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
 
       <header className={ui.pageHead}>
         <div className={ui.pageHeadMain}>
-          <span className={ui.eyebrow}>Рекламодатель</span>
+          <span className={ui.eyebrow}>{editor.form.brandAccounts ? 'Бренд-аккаунты · Готовый контент' : 'Рекламодатель'}</span>
           <h1 className={ui.title}>{editor.campaign.title || 'Новая кампания'}</h1>
           <p className={styles.crumbs}>
             <span>
-              Шаг {step + 1} из {CAMPAIGN_STEPS.length} · {current.title}
+              Шаг {step + 1} из {steps.length} · {current.title}
             </span>
             <span className={editor.dirty ? styles.saveStateDirty : styles.saveState}>{saveState}</span>
             {canTransferCampaigns() && editor.campaign.customerName && (
@@ -279,6 +295,11 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
           </p>
         </div>
         <div className={ui.pageHeadActions}>
+          {step > 0 && (
+            <button type="button" className={ui.btnSecondary} onClick={() => goTo(0)} disabled={busy}>
+              Формат и бриф
+            </button>
+          )}
           <CampaignMemo campaignId={editor.campaign.id} title={editor.form.title} disabled={busy} />
           <CampaignTransfer
             campaign={editor.campaign}
@@ -297,12 +318,17 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
         </div>
       </header>
 
-      <ol className={styles.stepper} aria-label="Шаги создания кампании">
-        {CAMPAIGN_STEPS.map((item, index) => {
+      {step === 0 && editor.campaign.status === 'DRAFT' && (
+        <OfferFormat editor={editor} disabled={busy} onContent={() => goTo(contentStep)}
+          onChange={() => { setVisited(0); setReturnToReview(false); }} />
+      )}
+
+      <ol className={editor.form.brandAccounts ? `${styles.stepper} ${styles.brandSteps}` : styles.stepper} aria-label="Шаги создания кампании">
+        {steps.map((item, index) => {
           const active = index === step;
-          const complete = index < LAUNCH_STEP && missingFields(editor.form, item.fields).length === 0;
+          const complete = index < launchStep && item.fields.length > 0 && missingFields(editor.form, item.fields).length === 0;
           const done = !active && index <= visited && complete;
-          const open = !active && (index <= visited || index <= reachable);
+          const open = !active && (index === contentStep || index <= visited || index <= reachable);
           return (
             <li key={item.id} className={styles.stepperItem}>
               <button
@@ -328,13 +354,25 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
       </ol>
       <div className={styles.stepperProgress} aria-hidden="true">
         <div className={ui.track}>
-          <div className={ui.fill} style={{ width: `${((step + 1) / CAMPAIGN_STEPS.length) * 100}%` }} />
+          <div className={ui.fill} style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
         </div>
       </div>
 
-      <form className={styles.editor} onSubmit={handleSubmit} noValidate>
+      {isContent && (
+        <BrandManager setup campaignId={editor.campaign.id} onBusy={setBrandBusy}
+          onProfile={editor.setMaterialFolder}
+          renderMaterials={(profiles, disabled) => <MaterialFields editor={editor} profiles={profiles} disabled={disabled}/>}
+          renderPlatforms={props => <DraftPlatforms {...props} editor={editor}/>}
+          onLater={() => goTo(needsBrief ? 0 : returnToReview ? launchStep : step + 1)}
+          navigating={editor.busy || deleting} />
+      )}
+      {!next && editor.campaign.brandAccounts && (
+        <BrandReview campaignId={editor.campaign.id} materialCount={editor.form.materials.length} onBusy={setBrandBusy}
+          onContent={() => goTo(contentStep, true)} disabled={editor.busy || deleting} />
+      )}
+      <form className={isContent ? styles.contentActions : styles.editor} onSubmit={handleSubmit} noValidate>
         <div className={styles.formColumn}>
-          <section className={ui.card}>
+          {!isContent && <section className={ui.card}>
             <h2 className={styles.formTitle}>{current.heading}</h2>
             {StepFields ? (
               <>
@@ -349,12 +387,12 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
                 disabled={busy}
               />
             )}
-            {editor.error && <p className={`${ui.errorText} ${styles.formError}`}>{editor.error}</p>}
-          </section>
+          </section>}
+          {editor.error && <p role="alert" className={`${ui.errorText} ${styles.formError}`}>{editor.error}</p>}
 
           <div className={styles.actions}>
             <div className={styles.actionsGroup}>
-              {step > 0 && (
+              {step > 0 && !needsBrief && (
                 <button
                   type="button"
                   className={`${ui.btnSecondary} ${ui.btnLarge}`}
@@ -379,12 +417,12 @@ const CampaignWizard = ({ campaign: initialCampaign, onLaunched, onTransferred }
               disabled={busy || missing.length > 0}
               title={missing.length > 0 ? `Заполните: ${missing.join(', ')}` : undefined}
             >
-              {submitLabel({ next, saving: editor.saving, returnToReview })}
+              {needsBrief ? 'Вернуться к брифу' : submitLabel({ next, saving: editor.saving, returnToReview })}
             </button>
           </div>
         </div>
 
-        <CampaignPreview editor={editor} hideOnMobile />
+        {!isContent && <CampaignPreview editor={editor} hideOnMobile />}
       </form>
     </div>
   );

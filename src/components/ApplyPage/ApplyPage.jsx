@@ -148,6 +148,10 @@ const ApplyPage = () => {
     return <Navigate to={`/campaigns/${publicId}`} replace />;
   }
 
+  if (campaign?.brandAccounts && campaign.id) {
+    return <Navigate to={'/app/applications?brand=' + campaign.id} replace />;
+  }
+  if (campaign?.brandAccounts) return <Navigate to={'/campaigns/' + publicId} replace />;
   const platform = detectPlatform(form.videoUrl);
   const acceptedPlatforms = Array.isArray(campaign?.platforms) ? campaign.platforms : [];
   const platformAccepted = !platform || acceptedPlatforms.includes(platform);

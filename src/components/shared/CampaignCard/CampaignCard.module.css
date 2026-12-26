@@ -37,6 +37,20 @@
   transition: border-color 0.15s ease;
 }
 
+.ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border-radius: var(--pill-radius);
+  background: var(--color-on-accent-soft);
+  color: var(--color-on-accent-dim);
+  font-size: .8rem;
+  font-weight: 750;
+}
+
 .applied {
   display: inline-flex;
   align-items: center;

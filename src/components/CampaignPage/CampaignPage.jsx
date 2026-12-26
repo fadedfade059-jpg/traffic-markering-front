@@ -154,6 +154,7 @@ const CampaignPage = () => {
   }, [isCreator, publicId]);
 
   const handleTake = async () => {
+    if (campaign?.brandAccounts) return;
     setTaking(true);
     try {
       if (isSnapshot(campaign)) {
@@ -241,7 +242,11 @@ const CampaignPage = () => {
     },
   ];
 
-  const steps = snapshot ? snapshotSteps : [
+  const steps = campaign.brandAccounts ? [
+    { title: 'Выберите профиль бренда', text: 'Оформите отдельный аккаунт в соцсети по примерам бренда. Рекламодатель загружает готовые ролики. Их наличие видно в профиле. Аккаунт остаётся у вас.' },
+    { title: 'Забронируйте ролик на 24 часа', text: 'Отметьте площадки и прикрепите ссылки на публикации. Одновременно можно держать до трёх броней без подтверждённых ссылок. Ограничения на число публикаций в сутки нет.' },
+    { title: 'Подайте одну ссылку на оплату', text: 'Выберите одну публикацию и зафиксируйте просмотры до истечения семи суток с её выхода. Без подачи начисления не будет.' },
+  ] : snapshot ? snapshotSteps : [
     {
       title: 'Снять ролик по брифу',
       text: [
@@ -270,7 +275,7 @@ const CampaignPage = () => {
       const from = encodeURIComponent(`/campaigns/${publicId}`);
       return (
         <Link to={`/login?from=${from}`} className={size}>
-          Войти и откликнуться
+          {campaign.brandAccounts ? 'Войти и посмотреть профили' : 'Войти и откликнуться'}
         </Link>
       );
     }
@@ -280,6 +285,11 @@ const CampaignPage = () => {
           В личный кабинет
         </Link>
       );
+    }
+    if (campaign.brandAccounts) {
+      return <Link to={'/app/applications?brand=' + campaign.id + (availability.open ? '' : '&jobs=1')} className={size}>
+        {availability.open ? 'Выбрать профиль' : 'Мои задания'}
+      </Link>;
     }
     if (!availability.open) {
       return (
@@ -303,9 +313,11 @@ const CampaignPage = () => {
   };
 
   const ctaNote = !authorized
-    ? 'Откликаются креаторы. Для регистрации пароль не нужен.'
+    ? campaign.brandAccounts ? 'Используйте свою учётную запись Offer. Для публикации нужен отдельный аккаунт в соцсети.' : 'Откликаются креаторы. Для регистрации пароль не нужен.'
     : !isCreator
       ? `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`
+      : campaign.brandAccounts
+        ? 'Участие без отбора. Все задания доступны в «Моих работах» и основном боте.'
       : workInProgress
         ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
         : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
@@ -326,6 +338,7 @@ const CampaignPage = () => {
           <h1 className={ui.title}>{campaign.title}</h1>
           {customer && <p className={styles.crumbs}>{customer}</p>}
           <div className={ui.chips}>
+            {campaign.brandAccounts && <span className={ui.chipSuccess}>Бренд-аккаунты · готовый контент</span>}
             {platforms.map((platform) => (
               <span key={platform} className={ui.chip}>
                 <SocialIcon name={platform} className={styles.chipIcon} />
@@ -385,7 +398,7 @@ const CampaignPage = () => {
                 )}
               </>
             ) : (
-              <p className={ui.message}>Бренд не прикладывал материалы. Ориентируйтесь на описание.</p>
+              <p className={ui.message}>{campaign.brandAccounts ? 'Рекламодатель добавляет аватары, примеры оформления и готовые ролики в профили бренда. Наличие роликов видно после входа.' : 'Бренд не прикладывал материалы. Ориентируйтесь на описание.'}</p>
             )}
             {requirements.length > 0 && (
               <dl className={styles.requirements}>
@@ -414,6 +427,7 @@ const CampaignPage = () => {
             <p className={styles.rateUnit}>
               за 1 000 {snapshot ? 'просмотров на момент подачи' : 'подтверждённых просмотров'}
             </p>
+            {campaign.brandAccounts && <p className={styles.ctaNote}>Это общая ставка. У каждого профиля могут быть свои условия. Перед бронированием проверьте ставку и максимум за ролик.</p>}
             {hasContentRates(campaign) && (
               <>
                 <div className={ui.divider} />
@@ -476,7 +490,7 @@ const CampaignPage = () => {
                 <span className={ui.kvValue}>{formatDay(campaign.endsAt)}</span>
               </div>
             )}
-            {campaign.applicationsCount != null && (
+            {!campaign.brandAccounts && campaign.applicationsCount != null && (
               <div className={ui.kv}>
                 <span className={ui.kvKey}>Откликов</span>
                 <span className={ui.kvValue}>{campaign.applicationsCount}</span>
@@ -494,7 +508,7 @@ const CampaignPage = () => {
             <p className={styles.ctaNote}>{ctaNote}</p>
           </section>
 
-          <SegmentComparison publicId={publicId} />
+          {!campaign.brandAccounts && <SegmentComparison publicId={publicId} />}
         </aside>
       </div>
 
@@ -512,8 +526,8 @@ const CampaignPage = () => {
 
       <section className={styles.bottomCta}>
         <div>
-          <p className={styles.bottomTitle}>Всё готово к первой публикации?</p>
-          <p className={styles.bottomText}>Изучите бриф и отправьте заявку на участие.</p>
+          <p className={styles.bottomTitle}>{campaign.brandAccounts ? 'Как начать работу?' : 'Всё готово к первой публикации?'}</p>
+          <p className={styles.bottomText}>{campaign.brandAccounts ? 'Проверьте доступность готовых роликов в профилях бренда.' : 'Изучите бриф и отправьте заявку на участие.'}</p>
         </div>
         {renderCta()}
       </section>

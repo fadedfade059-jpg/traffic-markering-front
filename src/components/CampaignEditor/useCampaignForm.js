@@ -37,7 +37,14 @@ const useCampaignForm = (initialCampaign) => {
   const [savedAt, setSavedAt] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [materialProgress, setMaterialProgress] = useState(null);
-  const [link, setLink] = useState({ url: '', title: '' });
+  const [folder, selectFolder] = useState('');
+  const materialFolder = form.brandAccounts ? folder : '';
+  const [links, setLinks] = useState({});
+  const link = links[materialFolder] || { url: '', title: '' };
+  const setMaterialFolder = id => {
+    selectFolder(id);
+    setLinkError('');
+  };
   const [linkError, setLinkError] = useState('');
   const [wallet, setWallet] = useState(null);
   const [walletLoading, setWalletLoading] = useState(true);
@@ -152,6 +159,19 @@ const useCampaignForm = (initialCampaign) => {
 
   const setViewRegion = (region) => updateField('viewRegion', region);
   const setPaymentModel = (model) => updateField('paymentModel', model);
+  const setBrandAccounts = (enabled) => {
+    if (campaign.status !== 'DRAFT' || enabled === form.brandAccounts) return;
+    if (!enabled && form.materials.some(material => material.characterId)) {
+      toast.error('Сначала переместите материалы персонажей в общую папку или удалите их.');
+      return;
+    }
+    if (enabled && form.contentRates.length && !window.confirm('В этом формате одна тематика. Оставить первую и убрать ставки по остальным тематикам?')) return;
+    setForm((prev) => enabled
+      ? { ...prev, brandAccounts: true, paymentModel: 'CONTINUOUS', maxVideosPerCreator: null, contentRates: [] }
+      : { ...prev, brandAccounts: false });
+    touch('brandAccounts');
+    touchTopics();
+  };
   // Найденная поиском или только что добавленная тематика в топ не входит — запоминаем её
   const rememberTopic = (picked) =>
     setPickedTopics((prev) => (findTopic(prev, picked.code) ? prev : [...prev, picked]));
@@ -173,8 +193,15 @@ const useCampaignForm = (initialCampaign) => {
 
   const materialsFull = form.materials.length >= MATERIALS_MAX;
 
+  const moveMaterial = (index, characterId) => {
+    setForm(prev => ({ ...prev, materials: prev.materials.map((material, position) =>
+      position === index ? { ...material, characterId: characterId || null, characterName: '' } : material) }));
+    touch('materials');
+  };
+
   const addMaterial = (material) => {
-    setForm((prev) => ({ ...prev, materials: [...prev.materials, material] }));
+    const characterId = form.brandAccounts ? materialFolder || null : null;
+    setForm(prev => ({ ...prev, materials: [...prev.materials, { ...material, characterId }] }));
     touch('materials');
   };
 
@@ -237,6 +264,10 @@ const useCampaignForm = (initialCampaign) => {
       toast.error(`Не больше ${MATERIALS_MAX} материалов.`);
       return;
     }
+    if (form.brandAccounts && (file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name))) {
+      toast.error('Для ролика выберите «Загрузить по профилям» или откройте нужный профиль.');
+      return;
+    }
     if (file.size > MATERIAL_MAX_BYTES) {
       toast.error('Файл не больше 100 МБ. Большие материалы приложите ссылкой.');
       return;
@@ -287,13 +318,13 @@ const useCampaignForm = (initialCampaign) => {
       sizeBytes: null,
       opensInBrowser: true,
     });
-    setLink({ url: '', title: '' });
+    setLinks(prev => ({ ...prev, [materialFolder]: undefined }));
     setLinkError('');
   };
 
   const setLinkField = (e) => {
     const { name, value } = e.target;
-    setLink((prev) => ({ ...prev, [name]: value }));
+    setLinks(prev => ({ ...prev, [materialFolder]: { ...link, [name]: value } }));
     setLinkError('');
   };
 
@@ -354,6 +385,11 @@ const useCampaignForm = (initialCampaign) => {
       if (changed) {
         const res = await apiClient.api.updateCampaign(campaign.id, formToRequest(nextForm));
         saved = res.data;
+        if (nextForm.brandAccounts && nextForm.materials.some((item, index) =>
+          (item.characterId || null) !== (saved.materials?.[index]?.characterId || null))) {
+          setError('Сервер не подтвердил распределение материалов. Проверьте папки и сохраните ещё раз.');
+          return null;
+        }
       }
       if (changesStatus) {
         const res = await apiClient.api.updateCampaignStatus(campaign.id, { status });
@@ -427,11 +463,15 @@ const useCampaignForm = (initialCampaign) => {
     togglePlatform,
     setViewRegion,
     setPaymentModel,
+    setBrandAccounts,
     removeContentRate,
     setContentRate,
     toggleTopic: toggleTopicChoice,
     selectTopic,
     prefillRate,
+    materialFolder,
+    setMaterialFolder,
+    moveMaterial,
     removeMaterial,
     handlePhotoChange,
     handleMaterialChange,

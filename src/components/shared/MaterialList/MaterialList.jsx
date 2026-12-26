@@ -10,7 +10,7 @@ const linkHost = (url) => {
   }
 };
 
-const MaterialList = ({ materials, onRemove, className = '' }) => {
+const MaterialList = ({ materials, onRemove, renderFolder, className = '' }) => {
   if (!Array.isArray(materials) || materials.length === 0) return null;
 
   return (
@@ -41,6 +41,8 @@ const MaterialList = ({ materials, onRemove, className = '' }) => {
                 </span>
               )}
               {meta && <span className={styles.meta}>{meta}</span>}
+              {renderFolder ? renderFolder(material, index) : material.characterName &&
+                <span className={styles.meta} title={material.characterName}>Профиль · {material.characterName}</span>}
             </span>
             {material.url && (
               <a className={styles.action} href={material.url} target="_blank" rel="noreferrer">

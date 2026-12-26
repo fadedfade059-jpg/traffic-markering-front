@@ -138,7 +138,7 @@ const Board = ({ embedded = false }) => {
       : scoped;
     const needle = query.trim().toLocaleLowerCase('ru');
     const matches = needle ? filtered.filter((row) =>
-      [row.title, campaignOrganization(row), ...(row.contentRates || []).map((r) => r.name)]
+      [row.title, campaignOrganization(row), row.brandAccounts ? 'Бренд-аккаунты Готовый контент' : '', ...(row.contentRates || []).map((r) => r.name)]
         .some((value) => value?.toLocaleLowerCase('ru').includes(needle))) : filtered;
     return sortCampaigns(matches, sort);
   }, [scoped, platform, sort, query]);

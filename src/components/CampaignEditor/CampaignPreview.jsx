@@ -41,6 +41,7 @@ const CampaignPreview = ({ editor, hideOnMobile = false }) => {
           </div>
         )}
         <div className={ui.chips}>
+          {form.brandAccounts && <span className={ui.chipSuccess}>Готовый контент</span>}
           {form.platforms.length > 0 ? (
             form.platforms.map((platform) => (
               <span key={platform} className={ui.chipActive}>

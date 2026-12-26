@@ -7,6 +7,9 @@ import RejectDialog from '../shared/RejectDialog/RejectDialog';
 import PlacementReview from '../shared/Placement/PlacementReview';
 import { errorMessage } from '../../shared/auth';
 import { useSession } from '../../shared/session';
+import BrandProof from './BrandProof.jsx';
+import { approvalAllowed, canReopenProof, manualCheck, proofKey, sourceUnavailable, uncertainWrite } from './brandProof.mjs';
+import BrandReviews from './BrandReviews';
 import ModeratorRoster from './ModeratorRoster';
 import ModerationTests from './ModerationTests';
 import CampaignMemo from './CampaignMemo';
@@ -36,6 +39,10 @@ const ModerationPage = ({ role }) => {
   const [optionsError, setOptionsError] = useState('');
   const optionsRequest = useRef(0);
   const queueRequest = useRef(0);
+  const writing = useRef(false);
+  const [proofNotice,setProofNotice] = useState('');
+  const [pendingProof,setPendingProof] = useState(new Map());
+  const [lastRead,setLastRead] = useState(0);
   const superAdmin = role === 'SUPER_ADMIN';
   const canTest = superAdmin || (role === 'ADMIN' && trialOptions?.allowed === true);
 
@@ -64,6 +71,7 @@ const ModerationPage = ({ role }) => {
     try {
       const res = await apiClient.instance.get(MODERATION_URL);
       if (request !== queueRequest.current) return;
+      setLastRead(request);
       setItems(Array.isArray(res.data) ? res.data : []);
       setPageError('');
     } catch (err) {
@@ -82,8 +90,48 @@ const ModerationPage = ({ role }) => {
     };
   }, [load, refreshOptions]);
 
+  const lockProof = application => {
+    const version = queueRequest.current;
+    setPendingProof(previous => new Map(previous).set(proofKey(application),version));
+  };
+
+  const reopenProof = application => {
+    if (writing.current || busyId != null || loading || pageError ||
+        !canReopenProof(application,pendingProof,lastRead)) return;
+    setPendingProof(previous => {
+      const next = new Map(previous);
+      next.delete(proofKey(application));
+      return next;
+    });
+    setProofNotice('');
+  };
+
+  const confirmProof = async (application, body) => {
+    const job = application.brandPreview.brandTaskId;
+    if (writing.current || busyId != null || pendingProof.has(proofKey(application))) return;
+    writing.current = true;
+    setBusyId(application.id);
+    setProofNotice('');
+    try {
+      await apiClient.instance.post('/api/brand/reviews/' + job, body);
+      lockProof(application);
+    } catch (e) {
+      if (uncertainWrite(e)) {
+        lockProof(application);
+        setProofNotice(proofKey(application));
+      } else toast.error(errorMessage(e));
+    } finally {
+      // Только новый GET с proofConfirmed разрешает отдельное решение модератора.
+      setLoading(true);
+      await load();
+      setBusyId(null);
+      writing.current = false;
+    }
+  };
+
   const decide = async (application, status, reason) => {
-    if (busyId != null) return;
+    if (writing.current || busyId != null || (status === 'APPROVED' && !approvalAllowed(application))) return;
+    writing.current = true;
     setBusyId(application.id);
     try {
       await apiClient.instance.patch(`${MODERATION_URL}/${application.id}`, { status, reason });
@@ -101,6 +149,7 @@ const ModerationPage = ({ role }) => {
       toast.error(errorMessage(err, 'Не удалось сохранить решение'));
       await load();
     } finally {
+      writing.current = false;
       setBusyId(null);
     }
   };
@@ -142,6 +191,11 @@ const ModerationPage = ({ role }) => {
           </button>
         </div>
       </header>
+
+      <BrandReviews />
+      {proofNotice && (pageError || items.some(item => proofKey(item) === proofNotice &&
+        !item.brandPreview?.proofConfirmed && !item.brandPreview?.legacyProofRequired)) &&
+        <p role="alert" className={ui.errorBanner}>Ответ на сверку не получен. Проверьте состояние заявки в обновлённой очереди. Решение об одобрении не отправлено.</p>}
 
       {!canTest && optionsError && (
         <Retry onRetry={refreshOptions}>Не удалось проверить доступ к тестовой заявке. {optionsError}</Retry>
@@ -208,7 +262,7 @@ const ModerationPage = ({ role }) => {
                     {application.videoUrl}
                   </a>
 
-                  {application.statsRecordingUrl ? (
+                  {application.brandPreview?.legacyProofRequired ? <p className={styles.meta}>Ожидаем исходную запись от креатора.</p> : application.statsRecordingUrl ? (
                     <div className={styles.statsRecording}>
                       <span className={ui.label}>Статистика от креатора: просмотры, гео, возраст</span>
                       <video
@@ -233,6 +287,21 @@ const ModerationPage = ({ role }) => {
                       {application.payoutReductionReason && ` ${application.payoutReductionReason}`}
                     </p>
                   )}
+                  {application.brandPreview && (
+                    <div className={ui.card}>
+                      <strong>Бренд-аккаунты · при одобрении {formatRubles(application.brandPreview.total)}</strong>
+                      <p>Ролик {formatRubles(application.brandPreview.video)} · разовый бонус {formatRubles(application.brandPreview.seriesBonus)}</p>
+                      <p>Учтено {formatViews(application.brandPreview.billingViews)} просмотров · лимит за ролик {formatRubles(application.brandPreview.cap)}</p>
+                      {!sourceUnavailable(application) && <a href={application.brandPreview.originalUrl} target="_blank" rel="noopener noreferrer">Сверить с исходником</a>}
+                    </div>
+                  )}
+                  {application.status === 'PENDING' && sourceUnavailable(application) &&
+                    <p role="status" className={ui.hintWarn}>Одобрение недоступно. Владельцу нужно сверить и защитить исходник в медиатеке. Затем обновите очередь.</p>}
+                  {manualCheck(application) && <BrandProof application={application}
+                    key={proofKey(application)}
+                    busy={busy} uncertain={pendingProof.has(proofKey(application))}
+                    reopen={canReopenProof(application,pendingProof,lastRead) ? () => reopenProof(application) : null}
+                    confirm={confirmProof}/>}
                   {application.placement && <PlacementReview application={application} onChanged={load} />}
 
                   {application.status === 'PENDING' && (
@@ -241,7 +310,7 @@ const ModerationPage = ({ role }) => {
                       type="button"
                       className={`${ui.btnPrimary} ${ui.btnSmall}`}
                       onClick={() => decide(application, 'APPROVED')}
-                      disabled={busy}
+                      disabled={busy || !approvalAllowed(application)}
                     >
                       Одобрить
                     </button>
