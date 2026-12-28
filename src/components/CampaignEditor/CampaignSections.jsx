@@ -1,8 +1,13 @@
+import CreatorRulesEditor from './CreatorRulesEditor';
+import { minimumConflict } from '../../shared/creatorRules.mjs';
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import CoverImage from '../shared/CoverImage/CoverImage';
 import FieldError from '../shared/FieldError/FieldError';
 import MaterialList from '../shared/MaterialList/MaterialList';
+import { profileLabel } from '../BrandAccounts/brand.mjs';
+import { ProfileSearch } from '../BrandAccounts/BrandUpload';
+import { useBrand } from '../BrandAccounts/brandApi';
 import SocialIcon from '../shared/SocialIcon/SocialIcon';
 import Icon from '../shared/Icon/Icon';
 import Skeleton from '../shared/Skeleton/Skeleton';
@@ -35,6 +40,7 @@ import {
 } from './campaignForm';
 import useTopicSearch from './useTopicSearch';
 import { canTransferCampaigns } from './CampaignTransfer';
+import { ORGANIZATION_NAME_LIMIT } from '../../shared/campaignOrganization.mjs';
 import ui from '../../shared/ui.module.css';
 import styles from './CampaignEditor.module.css';
 
@@ -389,11 +395,11 @@ const TopicField = ({ editor }) => {
           <FieldError>{errors.contentRates}</FieldError>
         </>
       )}
-      <span className={ui.hint}>
+      {form.brandAccounts ? <span className={ui.hint}>Выберите одну тематику для оффера. Для каждого профиля можно указать свою ставку.</span> : <span className={ui.hint}>
         Можно выбрать несколько тематик и назначить свою ставку за каждую: креатор при подаче укажет
         тематику ролика, и ролик оплатится по её ставке. Рядом с тематикой — средняя ставка за 1 000
         просмотров. Нет подходящей — найдите поиском или добавьте свою.
-      </span>
+      </span>}
     </div>
   );
 };
@@ -402,8 +408,30 @@ const IntInput = ({ editor, id, name }) => (
   <input id={id} type="text" inputMode="numeric" onChange={editor.setIntField} {...inputProps(editor, name)} />
 );
 
+export const OrganizationField = ({ editor }) => (
+  <div className={styles.field}>
+    <FieldLabel field="organizationName" htmlFor="campaign-organization">
+      Название организации
+    </FieldLabel>
+    <input
+      id="campaign-organization"
+      type="text"
+      aria-describedby="campaign-organization-help"
+      onChange={editor.setField}
+      maxLength={ORGANIZATION_NAME_LIMIT}
+      placeholder="Например, Ghost VPN"
+      {...inputProps(editor, 'organizationName')}
+    />
+    <span id="campaign-organization-help" className={ui.hint}>
+      Креаторы увидят это название на баннере и в карточке оффера. Если оставить поле пустым,
+      покажем компанию из профиля или ник заказчика.
+    </span>
+    <FieldError>{editor.errors.organizationName}</FieldError>
+  </div>
+);
+
 export const BriefFields = ({ editor }) => {
-  const { form, errors, photoPreview, uploadProgress, materialProgress, materialsFull, link } = editor;
+  const { form, errors, photoPreview, uploadProgress } = editor;
   return (
     <>
       <div className={styles.field}>
@@ -415,28 +443,34 @@ export const BriefFields = ({ editor }) => {
           type="text"
           onChange={editor.setField}
           maxLength={255}
-          placeholder="Например, «Город в твоём ритме»"
+          placeholder={form.brandAccounts ? 'Название бренда или проекта' : 'Например, «Город в твоём ритме»'}
           {...inputProps(editor, 'title')}
         />
         <FieldError>{errors.title}</FieldError>
       </div>
 
+      <OrganizationField editor={editor} />
+
       <TopicField editor={editor} />
 
       <div className={styles.field}>
         <FieldLabel field="description" htmlFor="campaign-description">
-          Описание и требования
+          {form.brandAccounts ? 'Задача для креаторов' : 'Описание оффера'}
         </FieldLabel>
         <textarea
           id="campaign-description"
           onChange={editor.setField}
           rows={6}
-          placeholder="Опишите результат и обязательные детали. Оставьте креатору пространство для идеи."
+          placeholder={form.brandAccounts
+            ? 'Расскажите, от чьего имени вести аккаунт, что публиковать и как часто.'
+            : 'Расскажите о продукте и задаче. Обязательные правила добавьте отдельными пунктами ниже.'}
           {...inputProps(editor, 'description')}
           className={ui.textarea}
         />
         <FieldError>{errors.description}</FieldError>
       </div>
+
+      <CreatorRulesEditor editor={editor} />
 
       <div className={styles.field}>
         <FieldLabel field="photoKey">Обложка</FieldLabel>
@@ -475,29 +509,80 @@ export const BriefFields = ({ editor }) => {
         </div>
       </div>
 
-      <div className={styles.field}>
-        <FieldLabel field="materials">Бриф и материалы</FieldLabel>
+      {!form.brandAccounts && <MaterialFields editor={editor}/>}
+    </>
+  );
+};
+
+export const MaterialFields = ({ editor, profiles = [], disabled = false }) => {
+  const { form, materialProgress, materialsFull, link } = editor;
+  const brand = form.brandAccounts;
+  const folder = brand ? editor.materialFolder : '';
+  const many = profiles.length > 50;
+  const byId = new Map(profiles.map(item => [item.id, item]));
+  const folders = [
+    { id: '', label: 'Общие инструкции' },
+    ...(many ? profiles.filter(item => item.id === folder) : profiles).map(item => ({ id: item.id, label: profileLabel(item, profiles) })),
+  ];
+  const visible = brand ? form.materials.filter(item => (item.characterId || '') === folder) : form.materials;
+  const active = folders.find(item => item.id === folder);
+  const locked = materialProgress !== null || (brand && (disabled || editor.saving || !active));
+  return (
+      <div className={brand ? styles.folderFields : styles.field}>
+        {brand ? <>
+          <h3>Материалы по папкам</h3>
+          <p className={ui.hint}>Выберите общую папку или папку персонажа. Файлы и ссылки доступны всем креаторам после входа.</p>
+          <div className={ui.chips} role="group" aria-label="Папки материалов">
+            {many && <ProfileSearch label="Найти папку персонажа" profiles={profiles} byId={byId} value={folder}
+              disabled={disabled || editor.busy} onSelect={editor.setMaterialFolder}
+              placeholder="Найти папку персонажа" clearText="Общие инструкции"/>}
+            {(many ? folders.slice(0, 1) : folders).map(item => (
+              <button key={item.id} type="button" className={folder === item.id ? ui.chipActive : ui.chip}
+                disabled={disabled || editor.busy} aria-pressed={folder === item.id}
+                onClick={() => editor.setMaterialFolder(item.id)}>
+                <Icon name="folder" size={16} />
+                {item.label} · {form.materials.filter(m => (m.characterId || '') === item.id).length}
+              </button>
+            ))}
+          </div>
+          {!profiles.length && <span className={ui.hint}>Чтобы появилась отдельная папка, добавьте профиль выше.</span>}
+          <span className={ui.label} aria-live="polite">{active ? 'Добавить в папку «' + active.label + '»' : 'Выберите доступную папку'}</span>
+        </> : <FieldLabel field="materials">Бриф и материалы</FieldLabel>}
         <span className={ui.hint}>
-          PDF, изображения, архив до 100 МБ или ссылка. Всего до {MATERIALS_MAX} материалов.
+          PDF, изображения, архив до 100 МБ или ссылка. {brand ? 'На всю кампанию' : 'Всего'} до {MATERIALS_MAX} материалов.
         </span>
         <MaterialList
-          materials={form.materials}
-          onRemove={editor.removeMaterial}
-          className={styles.materials}
+          materials={visible}
+          onRemove={locked ? undefined : index => editor.removeMaterial(form.materials.indexOf(visible[index]))}
+          renderFolder={brand ? material => many ? (
+            <ProfileSearch label={'Переместить материал «' + material.title + '»'} profiles={profiles} byId={byId}
+              placeholder="Переместить…" value="" clearText="Переместить в общие инструкции" disabled={locked}
+              onSelect={id => editor.moveMaterial(form.materials.indexOf(material), id)}/>
+          ) : profiles.length > 0 && (
+            <select className={styles.moveFolder} value={folder} disabled={locked}
+              aria-label={'Переместить материал «' + material.title + '»'}
+              onChange={event => editor.moveMaterial(form.materials.indexOf(material), event.target.value)}>
+              {folders.map(item => <option key={item.id} value={item.id}>
+                {item.id === folder ? 'Переместить…' : item.label}
+              </option>)}
+            </select>
+          ) : undefined}
+          className={brand ? styles.folderFiles : styles.materials}
         />
         <div className={styles.materialAdd}>
           <label
             className={`${ui.btnSecondary} ${styles.fileBtn} ${
-              materialProgress !== null || materialsFull ? styles.fileBtnBusy : ''
+              locked || materialsFull ? styles.fileBtnBusy : ''
             }`}
           >
             <Icon name="file" size={16} />
             {materialProgress !== null ? `Загрузка ${materialProgress}%` : 'Файл'}
             <input
               type="file"
+              aria-label={brand ? 'Добавить файл в папку' : undefined}
               onChange={editor.handleMaterialChange}
               className={styles.fileInput}
-              disabled={materialProgress !== null || materialsFull}
+              disabled={locked || materialsFull}
             />
           </label>
           <input
@@ -511,7 +596,7 @@ export const BriefFields = ({ editor }) => {
             maxLength={2048}
             autoComplete="off"
             placeholder="Ссылка на материалы"
-            disabled={materialsFull}
+            disabled={locked || materialsFull}
           />
           <input
             type="text"
@@ -523,21 +608,27 @@ export const BriefFields = ({ editor }) => {
             maxLength={255}
             autoComplete="off"
             placeholder="Подпись"
-            disabled={materialsFull}
+            disabled={locked || materialsFull}
           />
           <button
             type="button"
             className={ui.btnSecondary}
             onClick={editor.handleAddLink}
-            disabled={materialsFull}
+            disabled={locked || materialsFull}
           >
             Добавить ссылку
           </button>
         </div>
         <FieldError>{editor.linkError}</FieldError>
       </div>
-    </>
   );
+};
+
+const EditContent = ({ editor }) => {
+  const state = useBrand(editor.campaign.id);
+  if (!state.view) return state.error ? <p role="alert" className={ui.errorBanner}>{state.error}
+    <button type="button" className={ui.btnSecondary} onClick={state.reload}>Повторить</button></p> : <p>Загружаем папки…</p>;
+  return <MaterialFields editor={editor} profiles={state.view.characters}/>;
 };
 
 export const TermsFields = ({ editor }) => {
@@ -569,7 +660,9 @@ export const TermsFields = ({ editor }) => {
           })}
         </div>
         <FieldError>{errors.platforms}</FieldError>
-        <span className={ui.hint}>Креатор сможет подать ролик только с выбранных площадок.</span>
+        <span className={ui.hint}>{form.brandAccounts
+          ? 'Креатор может опубликовать один ролик на нескольких выбранных площадках. Для оплаты он выберет одну публикацию.'
+          : 'Креатор сможет подать ролик только с выбранных площадок.'}</span>
       </div>
 
       <div className={styles.field}>
@@ -671,7 +764,7 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
 
   return (
     <>
-    <div className={styles.field}>
+    {form.brandAccounts ? <p className={ui.hint}>Бренд-аккаунты · За каждый готовый ролик оплачиваются просмотры одной выбранной публикации. Лимит выплаты и бонус можно настроить {editor.campaign.status === 'DRAFT' ? 'на шаге «Запуск»' : 'в разделе «Бренд-аккаунты» → «Условия»'}.</p> : <div className={styles.field}>
       <span className={ui.label}>Как платить за просмотры</span>
       <div className={ui.chips} role="radiogroup" aria-label="Как платить за просмотры">
         {PAYMENT_MODELS.map((model) => {
@@ -697,7 +790,7 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
           : 'Креатор подаёт ролик, когда он набрал просмотры: они фиксируются один раз, на момент подачи, и после неё не обновляются.'}
         {launched && campaign.applicationsCount > 0 ? ' Способ оплаты не поменять: по кампании уже есть отклики.' : ''}
       </span>
-    </div>
+    </div>}
     {hasContentRates(form) && <ContentRatesField editor={editor} snapshot={snapshot} />}
     <div className={styles.fieldGrid}>
       {!hasContentRates(form) && (
@@ -780,7 +873,11 @@ export const BudgetFields = ({ editor, onOpenWallet }) => {
         </FieldLabel>
         <IntInput editor={editor} id="campaign-min-paid" name="minPaidViews" />
         <FieldError>{errors.minPaidViews}</FieldError>
-              {/(?:минимальное количество просмотров|минимум просмотров|от)\s*[—:-]?\s*(\d[\d \u00a0\u202f]*)(?=\s*просмотр|\.|$)/im.test(form.description || "") && (() => { const match=/(?:минимальное количество просмотров|минимум просмотров)\s*[—:-]?\s*(\d[\d \u00a0\u202f]*)/i.exec(form.description || ""); return match && Number(match[1].replace(/\s/g,"")) !== Number(String(form.minPaidViews || 1).replace(/\s/g,"")) ? <span role="alert" className={ui.hintWarn}>В описании другой минимум просмотров. Исправьте текст брифа. Для расчёта используется значение этого поля.</span> : null; })()}
+              {minimumConflict(form) && (
+                <span role="alert" className={ui.hintWarn}>
+                  В описании или правилах другой минимум просмотров. Для расчёта используется значение этого поля.
+                </span>
+              )}
         <span className={ui.hint}>
           Если ролик набрал меньше, он не оплачивается. Оставьте поле пустым, чтобы платить с первого просмотра.
         </span>
@@ -954,6 +1051,7 @@ const SnapshotFields = ({ editor }) => {
 
 export const STEP_FIELDS = {
   brief: BriefFields,
+  content: EditContent,
   terms: TermsFields,
   budget: BudgetFields,
 };

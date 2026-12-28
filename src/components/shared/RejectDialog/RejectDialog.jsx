@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Icon from '../Icon/Icon';
 import FieldError from '../FieldError/FieldError';
 import ui from '../../../shared/ui.module.css';
-import styles from './RejectDialog.module.css';
+import styles from '../ModerationDialog.module.css';
 
 const REASON_LIMIT = 2000;
 

@@ -1,3 +1,5 @@
+import { campaignOrganization } from '../../shared/campaignOrganization.mjs';
+import CreatorRules, { isRuleFact } from '../shared/CreatorRules/CreatorRules';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -152,6 +154,7 @@ const CampaignPage = () => {
   }, [isCreator, publicId]);
 
   const handleTake = async () => {
+    if (campaign?.brandAccounts) return;
     setTaking(true);
     try {
       if (isSnapshot(campaign)) {
@@ -197,11 +200,11 @@ const CampaignPage = () => {
     );
   }
 
-  const customer = campaign.customerCompany || campaign.customerName || 'Заказчик';
+  const customer = campaignOrganization(campaign);
   const platforms = Array.isArray(campaign.platforms) ? campaign.platforms : [];
   const region = campaign.viewRegion || DEFAULT_VIEW_REGION;
   const materials = Array.isArray(campaign.materials) ? campaign.materials : [];
-  const requirements = campaignRequirements(campaign);
+  const requirements = campaignRequirements(campaign).filter((fact) => !isRuleFact(fact));
   const availability = campaignAvailability(campaign);
   const { percent } = budgetProgress(campaign);
   const applyPath = `/campaigns/${publicId}/apply`;
@@ -239,7 +242,11 @@ const CampaignPage = () => {
     },
   ];
 
-  const steps = snapshot ? snapshotSteps : [
+  const steps = campaign.brandAccounts ? [
+    { title: 'Выберите профиль бренда', text: 'Оформите отдельный аккаунт в соцсети по примерам бренда. Рекламодатель загружает готовые ролики. Их наличие видно в профиле. Аккаунт остаётся у вас.' },
+    { title: 'Забронируйте ролик на 24 часа', text: 'Отметьте площадки и прикрепите ссылки на публикации. Одновременно можно держать до трёх броней без подтверждённых ссылок. Ограничения на число публикаций в сутки нет.' },
+    { title: 'Подайте одну ссылку на оплату', text: 'Выберите одну публикацию и зафиксируйте просмотры до истечения семи суток с её выхода. Без подачи начисления не будет.' },
+  ] : snapshot ? snapshotSteps : [
     {
       title: 'Снять ролик по брифу',
       text: [
@@ -268,7 +275,7 @@ const CampaignPage = () => {
       const from = encodeURIComponent(`/campaigns/${publicId}`);
       return (
         <Link to={`/login?from=${from}`} className={size}>
-          Войти и откликнуться
+          {campaign.brandAccounts ? 'Войти и посмотреть профили' : 'Войти и откликнуться'}
         </Link>
       );
     }
@@ -278,6 +285,11 @@ const CampaignPage = () => {
           В личный кабинет
         </Link>
       );
+    }
+    if (campaign.brandAccounts) {
+      return <Link to={'/app/applications?brand=' + campaign.id + (availability.open ? '' : '&jobs=1')} className={size}>
+        {availability.open ? 'Выбрать профиль' : 'Мои задания'}
+      </Link>;
     }
     if (!availability.open) {
       return (
@@ -301,9 +313,11 @@ const CampaignPage = () => {
   };
 
   const ctaNote = !authorized
-    ? 'Откликаются креаторы. Для регистрации пароль не нужен.'
+    ? campaign.brandAccounts ? 'Используйте свою учётную запись Offer. Для публикации нужен отдельный аккаунт в соцсети.' : 'Откликаются креаторы. Для регистрации пароль не нужен.'
     : !isCreator
       ? `Вы вошли как ${role === 'CUSTOMER' ? 'рекламодатель' : 'администратор'}. Отклики оставляют креаторы.`
+      : campaign.brandAccounts
+        ? 'Участие без отбора. Все задания доступны в «Моих работах» и основном боте.'
       : workInProgress
         ? 'Оффер уже у вас в работе. Перед отправкой ссылки сверьтесь с условиями оффера.'
         : 'Ссылку на ролик пришлёте позже — оффер сохранится в «Моих работах».';
@@ -314,50 +328,17 @@ const CampaignPage = () => {
         <Icon name="arrowLeft" size={16} /> К офферам
       </Link>
 
-      <header className={ui.pageHead}>
-        <div className={ui.pageHeadMain}>
-          <h1 className={ui.title}>{campaign.title}</h1>
-          <p className={styles.crumbs}>
-            Офферы{customer === 'Заказчик' ? '' : ' / ' + customer}
-            {!isWorldRegion(region) ? ` / ${viewRegionLabel(region)}` : ''}
-          </p>
-        </div>
-        <div className={ui.pageHeadActions}>{renderCta()}</div>
-      </header>
-
-      <section className={styles.hero}>
-        <div className={styles.heroBody}>
-          <span className={styles.heroKicker} data-open={availability.open}>{availability.label}</span>
-          <h2 className={styles.heroTitle}>
-            {hasContentRates(campaign)
-              ? campaignRateLabel(campaign)
-              : snapshot && fullRate(rates) > rates.base
-              ? `До ${formatRubles(fullRate(rates))}`
-              : formatRubles(campaign.ratePerThousandKopecks)}
-            <span className={styles.heroTitleUnit}>за 1&nbsp;000&nbsp;просмотров</span>
-          </h2>
-          <p className={styles.heroText}>
-            {snapshot ? 'Просмотры фиксируются при подаче работы.' : 'Просмотры фиксируются один раз при подаче.'}
-            {hasContentRates(campaign) && ' Ставка зависит от тематики.'}
-          </p>
-        </div>
+      <header className={styles.offerHeading}>
         {campaign.photoUrl && (
-          <div className={styles.heroMedia}>
-            <CoverImage src={campaign.photoUrl} alt={campaign.title} />
+          <div className={styles.cover}>
+            <CoverImage src={campaign.photoUrl} alt="" />
           </div>
         )}
-      </section>
-
-      <h2 className={styles.factTitle}>Условия в настройках оффера</h2>
-      <div className={styles.facts}>
-        {campaign.minPaidViews > 0 && <div>Минимум для оплаты<strong>{formatViews(campaign.minPaidViews)} просм.</strong></div>}
-        {campaign.maxPaidViews > 0 && <div>Лимит за ролик<strong>{formatViews(campaign.maxPaidViews)} просм.</strong></div>}
-        {campaign.minVideoSeconds > 0 && <div>Длина ролика<strong>от {formatSeconds(campaign.minVideoSeconds)}</strong></div>}
-      </div>
-      {region === 'CIS' && <p className={styles.region}><b>Регион просмотров — {viewRegionLabel(region)}.</b> {viewRegionHint(region)}</p>}
-      <div className={styles.columns}>
-        <section className={ui.card}>
+        <div className={styles.headingBody}>
+          <h1 className={ui.title}>{campaign.title}</h1>
+          {customer && <p className={styles.crumbs}>{customer}</p>}
           <div className={ui.chips}>
+            {campaign.brandAccounts && <span className={ui.chipSuccess}>Бренд-аккаунты · готовый контент</span>}
             {platforms.map((platform) => (
               <span key={platform} className={ui.chip}>
                 <SocialIcon name={platform} className={styles.chipIcon} />
@@ -369,63 +350,71 @@ const CampaignPage = () => {
               {availability.label}
             </span>
           </div>
+        </div>
+      </header>
 
-          <h2 className={styles.blockTitle}>Бриф рекламодателя</h2>
-          {(campaign.description || '').trim().split(/\n\s*\n/).map((part, i) => {
-            const [heading, ...lines] = part.trim().split('\n');
-            return lines.length && heading.length < 82 && !/^[-•\d]/.test(heading) ? (
-              <details key={i} className={styles.fold} open={i === 0}>
-                <summary>{heading}</summary>
-                <p className={styles.description}>{lines.join('\n')}</p>
-              </details>
-            ) : <p key={i} className={styles.description}>{part}</p>;
-          })}
+      {region === 'CIS' && <p className={styles.region}><b>Регион просмотров — {viewRegionLabel(region)}.</b> {viewRegionHint(region)}</p>}
+      <div className={styles.columns}>
+        <div className={styles.mainColumn}>
+          <CreatorRules campaign={campaign} />
+          <section className={ui.card}>
+            <h2 className={styles.blockTitle}>Описание оффера</h2>
+            {(campaign.description || '').trim().split(/\n\s*\n/).map((part, i) => {
+              const [heading, ...lines] = part.trim().split('\n');
+              return lines.length && heading.length < 82 && !/^[-•\d]/.test(heading) ? (
+                <details key={i} className={styles.fold} open={i === 0}>
+                  <summary>{heading}</summary>
+                  <p className={styles.description}>{lines.join('\n')}</p>
+                </details>
+              ) : <p key={i} className={styles.description}>{part}</p>;
+            })}
 
-          <div className={ui.divider} />
+            <div className={ui.divider} />
 
-          <h2 className={styles.blockTitle}>Как сдать работу</h2>
-          <ol className={ui.steps}>
-            {steps.map((step, index) => (
-              <li key={step.title} className={ui.step}>
-                <span className={ui.stepNum}>{index + 1}</span>
-                <div>
-                  <p className={ui.stepTitle}>{step.title}</p>
-                  <p className={ui.stepText}>{step.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <div className={ui.divider} />
-
-          <h2 className={styles.blockTitle}>Материалы и требования</h2>
-          {materials.length > 0 ? (
-            <>
-              <MaterialList materials={materials} className={styles.materials} />
-              {materialsLocked && (
-                <p className={ui.hint}>
-                  Файлы и ссылки откроются после{' '}
-                  <Link to={`/login?from=${encodeURIComponent(`/campaigns/${publicId}`)}`}>входа</Link>.
-                </p>
-              )}
-            </>
-          ) : (
-            <p className={ui.message}>Бренд не прикладывал материалы. Ориентируйтесь на описание.</p>
-          )}
-          {requirements.length > 0 && (
-            <dl className={styles.requirements}>
-              {requirements.map((row) => (
-                <div key={row.key} className={styles.requirement}>
-                  <dt>{row.label}</dt>
-                  <dd>
-                    {row.value}
-                    {row.hint && <span className={styles.requirementHint}>{row.hint}</span>}
-                  </dd>
-                </div>
+            <h2 className={styles.blockTitle}>Как сдать работу</h2>
+            <ol className={ui.steps}>
+              {steps.map((step, index) => (
+                <li key={step.title} className={ui.step}>
+                  <span className={ui.stepNum}>{index + 1}</span>
+                  <div>
+                    <p className={ui.stepTitle}>{step.title}</p>
+                    <p className={ui.stepText}>{step.text}</p>
+                  </div>
+                </li>
               ))}
-            </dl>
-          )}
-        </section>
+            </ol>
+
+            <div className={ui.divider} />
+
+            <h2 className={styles.blockTitle}>Материалы и условия</h2>
+            {materials.length > 0 ? (
+              <>
+                <MaterialList materials={materials} className={styles.materials} />
+                {materialsLocked && (
+                  <p className={ui.hint}>
+                    Файлы и ссылки откроются после{' '}
+                    <Link to={`/login?from=${encodeURIComponent(`/campaigns/${publicId}`)}`}>входа</Link>.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className={ui.message}>{campaign.brandAccounts ? 'Рекламодатель добавляет аватары, примеры оформления и готовые ролики в профили бренда. Наличие роликов видно после входа.' : 'Бренд не прикладывал материалы. Ориентируйтесь на описание.'}</p>
+            )}
+            {requirements.length > 0 && (
+              <dl className={styles.requirements}>
+                {requirements.map((row) => (
+                  <div key={row.key} className={styles.requirement}>
+                    <dt>{row.label}</dt>
+                    <dd>
+                      {row.value}
+                      {row.hint && <span className={styles.requirementHint}>{row.hint}</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
+        </div>
 
         <aside className={styles.aside}>
           <section className={ui.card}>
@@ -438,6 +427,7 @@ const CampaignPage = () => {
             <p className={styles.rateUnit}>
               за 1 000 {snapshot ? 'просмотров на момент подачи' : 'подтверждённых просмотров'}
             </p>
+            {campaign.brandAccounts && <p className={styles.ctaNote}>Это общая ставка. У каждого профиля могут быть свои условия. Перед бронированием проверьте ставку и максимум за ролик.</p>}
             {hasContentRates(campaign) && (
               <>
                 <div className={ui.divider} />
@@ -500,7 +490,7 @@ const CampaignPage = () => {
                 <span className={ui.kvValue}>{formatDay(campaign.endsAt)}</span>
               </div>
             )}
-            {campaign.applicationsCount != null && (
+            {!campaign.brandAccounts && campaign.applicationsCount != null && (
               <div className={ui.kv}>
                 <span className={ui.kvKey}>Откликов</span>
                 <span className={ui.kvValue}>{campaign.applicationsCount}</span>
@@ -518,14 +508,26 @@ const CampaignPage = () => {
             <p className={styles.ctaNote}>{ctaNote}</p>
           </section>
 
-          <SegmentComparison publicId={publicId} />
+          {!campaign.brandAccounts && <SegmentComparison publicId={publicId} />}
         </aside>
+      </div>
+
+      <div className={styles.mobileDock} data-account={authorized}>
+        <div>
+          <strong>{hasContentRates(campaign)
+            ? campaignRateLabel(campaign)
+            : snapshot && fullRate(rates) > rates.base
+              ? `До ${formatRubles(fullRate(rates))}`
+              : formatRubles(campaign.ratePerThousandKopecks)}</strong>
+          <span>за 1 000 просмотров</span>
+        </div>
+        {renderCta()}
       </div>
 
       <section className={styles.bottomCta}>
         <div>
-          <p className={styles.bottomTitle}>Всё готово к первой публикации?</p>
-          <p className={styles.bottomText}>Изучите бриф и отправьте заявку на участие.</p>
+          <p className={styles.bottomTitle}>{campaign.brandAccounts ? 'Как начать работу?' : 'Всё готово к первой публикации?'}</p>
+          <p className={styles.bottomText}>{campaign.brandAccounts ? 'Проверьте доступность готовых роликов в профилях бренда.' : 'Изучите бриф и отправьте заявку на участие.'}</p>
         </div>
         {renderCta()}
       </section>

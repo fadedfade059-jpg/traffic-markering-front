@@ -74,6 +74,11 @@ export default defineConfig(({ mode }) => {
   const tiktokCode = process.env.TIKTOK_SITE_VERIFICATION || env.TIKTOK_SITE_VERIFICATION || '';
 
   return {
+    // On Windows a case-insensitive lookup can select a similarly named .mjs
+    // helper for an extensionless component import. Linux keeps Vite defaults.
+    ...(process.platform === 'win32' && {
+      resolve: { extensions: ['.jsx', '.mjs', '.js', '.mts', '.ts', '.tsx', '.json'] },
+    }),
     plugins: [react(), markdownPages(), tiktokSiteVerification(tiktokCode)],
     server: {
       // 0.0.0.0 — чтобы дев-сервер был виден из докера и с телефона в той же сети

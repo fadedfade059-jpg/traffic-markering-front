@@ -1,3 +1,4 @@
+import { campaignOrganization } from '../../../shared/campaignOrganization.mjs';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import CoverImage from '../CoverImage/CoverImage';
@@ -58,8 +59,10 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
   const bonusRate =
     bonusOf(campaign, campaign.offersLink, campaign.linkBonusPerThousandKopecks) +
     bonusOf(campaign, campaign.offersPromo, campaign.promoBonusPerThousandKopecks);
-  const task = campaign.description?.split(/\n+/).map((s) => s.trim()).find((s) => s && !/^(?:привет|приглашаем|добро пожаловать)/i.test(s));
-  const customer = campaign.customerCompany || campaign.customerName || 'Заказчик';
+  const task = campaign.brandAccounts
+    ? 'Выберите профиль бренда и публикуйте готовый контент в отдельном аккаунте.'
+    : campaign.description?.split(/\n+/).map((s) => s.trim()).find((s) => s && !/^(?:привет|приглашаем|добро пожаловать)/i.test(s));
+  const customer = campaignOrganization(campaign);
   const target = to || `/campaigns/${campaign.publicId}`;
   const platforms = Array.isArray(campaign.platforms) ? campaign.platforms : [];
   const region = campaign.viewRegion || DEFAULT_VIEW_REGION;
@@ -69,6 +72,12 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
   return (
     <Link to={target} state={boardSearch ? { boardSearch } : undefined} className={styles.card}>
       <div className={styles.body}>
+        {campaign.brandAccounts && (
+          <span className={styles.ready}>
+            <Icon name="play" size={14} strokeWidth={2.5} />
+            Готовый контент
+          </span>
+        )}
         <div className={styles.artRow}>
           {campaign.photoUrl && <div className={styles.photo}><CoverImage src={campaign.photoUrl} /></div>}
           <div className={styles.info}>
@@ -82,7 +91,7 @@ const CampaignCard = ({ campaign, application, to, index, boardSearch }) => {
               {index != null && (
                 <span className={styles.num}>Оффер {String(index + 1).padStart(2, '0')}</span>
               )}
-              {customer !== 'Заказчик' && <span className={styles.customer}>{customer}</span>}
+              {customer && <span className={styles.customer}>{customer}</span>}
             </p>
             <h3 className={styles.title}>{campaign.title}</h3>
             <p className={styles.task}>{task || (campaign.paymentModel === 'SNAPSHOT' ? 'Опубликуйте ролик и зафиксируйте просмотры при подаче.' : campaign.materialsCount > 0 ? 'Снимите ролик по брифу с материалами бренда.' : 'Опубликуйте ролик по брифу и отправьте ссылку.')}</p>

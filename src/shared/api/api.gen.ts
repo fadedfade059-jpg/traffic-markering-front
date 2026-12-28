@@ -305,6 +305,7 @@ export interface CampaignContentRateDTO {
 
 /** Создание/обновление объявления. Черновик можно сохранять частично: пустые поля остаются незаполненными. Запустить объявление можно, только когда заполнены заголовок, описание, фотография, тематика, площадки, ставка и бюджет */
 export interface CampaignCreateUpdateRequestDTO {
+  brandAccounts?: boolean;
   /**
    * Заголовок объявления; обязателен для запуска
    * @minLength 0
@@ -312,8 +313,18 @@ export interface CampaignCreateUpdateRequestDTO {
    * @example "Обзор приложения для доставки еды"
    */
   title?: string;
+  /**
+   * Публичное название организации для этого оффера. При обновлении null сохраняет название, пустая строка сбрасывает его
+   * @maxLength 100
+   */
+  organizationName?: string;
   /** Что нужно снять: формат, хронометраж, требования; обязательно для запуска */
   description?: string;
+  /**
+   * Правила для креаторов по порядку. При обновлении null сохраняет список, [] очищает
+   * @maxItems 20
+   */
+  creatorRules?: string[];
   /**
    * Ключ загруженной фотографии из /api/files/campaign-photo/presign; обязателен для запуска
    * @minLength 0
@@ -457,6 +468,8 @@ export interface CampaignCreateUpdateRequestDTO {
 
 /** Материал для креатора: загруженный файл или ссылка */
 export interface CampaignMaterialRequestDTO {
+  /** Папка персонажа, null для общих материалов. */
+  characterId?: string | null;
   /**
    * FILE — файл из /api/files/campaign-material/presign, LINK — внешняя ссылка
    * @example "LINK"
@@ -499,12 +512,20 @@ export interface CampaignMaterialRequestDTO {
 
 /** Объявление целиком: карточка заказчика и публичная страница */
 export interface CampaignDTO {
+  brandAccounts?: boolean;
   /** @format uuid */
   id?: string;
   /** Короткий номер для публичных ссылок */
   publicId?: string;
   title?: string;
+  /**
+   * Публичное название организации для этого оффера
+   * @maxLength 100
+   */
+  organizationName?: string;
   description?: string;
+  /** Публичные правила для креаторов в порядке показа */
+  creatorRules?: string[];
   /** Временная ссылка на фотографию; null — фото не загружено */
   photoUrl?: string;
   /** Ключ фотографии в хранилище; отправляется обратно при обновлении */
@@ -642,6 +663,8 @@ export interface CampaignDTO {
 
 /** Материал для креатора: файл со временной ссылкой на скачивание или внешняя ссылка */
 export interface CampaignMaterialDTO {
+  characterId?: string | null;
+  characterName?: string | null;
   /** FILE или LINK */
   kind?: string;
   /** Подпись: имя файла или название ссылки */
@@ -689,6 +712,8 @@ export interface ApplicationVideoRequestDTO {
 
 /** Отклик креатора: и в списке заказчика, и в списке креатора */
 export interface ApplicationDTO {
+  brandTaskId?: string;
+  brandBonusKopecks?: number;
   /** @format uuid */
   id?: string;
   /** Короткий номер отклика */
@@ -776,6 +801,13 @@ export interface ApplicationDTO {
   moderatedByName?: string;
   /** Причина отказа; есть только у REJECTED */
   rejectionReason?: string;
+  /**
+   * На сколько процентов снижена выплата (1–99), иначе null
+   * @format int32
+   */
+  payoutReductionPercent?: number;
+  /** Причина снижения для креатора */
+  payoutReductionReason?: string;
   /** Как платит объявление: CONTINUOUS или SNAPSHOT («ссылка и промокод») */
   paymentModel?: string;
   /** Условия и состояние работы «ссылка и промокод»: ставки, снимок при подаче, материалы, надбавки */
@@ -937,6 +969,16 @@ export interface PlacementProofRequestDTO {
   proofUrl?: string;
 }
 
+/** Внутренняя памятка по проверке роликов объявления */
+export interface ModerationMemoDTO {
+  /**
+   * Краткие правила для менеджера. Пустая строка или null очищает памятку
+   * @minLength 0
+   * @maxLength 500
+   */
+  memo: string;
+}
+
 /** Заявка заказчика на пополнение: сколько он собирается перевести */
 export interface TopUpCreateRequestDTO {
   /**
@@ -949,7 +991,7 @@ export interface TopUpCreateRequestDTO {
 
 /** Одна сторона движения денег: откуда они ушли или куда пришли */
 export interface FlowPointDTO {
-  /** EXTERNAL, CUSTOMER_WALLET, CAMPAIGN, CREATOR_WALLET, TRON, PARTNER_PROGRAM или ADMIN */
+  /** EXTERNAL, CUSTOMER_WALLET, CAMPAIGN, CREATOR_WALLET, TRON, BEP20, TON, PARTNER_PROGRAM или ADMIN */
   kind?: string;
   /**
    * Подпись для человека
@@ -973,7 +1015,7 @@ export interface FlowPointDTO {
 export interface OperationDetailDTO {
   /** Операция по кошельку; сумма со знаком относительно свободных средств */
   transaction?: WalletTransactionDTO;
-  /** Перевод вне платформы по операции: адрес TRON, номер транзакции, скриншоты, кто и когда */
+  /** Перевод вне платформы по операции: сеть и адрес, номер транзакции, скриншоты, кто и когда */
   transfer?: TransferDTO;
 }
 
@@ -983,10 +1025,18 @@ export interface ProofDTO {
   url?: string;
 }
 
-/** Перевод вне платформы по операции: адрес TRON, номер транзакции, скриншоты, кто и когда */
+/** Перевод вне платформы по операции: сеть и адрес, номер транзакции, скриншоты, кто и когда */
 export interface TransferDTO {
-  /** Адрес кошелька TRON, куда ушли USDT; null для пополнения */
+  /** Адрес для старых клиентов, заполнен только для TRC-20 */
   tronAddress?: string;
+  network?: "TRC20" | "BEP20" | "TON";
+  /** Адрес назначения в выбранной сети */
+  walletAddress?: string;
+  /**
+   * Сбор за вывод на момент подачи в центах
+   * @format int64
+   */
+  networkFeeKopecks?: number;
   /** Курс USDT/USD, зафиксированный при создании заявки (1); null у заявок, созданных до фиксации курса */
   usdtRate?: number;
   /**
@@ -995,11 +1045,11 @@ export interface TransferDTO {
    */
   commissionKopecks?: number;
   /**
-   * Сколько в долларах уходит переводом USDT: у пополнения сумма с комиссией, у выводов — за вычетом комиссии
+   * Сумма перевода в центах с учётом всех комиссий
    * @format int64
    */
   transferKopecks?: number;
-  /** Номер (хеш) транзакции в сети TRON */
+  /** Идентификатор транзакции в выбранной сети */
   txId?: string;
   /** Комментарий финансиста */
   financeComment?: string;
@@ -1016,6 +1066,15 @@ export interface TransferDTO {
   ownerId?: number;
   ownerName?: string;
   ownerEmail?: string;
+  /** @format int64 */
+  claimedById?: number;
+  claimedByName?: string;
+  claimedAt?: string;
+  trial?: boolean;
+  /** Самое раннее одобрение ролика в выплате, ISO-8601 */
+  approvedAt?: string;
+  /** Крайний срок отправки выплаты креатору, ISO-8601 */
+  dueAt?: string;
   sentAt?: string;
   confirmedAt?: string;
   closedAt?: string;
@@ -1090,6 +1149,62 @@ export interface TopUpPaidRequestDTO {
    * @minItems 0
    */
   proofKeys: string[];
+}
+
+/** Проверка отправки и приёмки видео без создания оплачиваемого отклика */
+export interface ModerationTrialRequest {
+  /**
+   * @minLength 0
+   * @maxLength 64
+   */
+  moderatorUsername: string;
+  /**
+   * @minLength 0
+   * @maxLength 1024
+   */
+  videoUrl: string;
+  /**
+   * Без оффера используем тестовую ставку 1 $ за 1 000 просмотров
+   * @format uuid
+   */
+  campaignId?: string;
+  /**
+   * @minLength 0
+   * @maxLength 64
+   */
+  contentTopic?: string;
+  /**
+   * Не задано — попытаться получить просмотры с площадки
+   * @format int64
+   * @min 0
+   * @max 10000000000
+   */
+  views?: number;
+  /**
+   * @minLength 0
+   * @maxLength 1024
+   */
+  statsRecordingKey?: string;
+}
+
+/** Статус тестовой заявки. Все суммы расчётные, деньги не перемещаются */
+export interface ModerationTrialDTO {
+  /** @format int64 */
+  id?: number;
+  publicId?: string;
+  moderatorUsername?: string;
+  campaignTitle?: string;
+  videoUrl?: string;
+  /** @format int64 */
+  views?: number;
+  /** @format int64 */
+  payoutKopecks?: number;
+  status?: string;
+  /** @format int32 */
+  payoutReductionPercent?: number;
+  reason?: string;
+  /** @format date-time */
+  createdAt?: string;
 }
 
 export interface StudioPresignRequestDTO {
@@ -1295,6 +1410,11 @@ export interface SocialAuthorizeResponseDTO {
   authorizationUrl?: string;
 }
 
+export interface TrafficVisitRequest {
+  /** @format uuid */
+  eventId: string;
+}
+
 /** Запрос ссылки на прямую загрузку файла в хранилище */
 export interface PresignUploadRequestDTO {
   /**
@@ -1408,10 +1528,15 @@ export interface PartnerRewardDTO {
   createdAt?: string;
 }
 
+export interface PayoutReleaseRequestDTO {
+  /** @format date-time */
+  claimedAt: string;
+}
+
 /** Финансист отметил, что USDT отправлены: номер транзакции и скриншоты */
 export interface TransferSentRequestDTO {
   /**
-   * Номер (хеш) транзакции в сети TRON
+   * Номер (хеш) транзакции в выбранной сети
    * @minLength 0
    * @maxLength 255
    * @example "7c1e0f…9a2b"
@@ -1430,6 +1555,11 @@ export interface TransferSentRequestDTO {
    * @example "https://tronscan.org/#/transaction/…"
    */
   comment?: string;
+  /**
+   * Момент взятия заявки из карточки без округления
+   * @format date-time
+   */
+  claimedAt: string;
 }
 
 /** Отклонение операции: деньги возвращаются туда, откуда ушли */
@@ -1441,6 +1571,10 @@ export interface TransferRejectRequestDTO {
    * @example "Адрес не похож на TRC-20, уточните кошелёк"
    */
   reason: string;
+}
+
+export interface PayoutTrialRequestDTO {
+  network: "TRC20" | "BEP20" | "TON";
 }
 
 /** Вывод из кошелька заказчика: USDT уже отправлены, финансист прикладывает документы */
@@ -1480,7 +1614,7 @@ export interface WalletOperationRequestDTO {
   comment?: string;
 }
 
-/** Заявка креатора на вывод USDT (TRC-20) */
+/** Заявка креатора на вывод USDT */
 export interface PayoutCreateRequestDTO {
   /**
    * Сколько вывести, в центах; не больше доступного
@@ -1488,13 +1622,20 @@ export interface PayoutCreateRequestDTO {
    * @example 300000
    */
   amountKopecks: number;
+  network: "TRC20" | "BEP20" | "TON";
   /**
-   * Адрес кошелька TRON (TRC-20): начинается с T, 34 символа
+   * Адрес в выбранной сети USDT
    * @minLength 0
    * @maxLength 64
    * @example "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"
    */
-  tronAddress: string;
+  walletAddress: string;
+  /**
+   * Сумма к получению после обеих комиссий в центах, показанная креатору
+   * @format int64
+   * @example 269450
+   */
+  expectedTransferKopecks: number;
 }
 
 /** Новая тематика, если подходящей не нашлось */
@@ -1575,6 +1716,8 @@ export interface TelegramWebAppRequestDTO {
    */
   action?: string;
   referralCode?: string;
+  /** UUID перехода по ссылке источника. Учитывается только для новой учётки в течение 30 дней */
+  trafficEventId?: string;
 }
 
 /** Результат входа из мини-приложения Telegram */
@@ -1606,6 +1749,8 @@ export interface TelegramAuthStartRequestDTO {
    * @maxLength 64
    */
   referralCode?: string;
+  /** UUID перехода по ссылке источника. Учитывается только для новой учётки в течение 30 дней */
+  trafficEventId?: string;
 }
 
 /** Попытка входа через Telegram: ссылка в бота и секрет, по которому браузер ждёт результат */
@@ -1679,6 +1824,8 @@ export interface RegisterRequestDTO {
    * @example "K7Q2M9XA"
    */
   referralCode?: string;
+  /** UUID перехода по ссылке источника. Учитывается только для новой учётки в течение 30 дней */
+  trafficEventId?: string;
 }
 
 export interface EmailCodeDTO {
@@ -1817,11 +1964,11 @@ export interface SnapshotQuoteDTO {
    */
   views?: number;
   /**
-   * Оплачиваемые просмотры: после потолка новичка, округлены вниз до сотен
+   * Оплачиваемые просмотры: с учётом ограничений по репутации, округлены вниз до сотен
    * @format int64
    */
   billableViews?: number;
-  /** Просмотры урезаны потолком для новых креаторов */
+  /** Сработал лимит для креатора со статусом RESTRICTED */
   cappedForNewCreator?: boolean;
   /**
    * Порог оплаты объявления; null — без порога
@@ -1935,6 +2082,65 @@ export interface SnapshotQuoteDTO {
   retainUntil?: string;
 }
 
+export interface CreateTrafficLinkRequest {
+  name?: string;
+}
+
+export interface TrafficFunnel {
+  /** @format int64 */
+  creatorRegistrations?: number;
+  /** @format int64 */
+  advertiserRegistrations?: number;
+  /** @format int64 */
+  telegramCreators?: number;
+  /** @format int64 */
+  telegramAdvertisers?: number;
+  /** @format int64 */
+  returnedCreators?: number;
+  /** @format int64 */
+  returnedAdvertisers?: number;
+  /** @format int64 */
+  creatorsWithAccounts?: number;
+  /** @format int64 */
+  creatorsWithApplications?: number;
+  /** @format int64 */
+  creatorsWithVideos?: number;
+  /** @format int64 */
+  creatorsWithApprovedVideos?: number;
+  /** @format int64 */
+  submittedVideos?: number;
+  /** @format int64 */
+  approvedVideos?: number;
+  /** @format int64 */
+  videoViews?: number;
+  /** @format int64 */
+  advertisersWithCampaigns?: number;
+  /** @format int64 */
+  advertisersWithActiveCampaigns?: number;
+  /** @format int64 */
+  campaigns?: number;
+  /** @format int64 */
+  activeCampaigns?: number;
+  /** @format int64 */
+  campaignVideos?: number;
+  /** @format int64 */
+  campaignViews?: number;
+}
+
+export interface TrafficLinkDTO {
+  code?: string;
+  name?: string;
+  enabled?: boolean;
+  /** @format date-time */
+  createdAt?: string;
+  /** @format int64 */
+  totalVisits?: number;
+  /** @format int64 */
+  periodVisits?: number;
+  funnel?: TrafficFunnel;
+  telegramUrl?: string;
+}
+
 /** Отклик в очереди антифрода: сам отклик, последний замер и решение админа */
 export interface FraudApplicationDTO {
   /** Отклик креатора: и в списке заказчика, и в списке креатора */
@@ -2009,6 +2215,29 @@ export interface ViewSnapshotDTO {
   trafficSources?: Record<string, number>;
 }
 
+export interface DigestInviteDTO {
+  url?: string;
+  /** @format date-time */
+  expiresAt?: string;
+}
+
+export interface SendDigestRequest {
+  /** @format date */
+  from?: string;
+  /** @format date */
+  to?: string;
+}
+
+export interface DigestStatusDTO {
+  botUsername?: string;
+  recipient?: string;
+  pendingRecipient?: string;
+  /** @format uuid */
+  pendingId?: string;
+  /** @format date-time */
+  expiresAt?: string;
+}
+
 /** Просмотры ролика от внешнего анализатора */
 export interface ViewsUpdateRequestDTO {
   /**
@@ -2058,6 +2287,10 @@ export interface PlacementDecisionRequestDTO {
   decision: "NOT_SELECTED" | "PENDING" | "VERIFIED" | "EARNED" | "REJECTED";
   /** Причина отказа; её увидит креатор */
   reason?: string;
+}
+
+export interface SetTrafficLinkEnabledRequest {
+  enabled: boolean;
 }
 
 /** Ручная смена репутации креатора */
@@ -2188,6 +2421,23 @@ export interface OperationRowDTO {
   /** Одна сторона движения денег: откуда они ушли или куда пришли */
   destination?: FlowPointDTO;
   createdAt?: string;
+  network?: "TRC20" | "BEP20" | "TON";
+  /**
+   * Сумма к отправке после комиссий в центах
+   * @format int64
+   */
+  transferKopecks?: number;
+  /** @format int64 */
+  networkFeeKopecks?: number;
+  /** @format int64 */
+  claimedById?: number;
+  claimedByName?: string;
+  claimedAt?: string;
+  trial?: boolean;
+  /** Самое раннее одобрение ролика в выплате, ISO-8601 */
+  approvedAt?: string;
+  /** Крайний срок отправки выплаты креатору, ISO-8601 */
+  dueAt?: string;
 }
 
 /** Решение менеджера по ролику в боте модерации */
@@ -2211,8 +2461,13 @@ export interface ModerationDecisionDTO {
   moderatorLabel?: string;
   /** APPROVED или REJECTED */
   decision?: string;
-  /** Причина отказа */
+  /** Причина отказа или снижения выплаты */
   reason?: string;
+  /**
+   * Процент снижения при одобрении
+   * @format int32
+   */
+  payoutReductionPercent?: number;
   /**
    * Когда заявка пришла менеджеру
    * @format date-time
@@ -2425,11 +2680,17 @@ export interface PartnerInviteDTO {
 
 /** Карточка объявления на публичной доске */
 export interface CampaignBoardDTO {
+  brandAccounts?: boolean;
   /** @format uuid */
   id?: string;
   /** Короткий номер для публичных ссылок */
   publicId?: string;
   title?: string;
+  /**
+   * Публичное название организации для этого оффера
+   * @maxLength 100
+   */
+  organizationName?: string;
   /** Временная ссылка на фотографию; null — фото не загружено */
   photoUrl?: string;
   /**
@@ -2587,6 +2848,13 @@ export interface CampaignSegmentMetricDTO {
   higherThanPercent?: number;
 }
 
+export interface PayoutBotDTO {
+  botUsername?: string;
+  linked?: boolean;
+  trialEnabled?: boolean;
+  awaitingCode?: boolean;
+}
+
 /** Кошелёк креатора: сколько доступно к выводу и что уже было */
 export interface CreatorWalletDTO {
   /** @format int64 */
@@ -2616,7 +2884,7 @@ export interface CreatorWalletDTO {
    * @format int64
    */
   pendingKopecks?: number;
-  /** Хватает ли денег на заявку: доступно не меньше минимальной суммы вывода */
+  /** Можно подать заявку хотя бы в одной сети с учётом минимума, комиссий и ограничений */
   payoutAvailable?: boolean;
   /**
    * Минимальная сумма заявки на вывод, в центах
@@ -2629,7 +2897,16 @@ export interface CreatorWalletDTO {
    * @example 10
    */
   commissionPercent?: number;
+  /** Сети вывода и дополнительный фиксированный сбор в центах */
+  payoutNetworks?: NetworkFee[];
   updatedAt?: string;
+}
+
+/** Сети вывода и дополнительный фиксированный сбор в центах */
+export interface NetworkFee {
+  network?: "TRC20" | "BEP20" | "TON";
+  /** @format int64 */
+  networkFeeKopecks?: number;
 }
 
 /** Медианы по запущенным объявлениям площадки; пока объявлений нет — базовые значения */
@@ -2689,6 +2966,112 @@ export interface CurrentUserDTO {
   email?: string;
   /** true — войти можно только через Telegram */
   telegramOnly?: boolean;
+}
+
+/** Доступ к тестовой подаче и подключённые получатели без данных рабочих заявок */
+export interface ModerationTrialOptions {
+  allowed?: boolean;
+  botEnabled?: boolean;
+  botUsername?: string;
+  moderators?: Recipient[];
+}
+
+export interface Recipient {
+  username?: string;
+  busy?: boolean;
+}
+
+export interface CampaignRow {
+  /** @format uuid */
+  campaignId?: string;
+  title?: string;
+  status?: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED";
+  /** Ролики по времени отправки на модерацию. Статусы, просмотры и начисления на момент отчёта */
+  metrics?: VideoMetrics;
+}
+
+export interface PlatformRow {
+  platform?: "TELEGRAM" | "INSTAGRAM" | "TIKTOK" | "YOUTUBE_SHORTS";
+  /** @format int64 */
+  activeAccounts?: number;
+  /** @format int64 */
+  newAccounts?: number;
+  /** @format int64 */
+  activeOwners?: number;
+  /** Ролики по времени отправки на модерацию. Статусы, просмотры и начисления на момент отчёта */
+  metrics?: VideoMetrics;
+}
+
+export interface VideoAnalyticsDTO {
+  /** Начало периода включительно. Отсутствует для всего времени */
+  from?: string;
+  /** Конец периода не включительно */
+  to?: string;
+  timeZone?: string;
+  step?: "DAY" | "WEEK" | "MONTH";
+  /**
+   * Активные привязки сейчас в текущем режиме интеграции
+   * @format int64
+   */
+  activeAccounts?: number;
+  /**
+   * Из активных привязок впервые подключены в выбранном периоде
+   * @format int64
+   */
+  newAccounts?: number;
+  /**
+   * Уникальные владельцы активных привязок на всех площадках
+   * @format int64
+   */
+  activeOwners?: number;
+  /** @format int64 */
+  activeCampaigns?: number;
+  /** Ролики по времени отправки на модерацию. Статусы, просмотры и начисления на момент отчёта */
+  total?: VideoMetrics;
+  platforms?: PlatformRow[];
+  campaigns?: CampaignRow[];
+  points?: VideoPoint[];
+}
+
+/** Ролики по времени отправки на модерацию. Статусы, просмотры и начисления на момент отчёта */
+export interface VideoMetrics {
+  /** @format int64 */
+  submitted?: number;
+  /** @format int64 */
+  creators?: number;
+  /** @format int64 */
+  pending?: number;
+  /**
+   * Одобрены и завершены, включая одобренные со снижением
+   * @format int64
+   */
+  approved?: number;
+  /**
+   * Из одобренных со снижением выплаты
+   * @format int64
+   */
+  reduced?: number;
+  /** @format int64 */
+  rejected?: number;
+  /**
+   * Суммарные просмотры всех поданных роликов
+   * @format int64
+   */
+  views?: number;
+  /** @format int64 */
+  approvedViews?: number;
+  /**
+   * Начислено по этим роликам в центах USD
+   * @format int64
+   */
+  accruedKopecks?: number;
+}
+
+export interface VideoPoint {
+  from?: string;
+  to?: string;
+  /** Ролики по времени отправки на модерацию. Статусы, просмотры и начисления на момент отчёта */
+  metrics?: VideoMetrics;
 }
 
 import type {
@@ -3195,6 +3578,46 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags AdminModeration
+     * @name Memo
+     * @summary Памятка для модераторов по объявлению
+     * @request GET:/api/admin/moderation/campaigns/{id}/memo
+     * @secure
+     */
+    memo: (id: string, params: RequestParams = {}) =>
+      this.request<ModerationMemoDTO, any>({
+        path: `/api/admin/moderation/campaigns/${id}/memo`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminModeration
+     * @name UpdateMemo
+     * @summary Задать или очистить памятку без изменения публичного описания
+     * @request PUT:/api/admin/moderation/campaigns/{id}/memo
+     * @secure
+     */
+    updateMemo: (
+      id: string,
+      data: ModerationMemoDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<ModerationMemoDTO, any>({
+        path: `/api/admin/moderation/campaigns/${id}/memo`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
      * @description Заказчик сам заводит пополнение на сумму в центах и получает адрес TRON платформы, куда перевести USDT. Баланс не меняется, пока финансист не подтвердит поступление. 503 — адрес для пополнения не настроен
      *
      * @tags Wallet
@@ -3284,6 +3707,42 @@ export class Api<
         path: `/api/tech/earnings/credit`,
         method: "POST",
         secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SuperAdminModerators
+     * @name ListTrials
+     * @summary Последние тестовые заявки текущего пользователя
+     * @request GET:/api/superadmin/moderation/tests
+     * @secure
+     */
+    listTrials: (params: RequestParams = {}) =>
+      this.request<ModerationTrialDTO[], any>({
+        path: `/api/superadmin/moderation/tests`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SuperAdminModerators
+     * @name SubmitTrial
+     * @summary Отправить тестовый ролик выбранному менеджеру без начислений
+     * @request POST:/api/superadmin/moderation/tests
+     * @secure
+     */
+    submitTrial: (data: ModerationTrialRequest, params: RequestParams = {}) =>
+      this.request<ModerationTrialDTO, any>({
+        path: `/api/superadmin/moderation/tests`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
 
@@ -3621,6 +4080,27 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags TrafficLinks
+     * @name RecordTrafficVisit
+     * @summary Отметить открытие страницы, один случайный eventId на открытие
+     * @request POST:/api/public/traffic-links/{code}/visit
+     */
+    recordTrafficVisit: (
+      code: string,
+      data: TrafficVisitRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, any>({
+        path: `/api/public/traffic-links/${code}/visit`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
      * @description Presigned PUT-ссылка: картинка отправляется в хранилище напрямую, с тем же Content-Type. Полученный key передаётся в PUT /api/profile/avatar
      *
      * @tags Profile
@@ -3694,7 +4174,47 @@ export class Api<
       }),
 
     /**
-     * @description Только из PENDING. Номер транзакции и скриншоты обязательны; заявка переходит в SENT и ждёт подтверждения креатора
+     * No description
+     *
+     * @tags Finance
+     * @name TrialPayoutSent
+     * @summary Имитировать отправку тестовой выплаты
+     * @request POST:/api/finance/payouts/{publicId}/trial-sent
+     * @secure
+     */
+    trialPayoutSent: (
+      publicId: string,
+      data: PayoutReleaseRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/trial-sent`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name ConfirmTrialPayout
+     * @summary Завершить тестовую выплату от лица креатора
+     * @request POST:/api/finance/payouts/{publicId}/trial-confirm
+     * @secure
+     */
+    confirmTrialPayout: (publicId: string, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/trial-confirm`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Только из PENDING для исполнителя. Номер транзакции и скриншоты обязательны; заявка переходит в SENT и ждёт подтверждения креатора
      *
      * @tags Finance
      * @name MarkPayoutSent
@@ -3709,6 +4229,88 @@ export class Api<
     ) =>
       this.request<OperationDetailDTO, any>({
         path: `/api/finance/payouts/${publicId}/sent`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name ReleasePayout
+     * @summary Вернуть заявку в очередь до перевода
+     * @request POST:/api/finance/payouts/{publicId}/release
+     * @secure
+     */
+    releasePayout: (
+      publicId: string,
+      data: PayoutReleaseRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/release`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name RejectPayout
+     * @summary Отклонить свободную заявку на выплату
+     * @request POST:/api/finance/payouts/{publicId}/reject
+     * @secure
+     */
+    rejectPayout: (
+      publicId: string,
+      data: TransferRejectRequestDTO,
+      params: RequestParams = {},
+    ) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/reject`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name ClaimPayout
+     * @summary Взять выплату в работу
+     * @request POST:/api/finance/payouts/{publicId}/claim
+     * @secure
+     */
+    claimPayout: (publicId: string, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}/claim`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name TrialPayout
+     * @summary Пробная выплата без движения денег на тестовом сервере
+     * @request POST:/api/finance/payouts/trial
+     * @secure
+     */
+    trialPayout: (data: PayoutTrialRequestDTO, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/trial`,
         method: "POST",
         body: data,
         secure: true,
@@ -3873,7 +4475,7 @@ export class Api<
       }),
 
     /**
-     * @description Сумма резервируется сразу, заявка уходит финансисту в статусе PENDING; 400 — адрес не TRC-20, 409 — не хватает доступных денег
+     * @description Сумма резервируется сразу, заявка уходит финансисту в статусе PENDING; 400 — неверная сеть, адрес или сумма, 409 — не хватает денег или изменились комиссии
      *
      * @tags Earnings
      * @name RequestPayout
@@ -3909,7 +4511,7 @@ export class Api<
       }),
 
     /**
-     * @description Только пока финансист её не отправил (PENDING); деньги возвращаются в доступные
+     * @description Пока заявка в очереди и финансист не взял её в работу. Весь резерв возвращается на баланс
      *
      * @tags Earnings
      * @name CancelPayout
@@ -4269,6 +4871,52 @@ export class Api<
     /**
      * No description
      *
+     * @tags TrafficLinks
+     * @name ListTrafficLinks
+     * @summary Переходы по источникам, подтверждённые регистрации и действия привлечённых пользователей
+     * @request GET:/api/admin/traffic-links
+     * @secure
+     */
+    listTrafficLinks: (
+      query?: {
+        /** @format int32 */
+        days?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<TrafficLinkDTO[], any>({
+        path: `/api/admin/traffic-links`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TrafficLinks
+     * @name CreateTrafficLink
+     * @summary Создать именную ссылку
+     * @request POST:/api/admin/traffic-links
+     * @secure
+     */
+    createTrafficLink: (
+      data: CreateTrafficLinkRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<TrafficLinkDTO, any>({
+        path: `/api/admin/traffic-links`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
      * @tags AdminFraud
      * @name RecheckAll
      * @summary Перепроверить все ролики в работе
@@ -4295,6 +4943,59 @@ export class Api<
     recheck: (id: string, params: RequestParams = {}) =>
       this.request<FraudApplicationDTO, any>({
         path: `/api/admin/fraud/applications/${id}/recheck`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminDigest
+     * @name StartDigest
+     * @summary Одноразовая ссылка в бот модерации на 10 минут
+     * @request POST:/api/admin/analytics/digest/start
+     * @secure
+     */
+    startDigest: (params: RequestParams = {}) =>
+      this.request<DigestInviteDTO, any>({
+        path: `/api/admin/analytics/digest/start`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminDigest
+     * @name SendDigest
+     * @summary Отправить в свой подтверждённый Telegram сводку за 1–365 дней по Москве включительно
+     * @request POST:/api/admin/analytics/digest/send
+     * @secure
+     */
+    sendDigest: (data: SendDigestRequest, params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/admin/analytics/digest/send`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminDigest
+     * @name ConfirmDigest
+     * @summary Подтвердить личный чат после проверки получателя
+     * @request POST:/api/admin/analytics/digest/confirm/{id}
+     * @secure
+     */
+    confirmDigest: (id: string, params: RequestParams = {}) =>
+      this.request<DigestStatusDTO, any>({
+        path: `/api/admin/analytics/digest/confirm/${id}`,
         method: "POST",
         secure: true,
         ...params,
@@ -4409,6 +5110,29 @@ export class Api<
     ) =>
       this.request<ApplicationDTO, any>({
         path: `/api/applications/${id}/placements/${kind}/decision`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags TrafficLinks
+     * @name SetTrafficLinkEnabled
+     * @summary Приостановить или возобновить подсчёт переходов
+     * @request PATCH:/api/admin/traffic-links/{code}
+     * @secure
+     */
+    setTrafficLinkEnabled: (
+      code: string,
+      data: SetTrafficLinkEnabledRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, any>({
+        path: `/api/admin/traffic-links/${code}`,
         method: "PATCH",
         body: data,
         secure: true,
@@ -4839,6 +5563,40 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags SourceAnalytics
+     * @name SourceAnalyticsEnabled
+     * @summary Учитывается ли моя регистрация в статистике источника
+     * @request GET:/api/profile/source-analytics
+     * @secure
+     */
+    sourceAnalyticsEnabled: (params: RequestParams = {}) =>
+      this.request<boolean, any>({
+        path: `/api/profile/source-analytics`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SourceAnalytics
+     * @name RevokeSourceAnalytics
+     * @summary Отозвать согласие и удалить связь аккаунта с источником
+     * @request DELETE:/api/profile/source-analytics
+     * @secure
+     */
+    revokeSourceAnalytics: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/profile/source-analytics`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
      * @description Короткие строки: кто, сколько, статус; открытые (PENDING, SENT) сверху
      *
      * @tags Finance
@@ -4867,6 +5625,67 @@ export class Api<
     financePayouts: (params: RequestParams = {}) =>
       this.request<OperationRowDTO[], any>({
         path: `/api/finance/payouts`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name FinancePayout
+     * @summary Выплата креатору
+     * @request GET:/api/finance/payouts/{publicId}
+     * @secure
+     */
+    financePayout: (publicId: string, params: RequestParams = {}) =>
+      this.request<OperationDetailDTO, any>({
+        path: `/api/finance/payouts/${publicId}`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /** @request POST:/api/finance/payout-bot/link */
+    connectPayoutChat: (params: RequestParams = {}) =>
+      this.request<{ start: string }, any>({
+        path: "/api/finance/payout-bot/link",
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    confirmPayoutChat: (data: { code: string }, params: RequestParams = {}) =>
+      this.request<PayoutBotDTO, any>({
+        path: "/api/finance/payout-bot/confirm",
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        secure: true,
+        ...params,
+      }),
+
+    disconnectPayoutChat: (params: RequestParams = {}) =>
+      this.request<PayoutBotDTO, any>({
+        path: "/api/finance/payout-bot/link",
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Finance
+     * @name PayoutBot
+     * @summary Привязка Telegram для выплат
+     * @request GET:/api/finance/payout-bot
+     * @secure
+     */
+    payoutBot: (params: RequestParams = {}) =>
+      this.request<PayoutBotDTO, any>({
+        path: `/api/finance/payout-bot`,
         method: "GET",
         secure: true,
         ...params,
@@ -4914,7 +5733,7 @@ export class Api<
       }),
 
     /**
-     * @description Любая проводка любого кошелька; для пополнения, вывода и выплаты — ещё перевод: адрес TRON, номер транзакции, скриншоты и комментарии
+     * @description Любая проводка любого кошелька; для пополнения, вывода и выплаты — ещё перевод: сеть и адрес, номер транзакции, скриншоты и комментарии
      *
      * @tags Finance
      * @name FinanceOperation
@@ -5101,6 +5920,23 @@ export class Api<
       }),
 
     /**
+     * No description
+     *
+     * @tags AdminModeration
+     * @name TrialOptions
+     * @summary Доступ к тестовой подаче и получатели в Telegram
+     * @request GET:/api/admin/moderation/trial-options
+     * @secure
+     */
+    trialOptions: (params: RequestParams = {}) =>
+      this.request<ModerationTrialOptions, any>({
+        path: `/api/admin/moderation/trial-options`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
      * @description Отклики с приложенным роликом, по которым ещё нет решения. Старые сверху
      *
      * @tags AdminModeration
@@ -5170,6 +6006,85 @@ export class Api<
       this.request<FraudApplicationDTO, any>({
         path: `/api/admin/fraud/applications/${id}`,
         method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Последние 1–365 суток или всё время без days. Даты группируются в часовом поясе tz.
+     *
+     * @tags video-analytics-controller
+     * @name VideoAnalytics
+     * @summary Привязки и подача роликов по офферам, площадкам и периодам
+     * @request GET:/api/admin/analytics/videos
+     * @secure
+     */
+    videoAnalytics: (
+      query?: {
+        /** @format int32 */
+        days?: number;
+        /** @default "DAY" */
+        step?: "DAY" | "WEEK" | "MONTH";
+        /** @default "UTC" */
+        tz?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<VideoAnalyticsDTO, any>({
+        path: `/api/admin/analytics/videos`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminDigest
+     * @name DigestStatus
+     * @summary Получатель ежедневной сводки текущего администратора
+     * @request GET:/api/admin/analytics/digest
+     * @secure
+     */
+    digestStatus: (params: RequestParams = {}) =>
+      this.request<DigestStatusDTO, any>({
+        path: `/api/admin/analytics/digest`,
+        method: "GET",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AdminDigest
+     * @name DisableDigest
+     * @summary Отключить свою сводку или отменить привязку
+     * @request DELETE:/api/admin/analytics/digest
+     * @secure
+     */
+    disableDigest: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/admin/analytics/digest`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags SuperAdminModerators
+     * @name CancelTrial
+     * @summary Отозвать свою активную тестовую заявку
+     * @request DELETE:/api/superadmin/moderation/tests/{id}
+     * @secure
+     */
+    cancelTrial: (id: number, params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/superadmin/moderation/tests/${id}`,
+        method: "DELETE",
         secure: true,
         ...params,
       }),

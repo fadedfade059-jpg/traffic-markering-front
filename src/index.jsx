@@ -7,8 +7,13 @@ import { SessionProvider } from './shared/session';
 import { initTheme } from './shared/theme';
 import { loadMiniApp } from './shared/miniApp';
 import MiniAppGate from './components/MiniApp/MiniAppGate';
+import config from './config';
+import apiClient from './apiClient';
+import { recordLanding } from './shared/trafficSource.mjs';
+import TrafficConsent from './components/TrafficConsent/TrafficConsent';
 import './index.css';
 
+recordLanding(config.apiUrl, apiClient.hasLiveToken);
 initTheme();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
@@ -17,6 +22,7 @@ const render = () =>
     <React.StrictMode>
       <BrowserRouter>
         <SessionProvider>
+          <TrafficConsent />
           <MiniAppGate>
             <App />
           </MiniAppGate>

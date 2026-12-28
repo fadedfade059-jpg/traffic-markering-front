@@ -133,6 +133,12 @@
   color: var(--color-muted);
 }
 
+.reduction {
+  composes: reminder;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .warn {
   margin: 0;
   font-size: 0.82rem;

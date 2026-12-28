@@ -191,7 +191,7 @@ const useInviter = () => {
       .partnerInvite(code)
       .then((res) => {
         if (!alive) return;
-        rememberReferralCode(res.data.code);
+        if (!apiClient.hasLiveToken()) rememberReferralCode(res.data.code);
         setInviter(res.data);
       })
       .catch(() => {
@@ -202,7 +202,7 @@ const useInviter = () => {
     };
   }, [code]);
 
-  return inviter;
+  return { code, inviter: inviter?.code === code ? inviter : null };
 };
 
 const InviteBadge = ({ inviter }) => (
@@ -260,8 +260,8 @@ const DemoCampaign = () => (
 );
 
 const AdvLanding = () => {
-  const inviter = useInviter();
-  const registerTo = registerWithReferral(inviter?.code);
+  const { code, inviter } = useInviter();
+  const registerTo = registerWithReferral(code);
 
   return (
     <PublicLayout startTo={registerTo}>
@@ -280,7 +280,7 @@ const AdvLanding = () => {
           <CtaLink to={registerTo} />
           <p className={styles.heroNote}>
             {inviter
-              ? 'Вход по приглашению. Пришлём код на почту.'
+              ? 'Регистрация по приглашению через Telegram или по почте.'
               : 'Для входа нужен код из письма. Пароль не нужен.'}
           </p>
         </div>

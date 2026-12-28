@@ -62,6 +62,7 @@ const hintOf = (application) => {
 
 const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
   const snapshot = Boolean(application.placement);
+  const reduced = ['APPROVED', 'COMPLETED'].includes(application.status) && application.payoutReductionPercent > 0;
   const stage = stageOf(application);
   const percent = Math.round((stage / STAGES.length) * 100);
   const chip = STATUS_CHIP[application.status] || {
@@ -95,6 +96,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
           </div>
         </div>
         <div className={styles.badges}>
+          {application.brandTaskId && <span className={ui.chipOutline}>Бренд-аккаунты</span>}
           <FraudBadge status={application.fraudStatus} />
           <span className={chip.className}>{chip.label}</span>
         </div>
@@ -118,7 +120,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
 
       <div className={styles.numbers}>
         <span>
-          <span className={ui.muted}>Ставка </span>
+          <span className={ui.muted}>{reduced ? 'Ставка до снижения ' : 'Ставка '}</span>
           <b>
             {formatRubles(
               snapshot
@@ -145,10 +147,17 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
           <span>
             <span className={ui.muted}>Начислено </span>
             <b className={ui.success}>{formatRubles(application.accruedKopecks ?? 0)}</b>
+            {application.brandBonusKopecks > 0 && <span> · в том числе бонус {formatRubles(application.brandBonusKopecks)}</span>}
           </span>
         )}
       </div>
 
+      {reduced && (
+        <p className={styles.reduction}>
+          <strong>Выплата снижена на {application.payoutReductionPercent}%.</strong>
+          {application.payoutReductionReason && ` ${application.payoutReductionReason}`}
+        </p>
+      )}
       {reminder ? (
         <p className={`${styles.reminder} ${styles[`reminder_${reminder.tone}`] || ''}`}>
           {reminder.text}
@@ -177,7 +186,7 @@ const WorkCard = ({ application, onWithdraw, onChanged, busy = false }) => {
               Открыть оффер
             </Link>
           )}
-          {onWithdraw && (application.status === 'PENDING' || awaitingVideo) && (
+          {!application.brandTaskId && onWithdraw && (application.status === 'PENDING' || awaitingVideo) && (
             <button
               type="button"
               className={`${ui.btnDanger} ${ui.btnSmall}`}

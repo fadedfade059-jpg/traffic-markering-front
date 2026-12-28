@@ -1,5 +1,5 @@
 import Icon from '../shared/Icon/Icon';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
@@ -18,12 +18,7 @@ import { useCooldown } from '../../shared/useCooldown';
 import { errorMessage, verifyCode } from '../../shared/auth';
 import { attachPendingTelegram } from '../../shared/telegramAuth';
 import TelegramLogin from '../shared/TelegramLogin/TelegramLogin';
-import {
-  forgetReferralCode,
-  normalizeReferralCode,
-  rememberReferralCode,
-  storedReferralCode,
-} from '../../shared/referral';
+import { loginWithReferral, registrationReferralCode, rememberReferralCode } from '../../shared/referral';
 import ui from '../../shared/ui.module.css';
 import form from '../shared/AuthLayout/authForm.module.css';
 
@@ -79,14 +74,17 @@ const Register = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();
-  const linkReferralCode = normalizeReferralCode(searchParams.get('ref'));
-  const [referralCode] = useState(() => linkReferralCode || storedReferralCode());
+  const ref = searchParams.get('ref');
+  const referralCode = useMemo(() => registrationReferralCode(ref), [ref]);
   const [inviter, setInviter] = useState(null);
-  const invited = formState.role === 'CUSTOMER' && Boolean(inviter);
+  const invited = inviter?.code === referralCode && Boolean(referralCode);
 
   useEffect(() => {
-    if (linkReferralCode) rememberReferralCode(linkReferralCode);
-  }, [linkReferralCode]);
+    if (ref != null && !apiClient.hasLiveToken()) rememberReferralCode(ref);
+  }, [ref]);
+
+  // Подпись пригласившего грузится отдельно. Регистрироваться можно сразу,
+  // код при создании учётки проверяет сервер.
 
   useEffect(() => {
     if (!referralCode) return undefined;
@@ -165,7 +163,8 @@ const Register = () => {
         email,
         name: formState.name.trim(),
         role: formState.role,
-        referralCode: invited ? inviter.code : undefined,
+        referralCode: referralCode || undefined,
+        trafficEventId: apiClient.registrationEventId(),
       });
       setFormState((prev) => ({ ...prev, code: '' }));
       cooldown.start();
@@ -191,7 +190,6 @@ const Register = () => {
     setError('');
     try {
       await verifyCode(formState.email.trim(), formState.code.trim());
-      if (invited) forgetReferralCode();
       const linked = await attachPendingTelegram();
       if (linked) toast.success(`Telegram ${linked} привязан — теперь можно входить через него`);
       const telegram = formState.telegram.trim();
@@ -243,7 +241,7 @@ const Register = () => {
       footer={
         <p className={form.switch}>
           <span>Уже есть аккаунт?</span>
-          <Link to="/login" className={form.switchLink}>
+          <Link to={loginWithReferral(referralCode)} className={form.switchLink}>
             Войти <Icon name="arrowRight" size={16} />
           </Link>
         </p>
@@ -394,13 +392,10 @@ const Register = () => {
             <span className={form.or}>или быстрее — без почты</span>
             <TelegramLogin
               role={formState.role}
-              referralCode={invited ? inviter.code : undefined}
+              referralCode={referralCode}
               label="Зарегистрироваться через Telegram"
-              onDone={() => {
-                if (invited) forgetReferralCode();
-                navigate('/app', { replace: true });
-              }}
-              onNeedEmail={() => navigate('/login', { replace: true })}
+              onDone={() => navigate('/app', { replace: true })}
+              onNeedEmail={() => navigate(loginWithReferral(referralCode), { replace: true })}
             />
           </div>
         )}

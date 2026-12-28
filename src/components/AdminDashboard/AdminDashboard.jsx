@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import apiClient from '../../apiClient';
 import { errorMessage } from '../../shared/auth';
+import { useSession } from '../../shared/session';
+import VideoAnalytics from './VideoAnalytics';
+import TrafficLinks from './TrafficLinks';
+import ReferralAnalytics from './ReferralAnalytics';
 import { formatRubles, formatRublesCompact, formatViews } from '../../shared/money';
 import { formatDate } from '../../shared/dictionaries';
 import { plural } from '../AppHome/homeStats';
@@ -17,6 +21,7 @@ const SERIES_URL = '/api/superadmin/dashboard/series';
 
 // days = null — за всё время.
 const PERIODS = [
+  { days: 1, label: '24 часа' },
   { days: 7, label: '7 дней' },
   { days: 30, label: '30 дней' },
   { days: 90, label: '90 дней' },
@@ -48,12 +53,12 @@ const CONTENT_CHARTS = [
   {
     key: 'creators',
     title: 'Новые креаторы',
-    rows: [{ label: 'подтвердили почту', format: count('creators') }],
+    rows: [{ label: 'подтвердили аккаунт', format: count('creators') }],
   },
   {
     key: 'customers',
     title: 'Новые заказчики',
-    rows: [{ label: 'подтвердили почту', format: count('customers') }],
+    rows: [{ label: 'подтвердили аккаунт', format: count('customers') }],
   },
   {
     key: 'publishedVideos',
@@ -115,31 +120,33 @@ const TABLE_COLUMNS = [
   { key: 'adTurnoverKopecks', label: 'Оборот', format: money('adTurnoverKopecks') },
   { key: 'topUpsKopecks', label: 'Пополнения', format: money('topUpsKopecks') },
   { key: 'commissionKopecks', label: 'Комиссия', format: money('commissionKopecks') },
+  { key: 'partnerRewardsKopecks', label: 'Партнёрам', format: money('partnerRewardsKopecks') },
   { key: 'platformIncomeKopecks', label: 'Доход', format: money('platformIncomeKopecks') },
 ];
 
 const useFetch = (url, params) => {
-  const [state, setState] = useState({ data: null, error: null, loading: true });
+  const [state, setState] = useState(null);
   const key = JSON.stringify(params);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
     apiClient.instance
       .get(url, { params: JSON.parse(key) })
       .then((res) => {
-        if (!cancelled) setState({ data: res.data, error: null, loading: false });
+        if (!cancelled) setState({ key, attempt, data: res.data });
       })
       .catch((err) => {
-        if (!cancelled) setState((prev) => ({ ...prev, error: err, loading: false }));
+        if (!cancelled) setState({ key, attempt, error: err });
       });
     return () => {
       cancelled = true;
     };
   }, [url, key, attempt]);
 
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
+  // Числа и подписи должны относиться к одному периоду даже при медленном ответе.
+  const current = state?.key === key && state.attempt === attempt ? state : null;
+  return { ...current, loading: !current, retry: () => setAttempt((n) => n + 1) };
 };
 
 // Прирост за период: «+3 за 30 дней» или «+1 500 $ за 30 дней».
@@ -185,18 +192,113 @@ const ChartBody = ({ series, render }) => {
 };
 
 const AdminDashboard = () => {
+  const { user } = useSession();
+  if (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN') return null;
+  return <Dashboard key={`${user.id}:${user.role}`} superAdmin={user.role === 'SUPER_ADMIN'} />;
+};
+
+const Dashboard = ({ superAdmin }) => {
+  const [section, setSection] = useState('videos');
+  const sections = [
+    { key: 'videos', label: 'Видео и аккаунты' },
+    { key: 'links', label: 'Источники' },
+    { key: 'referrals', label: 'Приглашения' },
+    ...(superAdmin ? [{ key: 'finances', label: 'Финансы и аудитория' }] : []),
+  ];
   const [days, setDays] = useState(30);
   const [step, setStep] = useState(defaultStep(30));
-
-  // Плитки считают прирост за period; для «всего времени» прирост не показываем —
-  // он совпал бы со значением.
-  const summary = useFetch(DASHBOARD_URL, { days: days ?? 365 });
-  const series = useFetch(SERIES_URL, { days: days ?? undefined, step, tz: TIME_ZONE });
 
   const selectPeriod = (next) => {
     setDays(next);
     setStep(defaultStep(next));
   };
+
+  return (
+    <Desk>
+      <header className={ui.pageHead}>
+        <div className={ui.pageHeadMain}>
+          <span className={ui.eyebrow}>Администрирование</span>
+          <h1 className={ui.title}>Аналитика площадки</h1>
+        </div>
+      </header>
+
+      <div className={`${ui.chips} ${styles.sectionsNav}`} role="group" aria-label="Раздел аналитики">
+        {sections.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            className={section === key ? ui.chipActive : ui.chip}
+            aria-pressed={section === key}
+            onClick={() => setSection(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className={`${styles.filters} ${ui.card}`}>
+        <div className={styles.filter}>
+          <span className={styles.filterLabel}>Период</span>
+          <div className={ui.chips} role="group" aria-label="Период">
+            {PERIODS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className={item.days === days ? ui.chipActive : ui.chip}
+                aria-pressed={item.days === days}
+                onClick={() => selectPeriod(item.days)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {['videos', 'finances'].includes(section) && (
+          <div className={styles.filter}>
+            <span className={styles.filterLabel}>Шаг графиков</span>
+            <div className={ui.chips} role="group" aria-label="Шаг графиков">
+              {STEPS.map((item) => {
+                const allowed = isStepAllowed(item.key, days);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={item.key === step ? ui.chipActive : ui.chip}
+                    aria-pressed={item.key === step}
+                    disabled={!allowed}
+                    title={allowed ? undefined : 'Для этого периода шаг не подходит'}
+                    onClick={() => setStep(item.key)}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {section === 'videos' && <VideoAnalytics days={days} step={step} tz={TIME_ZONE} />}
+      {section === 'links' && <TrafficLinks days={days} tz={TIME_ZONE} />}
+      {section === 'referrals' && <ReferralSection days={days} />}
+      {section === 'finances' && superAdmin && (
+        <PlatformDashboard days={days} step={step} selectPeriod={selectPeriod} />
+      )}
+    </Desk>
+  );
+};
+
+const ReferralSection = ({ days }) => {
+  const request = useFetch('/api/admin/analytics/referrals', { days: days ?? undefined });
+  return <ReferralAnalytics request={request} />;
+};
+
+// Этот раздел и его запросы доступны только супер-администратору.
+const PlatformDashboard = ({ days, step, selectPeriod }) => {
+  // Плитки считают прирост за period; для «всего времени» прирост не показываем —
+  // он совпал бы со значением.
+  const summary = useFetch(DASHBOARD_URL, { days: days ?? 365 });
+  const series = useFetch(SERIES_URL, { days: days ?? undefined, step, tz: TIME_ZONE });
 
   const data = summary.error || !summary.data?.creators ? null : summary.data;
   const empty = summary.loading && !data;
@@ -205,7 +307,6 @@ const AdminDashboard = () => {
   const points = series.error ? [] : series.data?.points || [];
   const showCharts = !series.error && (series.loading || points.length > 0);
   const seriesStep = series.data?.step ?? step;
-  const refreshing = (summary.loading && data) || (series.loading && series.data);
 
   const chartSummary = (key, isMoney) =>
     series.data
@@ -236,58 +337,11 @@ const AdminDashboard = () => {
   );
 
   return (
-    <Desk>
-      <header className={ui.pageHead}>
-        <div className={ui.pageHeadMain}>
-          <span className={ui.eyebrow}>Администрирование</span>
-          <h1 className={ui.title}>Аналитика площадки</h1>
-          <p className={ui.subtitle}>
-            Значения за всё время, прирост и графики за выбранный период.
-            {data?.generatedAt && ` Обновлено ${formatDate(data.generatedAt)}.`}
-          </p>
-        </div>
-      </header>
-
-      <div className={`${styles.filters} ${ui.card}`}>
-        <div className={styles.filter}>
-          <span className={styles.filterLabel}>Период</span>
-          <div className={ui.chips} role="group" aria-label="Период">
-          {PERIODS.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={item.days === days ? ui.chipActive : ui.chip}
-              aria-pressed={item.days === days}
-              onClick={() => selectPeriod(item.days)}
-            >
-              {item.label}
-            </button>
-          ))}
-          </div>
-        </div>
-        <div className={styles.filter}>
-          <span className={styles.filterLabel}>Шаг графиков</span>
-          <div className={ui.chips} role="group" aria-label="Шаг графиков">
-          {STEPS.map((item) => {
-            const allowed = isStepAllowed(item.key, days);
-            return (
-              <button
-                key={item.key}
-                type="button"
-                className={item.key === step ? ui.chipActive : ui.chip}
-                aria-pressed={item.key === step}
-                disabled={!allowed}
-                title={allowed ? undefined : 'Для этого периода шаг не подходит'}
-                onClick={() => setStep(item.key)}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-          </div>
-        </div>
-      </div>
-
+    <>
+      <p className={ui.subtitle}>
+        Значения за всё время, прирост и графики за выбранный период.
+        {data?.generatedAt && ` Обновлено ${formatDate(data.generatedAt)}.`}
+      </p>
       {summary.error && (
         <Retry onRetry={summary.retry}>{errorMessage(summary.error, 'Не удалось загрузить аналитику')}</Retry>
       )}
@@ -302,7 +356,7 @@ const AdminDashboard = () => {
         </section>
       )}
 
-      {(empty || data || points.length > 0) && <div className={`${styles.sections} ${refreshing ? styles.refreshing : ''}`}>
+      {(empty || data || points.length > 0) && <div className={styles.sections}>
         <section>
           <div className={ui.sectionHead}>
             <h2 className={ui.sectionTitle}>Аудитория и контент</h2>
@@ -407,7 +461,7 @@ const AdminDashboard = () => {
           </div>}
           {data && (
             <p className={styles.footnote}>
-              Доход — комиссия за вычетом партнёрских вознаграждений:{' '}
+              Из комиссии уже вычтены начисления партнёрам за приглашённых креаторов и рекламодателей. Партнёрам начислено{' '}
               {formatRubles(data.partnerRewardsKopecks.total)} за всё время
               {showDelta && `, ${formatRubles(data.partnerRewardsKopecks.period)} ${periodText(days)}`}.
             </p>
@@ -447,7 +501,7 @@ const AdminDashboard = () => {
           </details>
         )}
       </div>}
-    </Desk>
+    </>
   );
 };
 

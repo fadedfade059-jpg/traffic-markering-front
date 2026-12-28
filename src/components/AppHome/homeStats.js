@@ -1,3 +1,5 @@
+import { totalPayout } from '../../shared/payoutQueue.mjs';
+
 // Формулы домашней страницы кабинета: числа в полосах состояния и строки
 // «требует внимания». Чистые функции без React, чтобы их можно было проверить
 // отдельно и не размазывать арифметику по JSX.
@@ -90,21 +92,16 @@ export const awaitingPayoutConfirmations = (rows) =>
 // ---- Выплаты (financePayouts) ----
 
 export const payoutStats = (rows) => {
-  const list = asList(rows);
-  const open = list.filter((row) => row.status === 'PENDING' || row.status === 'SENT');
+  const list = asList(rows).filter((row) => !row.trial);
   return {
-    open: open.length,
-    // Суммы выплат в журнале отрицательные (деньги уходят), показываем модуль.
-    openKopecks: sumBy(open, (row) => Math.abs(row.amountKopecks || 0)),
-    paidKopecks: sumBy(
-      list.filter((row) => row.status === 'CONFIRMED'),
-      (row) => Math.abs(row.amountKopecks || 0)
-    ),
+    open: countBy(list, (row) => row.status === 'PENDING' || row.status === 'SENT'),
+    pendingKopecks: totalPayout(list, 'PENDING'),
+    paidKopecks: totalPayout(list, 'CONFIRMED'),
   };
 };
 
 /** Заявки, которые финансисту ещё предстоит отправить — как pendingCount на странице выплат. */
-export const pendingPayouts = (rows) => countBy(asList(rows), (row) => row.status === 'PENDING');
+export const pendingPayouts = (rows) => countBy(asList(rows), (row) => !row.trial && row.status === 'PENDING');
 
 export const topUpsOnReview = (rows) => countBy(asList(rows), (row) => row.status === 'SENT');
 

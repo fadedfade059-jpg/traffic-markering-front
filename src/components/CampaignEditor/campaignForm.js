@@ -1,3 +1,5 @@
+import { ORGANIZATION_NAME_LIMIT, organizationValue } from '../../shared/campaignOrganization.mjs';
+import { cleanRules, ruleError, sameRules } from '../../shared/creatorRules.mjs';
 import { DEFAULT_VIEW_REGION, VIEW_REGIONS } from '../../shared/viewRegion';
 import {
   formatIntInput,
@@ -15,8 +17,11 @@ export const MATERIAL_MAX_BYTES = 100 * 1024 * 1024;
 export const MATERIALS_MAX = 10;
 
 export const emptyForm = {
+  brandAccounts: false,
   title: '',
+  organizationName: '',
   description: '',
+  creatorRules: [],
   photoKey: '',
   topic: '',
   rateRub: '',
@@ -66,7 +71,7 @@ export const CAMPAIGN_STEPS = [
     id: 'brief',
     title: 'Бриф',
     heading: 'Расскажите о задаче',
-    fields: ['title', 'topic', 'contentRates', 'description', 'photoKey', 'materials'],
+    fields: ['brandAccounts', 'title', 'organizationName', 'topic', 'contentRates', 'description', 'creatorRules', 'photoKey', 'materials'],
   },
   {
     id: 'terms',
@@ -89,6 +94,16 @@ export const CAMPAIGN_STEPS = [
 ];
 
 export const FORM_STEPS = CAMPAIGN_STEPS.filter((step) => step.fields.length > 0);
+
+const BRAND_STEPS = [
+  { ...CAMPAIGN_STEPS[0], heading: 'О бренде и задаче', fields: CAMPAIGN_STEPS[0].fields.filter(key => key !== 'materials') },
+  { id: 'content', title: 'Профили и контент', heading: 'Профили и контент', fields: ['materials'] },
+  { ...CAMPAIGN_STEPS[1], title: 'Площадки', heading: 'Где публиковать контент' },
+  { ...CAMPAIGN_STEPS[2], title: 'Оплата', heading: 'Ставка и бюджет' },
+  { ...CAMPAIGN_STEPS[3], title: 'Запуск', heading: 'Проверьте бренд-аккаунты' },
+];
+
+export const getCampaignSteps = (form) => form.brandAccounts ? BRAND_STEPS : CAMPAIGN_STEPS;
 
 const moneyFilled = (value) => rubToKopecks(value) != null;
 
@@ -149,6 +164,9 @@ const REQUIRED = {
 const CONDITIONAL = new Set(['promoUrl', 'promoCode']);
 
 const OPTIONAL_LABELS = {
+  brandAccounts: 'формат оффера',
+  organizationName: 'название организации',
+  creatorRules: 'правила для креаторов',
   materials: 'материалы',
   startsOn: 'начало приёма',
   endsOn: 'окончание приёма',
@@ -175,14 +193,21 @@ export const missingLabels = (form, fields = FORM_FIELDS) =>
   missingFields(form, fields).map((field) => REQUIRED[field].label);
 
 export const firstIncompleteStep = (form) => {
-  const index = CAMPAIGN_STEPS.findIndex((step) => missingFields(form, step.fields).length > 0);
-  return index === -1 ? CAMPAIGN_STEPS.length - 1 : index;
+  const steps = getCampaignSteps(form);
+  const index = steps.findIndex((step) => missingFields(form, step.fields).length > 0);
+  return index === -1 ? steps.length - 1 : index;
 };
 
 const positiveOrEmpty = (value, message) => (value != null && value <= 0 ? message : '');
 
 const formatError = (form, field, { budgetError }) => {
   switch (field) {
+    case 'organizationName':
+      return organizationValue(form.organizationName).length > ORGANIZATION_NAME_LIMIT
+        ? `Сократите название организации до ${ORGANIZATION_NAME_LIMIT} символов`
+        : null;
+    case 'creatorRules':
+      return ruleError(form.creatorRules);
     case 'rateRub':
       return positiveOrEmpty(rubToKopecks(form.rateRub), 'Ставка должна быть больше нуля');
     case 'contentRates':
@@ -319,6 +344,7 @@ export const removeTopicRate = (form, index) =>
 
 // current — уже выбранная единственная тематика: при выборе второй её общая ставка становится её собственной
 export const toggleTopic = (form, topic, current) => {
+  if (form.brandAccounts) return { ...form, topic: form.topic === topic.code ? '' : topic.code };
   if (form.contentRates.length > 0) {
     const index = form.contentRates.findIndex((rate) => isRateOfTopic(rate, topic));
     if (index !== -1) return removeTopicRate(form, index);
@@ -334,6 +360,8 @@ const intToInput = (value) => (value == null ? '' : formatIntInput(String(value)
 
 const materialFromDto = (material) => ({
   kind: material.kind,
+  characterId: material.characterId || null,
+  characterName: material.characterName || '',
   title: material.title || '',
   url: material.url || '',
   fileKey: material.fileKey || '',
@@ -354,8 +382,11 @@ const materialToRequest = (material) =>
     : { kind: 'LINK', title: material.title, url: material.url };
 
 export const formFromCampaign = (campaign) => ({
+  brandAccounts: campaign.brandAccounts === true,
   title: campaign.title || '',
+  organizationName: campaign.organizationName || '',
   description: campaign.description || '',
+  creatorRules: cleanRules(campaign.creatorRules),
   photoKey: campaign.photoKey || '',
   topic: campaign.topic || '',
   rateRub: kopecksToInput(campaign.ratePerThousandKopecks),
@@ -388,8 +419,11 @@ export const formFromCampaign = (campaign) => ({
 });
 
 export const formToRequest = (form) => ({
+  brandAccounts: Boolean(form.brandAccounts),
   title: form.title.trim() || null,
+  organizationName: organizationValue(form.organizationName),
   description: form.description.trim() || null,
+  creatorRules: cleanRules(form.creatorRules),
   photoKey: form.photoKey || null,
   topic: form.topic || null,
   ratePerThousandKopecks: rubToKopecks(form.rateRub),
@@ -407,7 +441,9 @@ export const formToRequest = (form) => ({
   maxVideosPerCreator: form.maxVideosPerCreator ?? null,
   startsAt: startOfDayIso(form.startsOn),
   endsAt: endOfDayIso(form.endsOn),
-  materials: form.materials.map(materialToRequest),
+  materials: form.materials.map(material => form.brandAccounts
+    ? { ...materialToRequest(material), characterId: material.characterId || null }
+    : materialToRequest(material)),
   paymentModel: form.paymentModel,
   ...(isSnapshotForm(form)
     ? {
@@ -431,10 +467,11 @@ const CONTENT_FIELDS = FORM_FIELDS.filter(
 
 export const isBlankDraft = (campaign) => {
   const form = formFromCampaign(campaign);
-  return CONTENT_FIELDS.every((field) => sameValue(form[field], emptyForm[field]));
+  return CONTENT_FIELDS.every((field) => sameValue(form[field], emptyForm[field], field));
 };
 
-export const sameValue = (a, b) => {
+export const sameValue = (a, b, field) => {
+  if (field === 'creatorRules') return sameRules(a, b);
   if (!Array.isArray(a) || !Array.isArray(b)) return a === b;
   if (a.length !== b.length) return false;
   return a.every((item, index) =>

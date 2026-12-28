@@ -15,3 +15,61 @@
   font-weight: 700;
   color: inherit;
 }
+
+.bot,
+.trial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border-radius: var(--card-radius);
+  background: var(--color-surface-alt);
+  font-size: 0.9rem;
+}
+
+.bot p,
+.trial p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+.trial {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.trial > div:first-child {
+  flex: 1 1 20rem;
+}
+
+.trialActions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.trialActions label {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .trialActions,
+  .trialActions button,
+  .trial > a {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+.chatActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.chatActions input { width: 185px; max-width: 100%; font-size: 16px; }
+@media (max-width: 580px) {
+  .chatActions, .chatActions > *, .chatActions input { width: 100%; }
+}

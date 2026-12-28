@@ -33,5 +33,6 @@
 @media (max-width: 560px) {
   .actions > * {
     width: 100%;
+    white-space: normal;
   }
 }

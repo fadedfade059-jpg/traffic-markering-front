@@ -14,6 +14,7 @@ const ProofPicker = ({
   onChange,
   label,
   hint,
+  onUploadingChange,
   disabled = false,
   validate = proofTypeError,
   upload = uploadProof,
@@ -32,6 +33,7 @@ const ProofPicker = ({
       return;
     }
     setProgress(0);
+    onUploadingChange?.(true);
     try {
       const key = await upload(file, setProgress);
       onChange({ key, name: file.name });
@@ -39,6 +41,7 @@ const ProofPicker = ({
       toast.error(errorMessage(err, 'Не удалось загрузить файл'));
     } finally {
       setProgress(null);
+      onUploadingChange?.(false);
     }
   };
 

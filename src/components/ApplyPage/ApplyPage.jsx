@@ -1,3 +1,5 @@
+import { campaignOrganization } from '../../shared/campaignOrganization.mjs';
+import CreatorRules, { isRuleFact, RulesButton } from '../shared/CreatorRules/CreatorRules';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -6,7 +8,7 @@ import FieldError from '../shared/FieldError/FieldError';
 import SocialIcon from '../shared/SocialIcon/SocialIcon';
 import Icon from '../shared/Icon/Icon';
 import Skeleton, { SkeletonPageHead } from '../shared/Skeleton/Skeleton';
-import { formatRubles } from '../../shared/money';
+import { formatRubles, formatViews } from '../../shared/money';
 import { CAMPAIGN_STATUS_LABELS, PLATFORM_LABELS } from '../../shared/dictionaries';
 import { formatDay, periodState } from '../../shared/dates';
 import { campaignRequirements } from '../../shared/requirements';
@@ -146,6 +148,10 @@ const ApplyPage = () => {
     return <Navigate to={`/campaigns/${publicId}`} replace />;
   }
 
+  if (campaign?.brandAccounts && campaign.id) {
+    return <Navigate to={'/app/applications?brand=' + campaign.id} replace />;
+  }
+  if (campaign?.brandAccounts) return <Navigate to={'/campaigns/' + publicId} replace />;
   const platform = detectPlatform(form.videoUrl);
   const acceptedPlatforms = Array.isArray(campaign?.platforms) ? campaign.platforms : [];
   const platformAccepted = !platform || acceptedPlatforms.includes(platform);
@@ -236,8 +242,8 @@ const ApplyPage = () => {
 
   const period = campaign ? periodState(campaign.startsAt, campaign.endsAt) : 'current';
   const inactive = campaign ? campaign.status !== 'ACTIVE' || period !== 'current' : false;
-  const requirements = campaignRequirements(campaign);
-  const customer = campaign?.customerCompany || campaign?.customerName || 'Заказчик';
+  const requirements = campaignRequirements(campaign).filter((fact) => !isRuleFact(fact));
+  const customer = campaignOrganization(campaign) || 'Заказчик';
   const campaignPath = `/campaigns/${publicId}`;
 
   const renderInactiveNotice = () => {
@@ -275,13 +281,14 @@ const ApplyPage = () => {
             <div className={ui.pageHeadMain}>
               <span className={ui.eyebrow}>Креатор</span>
               <h1 className={ui.title}>{isSnapshot(campaign) ? 'Работа по офферу' : 'Ролик по офферу'}</h1>
-              <p className={ui.subtitle}>
+              <p className={`${ui.subtitle} ${styles.offerName}`}>
                 {campaign.title} · {customer}
               </p>
             </div>
           </header>
 
           {inactive && <p className={styles.notice}>{renderInactiveNotice()}</p>}
+          <div className={styles.rulesMobile}><RulesButton campaign={campaign} /></div>
 
           <div className={styles.columns}>
             {isSnapshot(campaign) ? (
@@ -313,7 +320,10 @@ const ApplyPage = () => {
                 />
                 <FieldError>{videoUrlError}</FieldError>
                 <span className={ui.hint}>
-                  Просмотры фиксируются один раз по данным API площадки в момент подачи, по ним начисляются деньги. Площадка определяется по ссылке и должна быть в списке оффера.
+                  {campaign.minPaidViews > 0 && (
+                    <strong>Для подачи нужно от {formatViews(campaign.minPaidViews)} просмотров. </strong>
+                  )}
+                  При отправке мы проверим просмотры на площадке и зафиксируем их для расчёта.
                 </span>
                 {form.videoUrl.trim() && !platform && !videoUrlError && (
                   <span className={ui.hintWarn}>Площадка по ссылке не распознана.</span>
@@ -380,7 +390,7 @@ const ApplyPage = () => {
                 </span>
               </div>
 
-              {formError && <p className={ui.errorText}>{formError}</p>}
+              {formError && <p className={ui.errorText} role="alert">{formError}</p>}
 
               <div className={styles.actions}>
                 <button
@@ -411,6 +421,7 @@ const ApplyPage = () => {
             </SubmitConfirmDialog>
 
             <aside className={styles.aside}>
+              <div className={styles.rulesDesktop}><CreatorRules campaign={campaign} compact /></div>
               <section className={ui.card}>
                 <span className={ui.eyebrow}>Ставка за результат</span>
                 <p className={styles.rate}>

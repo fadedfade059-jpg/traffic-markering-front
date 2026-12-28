@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import apiClient from '../../apiClient';
+import BrandManager from '../BrandAccounts/BrandManager';
 import BudgetBar from '../shared/BudgetBar/BudgetBar';
 import CreatorSocials from '../shared/CreatorSocials/CreatorSocials';
 import Icon from '../shared/Icon/Icon';
@@ -22,6 +23,7 @@ import {
 } from '../../shared/dictionaries';
 import { formatCompactViews } from './campaignForm';
 import CampaignTransfer, { canTransferCampaigns } from './CampaignTransfer';
+import CampaignMemo from '../AdminModeration/CampaignMemo';
 import { waitsForBudget } from '../AppHome/homeStats';
 import { campaignRates, isSnapshot, rateRange } from '../../shared/placement';
 import FitRubles from '../shared/FitRubles/FitRubles';
@@ -224,6 +226,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
           </p>
         </div>
         <div className={ui.pageHeadActions}>
+          <CampaignMemo campaignId={campaign.id} title={campaign.title} disabled={deleting} />
           <CampaignTransfer campaign={campaign} onTransferred={onReload} disabled={deleting} />
           <button type="button" className={ui.btnDanger} onClick={handleDelete} disabled={deleting}>
             {deleting ? 'Удаление…' : 'Удалить'}
@@ -234,6 +237,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
         </div>
       </header>
 
+      {campaign.brandAccounts && <BrandManager campaignId={campaign.id} />}
       {budgetKopecks != null && waitsForBudget(campaign) && (
         <p className={styles.waitingBudgetBanner}>
           Бюджет равен нулю. Кампания на паузе и скрыта от авторов. Пополните кошелёк и
@@ -244,6 +248,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
         </p>
       )}
 
+      {!campaign.brandAccounts && <>
       <div className={ui.grid4}>
         <div className={ui.stat}>
           <span className={ui.statLabel}>Подтверждённые просмотры</span>
@@ -331,9 +336,14 @@ const CampaignOverview = ({ campaign, onReload }) => {
       </div>
 
       <SegmentComparison publicId={campaign.publicId} owner className={styles.segment} />
+      </>}
+      {campaign.brandAccounts && <p className={layout.region}>
+        Регион просмотров · {viewRegionLabel(campaign.viewRegion || DEFAULT_VIEW_REGION)}
+        {end && ' · приём до ' + end}
+      </p>}
 
       <div className={ui.sectionHead}>
-        <h2 className={ui.sectionTitle}>Отклики креаторов</h2>
+        <h2 className={ui.sectionTitle}>{campaign.brandAccounts ? 'Заявки на оплату' : 'Отклики креаторов'}</h2>
         <button
           type="button"
           className={`${ui.btnSecondary} ${ui.btnSmall}`}
@@ -357,8 +367,8 @@ const CampaignOverview = ({ campaign, onReload }) => {
           <p role="alert" className={ui.errorBanner}>{applicationsError}</p>
         ) : applications.length === 0 ? (
           <div className={styles.noApplications} role="status">
-            <h3 className={ui.emptyTitle}>Пока нет откликов</h3>
-            <p className={ui.emptyText}>Когда авторы откликнутся, здесь появятся их работы и статусы проверки.</p>
+            <h3 className={ui.emptyTitle}>{campaign.brandAccounts ? 'Пока нет заявок на оплату' : 'Пока нет откликов'}</h3>
+            <p className={ui.emptyText}>{campaign.brandAccounts ? 'Статусы появятся после выбора публикации для расчёта. Работы проверяет модератор.' : 'Когда авторы откликнутся, здесь появятся их работы и статусы проверки.'}</p>
             {campaign.publicId && campaign.status === 'ACTIVE' && (
               <Link to={`/campaigns/${campaign.publicId}`} className={ui.btnSecondary}>Открыть оффер</Link>
             )}
@@ -424,6 +434,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
                         <p className={styles.appMeta}>Telegram: {application.creatorTelegram}</p>
                       )}
                       {application.comment && <p className={styles.comment}>{application.comment}</p>}
+                      {application.brandBonusKopecks > 0 && <p>В начисление включён бонус {formatRubles(application.brandBonusKopecks)}</p>}
                       {application.status === 'REJECTED' && application.rejectionReason && (
                         <p className={styles.appMeta}>Причина отказа: {application.rejectionReason}</p>
                       )}
@@ -440,7 +451,7 @@ const CampaignOverview = ({ campaign, onReload }) => {
                         />
                       )}
                       {application.creatorId != null && <CreatorSocials userId={application.creatorId} />}
-                      {application.fraudStatus === 'SUSPICIOUS' && (
+                      {!campaign.brandAccounts && !application.brandTaskId && application.fraudStatus === 'SUSPICIOUS' && (
                         <p className={ui.hintWarn}>
                           Антифрод заметил признаки накрутки: деньги креатору заморожены до решения
                           платформы. Вы можете отклонить отклик сами.
@@ -453,7 +464,8 @@ const CampaignOverview = ({ campaign, onReload }) => {
                       )}
                       <FraudFlags flags={application.fraudFlags} />
                       <div className={styles.appActions}>
-                        {APPLICATION_ACTIONS.filter((action) => action.status !== application.status).map(
+                        {!campaign.brandAccounts && !application.brandTaskId &&
+                          APPLICATION_ACTIONS.filter(action => action.status !== application.status).map(
                           (action) => (
                             <button
                               key={action.status}

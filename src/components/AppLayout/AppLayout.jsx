@@ -15,6 +15,18 @@ import styles from './AppLayout.module.css';
 const TAB_LIMIT = 4;
 const NAV_PLACEHOLDERS = 5;
 
+// The single-role menu says «Финансы». In a combined menu these are two separate destinations.
+const menuTabs = (tabs) => {
+  const wallet = tabs.find((tab) => tab.key === 'WALLET');
+  const earnings = tabs.find((tab) => tab.key === 'EARNINGS');
+  if (!wallet || !earnings || wallet.label !== earnings.label) return tabs;
+  return tabs.map((tab) => {
+    if (tab === wallet) return { ...tab, label: 'Кошелёк', shortLabel: 'Кошелёк' };
+    if (tab === earnings) return { ...tab, label: 'Заработок', shortLabel: 'Заработок' };
+    return tab;
+  });
+};
+
 const AppLayout = () => {
   const drawer = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -26,7 +38,7 @@ const AppLayout = () => {
   const role = account?.role;
   const userName = account?.name || account?.username || '';
   const roleLabel = ROLE_LABELS[role] || role || '';
-  const tabs = session.tabs;
+  const tabs = menuTabs(session.tabs);
   const profileTab = session.tabs.find((tab) => tab.key === 'PROFILE');
   const quickTabs = tabs.slice(0, TAB_LIMIT);
 
@@ -102,6 +114,7 @@ const AppLayout = () => {
             <NavLink
               key={tab.key}
               to={tab.path}
+              onClick={menuOpen ? closeMenu : undefined}
               end={tab.exact}
               className={({ isActive }) =>
                 `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`

@@ -9,7 +9,7 @@ import { formatDate } from '../../shared/dictionaries';
 import { pluralize } from '../../shared/requirements';
 import { CampaignFormSkeleton } from './CampaignSkeletons';
 import {
-  CAMPAIGN_STEPS,
+  getCampaignSteps,
   firstIncompleteStep,
   formFromCampaign,
   isBlankDraft,
@@ -37,6 +37,7 @@ const unfinishedDrafts = (campaigns) =>
 
 const ResumeChoice = ({ draft, othersCount, restarting, error, onContinue, onRestart }) => {
   const form = formFromCampaign(draft);
+  const steps = getCampaignSteps(form);
   const stepIndex = firstIncompleteStep(form);
   const missing = missingLabels(form);
   const reservedKopecks = draft.budgetKopecks ?? 0;
@@ -53,7 +54,7 @@ const ResumeChoice = ({ draft, othersCount, restarting, error, onContinue, onRes
         <div className={styles.resumeBody}>
           <p className={styles.resumeTitle}>{draft.title || 'Без названия'}</p>
           <p className={styles.resumeMeta}>
-            Шаг {stepIndex + 1} из {CAMPAIGN_STEPS.length} · {CAMPAIGN_STEPS[stepIndex].title}
+            {form.brandAccounts && 'Бренд-аккаунты · '}Шаг {stepIndex + 1} из {steps.length} · {steps[stepIndex].title}
             {draft.updatedAt ? ` · изменён ${formatDate(draft.updatedAt)}` : ''}
           </p>
           {missing.length ? (
