@@ -1,10 +1,15 @@
 import { rememberReferralCode } from './referralInvite.mjs';
 
 const STORAGE_KEY = 'offer_traffic_visit';
+const RETRY_KEY = 'offer_traffic_retry';
+const RETRY_MS = 60_000;
+const SOURCE = /^[A-Za-z0-9_-]{16}$/;
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const listeners = new Set();
-let pending = null;
+// Сначала новые клики. До ответа /visit и разрешения гостя они остаются только в памяти.
+let visits = [];
+let acceptedAt;
 let inMemory = null;
 
 export const sourceUrl = (code) => new URL('/?src=' + code, window.location.origin).href;
@@ -37,7 +42,6 @@ function preference() {
 }
 
 function save(choice) {
-  pending = null;
   try {
     if (choice) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(choice));
     else window.localStorage.removeItem(STORAGE_KEY);
@@ -46,44 +50,146 @@ function save(choice) {
     // В закрытом режиме метка доживёт до регистрации внутри текущей страницы.
     inMemory = choice;
   }
+}
+
+function resetVisits() {
+  visits = [];
+  acceptedAt = undefined;
+  clearRetry();
+}
+
+function clearRetry() {
+  try { window.sessionStorage.removeItem(RETRY_KEY); } catch { /* Хранилище недоступно. */ }
+}
+
+// После разрешения можно один раз дослать тот же клик, если страницу обновили до ответа.
+// Прежний подтверждённый переход при этом не меняется. Никаких записей до согласия.
+function saveRetry() {
+  const visit = visits[0];
+  if (acceptedAt == null || !visit || visit.confirmed || visit.restored) {
+    clearRetry();
+    return;
+  }
+  const { eventId, code, savedAt } = visit;
+  try {
+    window.sessionStorage.setItem(RETRY_KEY, JSON.stringify({
+      eventId, code, savedAt, acceptedAt, previousId: trafficEventId(),
+    }));
+  } catch { /* Без sessionStorage запрос продолжится в текущей вкладке. */ }
+}
+
+function takeRetry() {
+  try {
+    const raw = window.sessionStorage.getItem(RETRY_KEY);
+    if (!raw) return null;
+    clearRetry();
+    if (window.performance?.getEntriesByType?.('navigation')?.[0]?.type !== 'reload') return null;
+    const retry = JSON.parse(raw);
+    const saved = preference();
+    if (saved?.declinedAt != null || saved?.eventId !== retry.previousId) return null;
+    if (!recent(retry.savedAt) || Date.now() - retry.savedAt >= RETRY_MS || !recent(retry.acceptedAt)
+      || typeof retry.eventId !== 'string' || !UUID.test(retry.eventId)
+      || typeof retry.code !== 'string' || !SOURCE.test(retry.code)) return null;
+    return retry;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetVisit() {
+  resetVisits();
+  save(null);
   notify();
 }
 
-export const forgetVisit = () => save(null);
 export const trafficEventId = () => preference()?.eventId;
-export const needsTrafficConsent = () => Boolean(pending);
+export const needsTrafficConsent = () => visits.length > 0 && acceptedAt == null;
+
+// Стабильное значение для useSyncExternalStore. Отсутствие решения не означает отказ.
+export function trafficChoice() {
+  const saved = preference();
+  return saved?.declinedAt != null ? false : saved?.eventId;
+}
+
+// null отличает уже данное согласие с незавершённым /visit от отсутствия решения.
+export const trafficSnapshot = () => acceptedAt != null && visits.length ? null : trafficChoice();
+
+export async function registrationTraffic(hasLiveToken = () => false) {
+  if (hasLiveToken()) return {};
+  // Быстрая регистрация может обогнать запись клика. При сбое аналитики вход всё равно доступен.
+  if (acceptedAt != null && visits.length) {
+    await new Promise((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        unsubscribe();
+        resolve();
+      };
+      const unsubscribe = subscribeTraffic(() => {
+        if (acceptedAt == null || !visits.length) finish();
+      });
+      const timer = setTimeout(finish, 800);
+    });
+  }
+  if (hasLiveToken()) return {};
+  const choice = trafficChoice();
+  if (choice === false) return { trafficDeclined: true };
+  return choice ? { trafficEventId: choice } : {};
+}
+
+function reconcile() {
+  const saved = preference();
+  if (saved?.declinedAt != null) resetVisits();
+  if (saved?.acceptedAt != null) {
+    acceptedAt ??= saved.acceptedAt;
+    // В другой вкладке могли уже подтвердить более поздний клик.
+    visits = visits.filter((visit) => visit.savedAt >= saved.savedAt);
+  }
+  const index = visits.findIndex((visit) => visit.confirmed);
+  if (index >= 0) {
+    const { eventId, savedAt } = visits[index];
+    // Более новые запросы ещё могут завершиться. Старые уже не должны менять результат.
+    if (acceptedAt != null) {
+      save({ eventId, savedAt, acceptedAt });
+      visits.length = index;
+    } else {
+      visits.length = index + 1;
+    }
+  }
+  if (!visits.length) acceptedAt = undefined;
+  saveRetry();
+  notify();
+}
 
 export function chooseTrafficConsent(allow) {
-  if (!pending) return;
-  // В другой вкладке могли уже подтвердить более поздний клик, пока событие storage ещё в очереди.
-  if (allow && preference()?.savedAt > pending.savedAt) {
-    pending = null;
+  if (!needsTrafficConsent()) return;
+  if (!allow) {
+    resetVisits();
+    save({ declinedAt: Date.now() });
     notify();
     return;
   }
-  save(allow ? { ...pending, acceptedAt: Date.now() } : { declinedAt: Date.now() });
+  acceptedAt = Date.now();
+  reconcile();
 }
 
 export function syncTrafficChoice(event) {
   if (event.key !== STORAGE_KEY && event.key !== null) return;
   inMemory = null;
   const saved = preference();
-  // В соседних вкладках могли открыть разные ссылки до ответа на баннер.
-  if (saved?.acceptedAt && pending && pending.savedAt > saved.savedAt) {
-    save({ ...pending, acceptedAt: saved.acceptedAt });
-    return;
-  }
-  pending = null;
-  notify();
+  if (!saved?.acceptedAt) resetVisits();
+  else visits = visits.filter((visit) => !visit.restored && visit.savedAt > saved.savedAt);
+  reconcile();
 }
 
-function offerVisit(eventId) {
+function offerVisit(eventId, code, retry) {
   const saved = preference();
-  if (saved?.declinedAt) return;
-  // До решения гостя идентификатор остаётся только в памяти и не уходит с регистрацией.
-  pending = { eventId, savedAt: Date.now() };
-  if (saved?.acceptedAt) save({ ...pending, acceptedAt: saved.acceptedAt });
-  else notify();
+  if (saved?.declinedAt != null) return null;
+  const visit = { eventId, code, savedAt: retry?.savedAt ?? Date.now(), confirmed: false, restored: !!retry };
+  visits.unshift(visit);
+  acceptedAt ??= retry?.acceptedAt ?? saved?.acceptedAt;
+  saveRetry();
+  notify();
+  return visit;
 }
 
 export function recordLanding(apiUrl, hasLiveToken = () => false) {
@@ -93,28 +199,36 @@ export function recordLanding(apiUrl, hasLiveToken = () => false) {
   // Партнёрское приглашение и согласие на привязку рекламного источника независимы.
   const ref = url.searchParams.get('ref');
   if (ref && !hasLiveToken()) rememberReferralCode(ref);
-  const code = url.searchParams.get('src');
-  if (!code || !/^[A-Za-z0-9_-]{16}$/.test(code)) return;
+  const fresh = url.searchParams.has('src');
+  if (fresh) clearRetry();
+  const retry = !fresh && !visits.length ? takeRetry() : null;
+  const code = retry?.code ?? url.searchParams.get('src');
+  if (!code || !SOURCE.test(code)) return;
 
   // Убираем только метку, до запуска роутера. Обновление страницы не добавляет переход.
-  url.searchParams.delete('src');
-  try {
-    window.history.replaceState(window.history.state, '', url.href);
-  } catch {
-    // В некоторых встроенных браузерах History API ограничен.
+  if (fresh) {
+    url.searchParams.delete('src');
+    try {
+      window.history.replaceState(window.history.state, '', url.href);
+    } catch {
+      // В некоторых встроенных браузерах History API ограничен.
+    }
   }
 
   const signedIn = hasLiveToken();
+  if (retry && signedIn) return;
   // Скрытую вкладку могут показать уже после выхода и нового гостевого перехода.
   if (signedIn) forgetVisit();
   const record = async () => {
     if (document.visibilityState !== 'visible') return;
     document.removeEventListener('visibilitychange', record);
-    let eventId;
+    let visit;
+    let recorded = false;
     try {
-      eventId = crypto.randomUUID();
+      if (retry && (hasLiveToken() || trafficChoice() !== retry.previousId)) return;
+      const eventId = retry?.eventId ?? crypto.randomUUID();
       // Порядок кликов определяет сам переход, а не скорость ответа сервера.
-      if (!signedIn && !hasLiveToken()) offerVisit(eventId);
+      if (!signedIn && !hasLiveToken()) visit = offerVisit(eventId, code, retry);
       const endpoint = apiUrl.replace(/\/+$/, '') + '/api/public/traffic-links/' + code + '/visit';
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -124,18 +238,15 @@ export function recordLanding(apiUrl, hasLiveToken = () => false) {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
       });
-      if (response.ok) return;
+      // Прежний сервер отвечал без заголовка.
+      recorded = response.ok && response.headers?.get('X-Offer-Visit') !== 'ignored';
     } catch {
       // Доступность аналитики не должна влиять на открытие сайта.
     }
-    if (!eventId) return;
-    if (pending?.eventId === eventId) {
-      // Без ответа на баннер этот клик не сохранялся. Общий выбор других вкладок оставляем.
-      pending = null;
-      notify();
-    } else if (trafficEventId() === eventId) {
-      forgetVisit();
-    }
+    if (!visit || !visits.includes(visit)) return;
+    if (recorded && !hasLiveToken()) visit.confirmed = true;
+    else visits.splice(visits.indexOf(visit), 1);
+    reconcile();
   };
   document.addEventListener('visibilitychange', record);
   record();

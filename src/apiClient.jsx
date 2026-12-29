@@ -1,7 +1,7 @@
 import { Api } from './shared/api/api.gen.ts';
 import config from './config';
 import { jwtDecode } from 'jwt-decode';
-import { forgetVisit, trafficEventId } from './shared/trafficSource.mjs';
+import { forgetVisit, registrationTraffic, trafficSnapshot } from './shared/trafficSource.mjs';
 import { forgetReferralCode } from './shared/referralInvite.mjs';
 import { forgetPromo } from './shared/promo.mjs';
 
@@ -100,7 +100,8 @@ apiClient.hasLiveToken = () => {
     }
 };
 
-apiClient.registrationEventId = () => apiClient.hasLiveToken() ? undefined : trafficEventId();
+apiClient.registrationChoice = () => apiClient.hasLiveToken() ? undefined : trafficSnapshot();
+apiClient.registrationTraffic = () => registrationTraffic(apiClient.hasLiveToken);
 
 // Роль и имя достаём из самого токена — лишний запрос /api/auth/me не нужен.
 apiClient.getJwtMetadata = () => {

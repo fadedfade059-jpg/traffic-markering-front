@@ -27,7 +27,9 @@ const PublicLayout = ({
 
   useEffect(() => {
     setMenuOpen(false);
-  }, [location.pathname, location.hash]);
+    // Внутренние ссылки не перезагружают страницу. Скроллим к разделу и при повторном нажатии.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [location.pathname, location.hash, location.key]);
 
   const isActive = (to) => {
     if (to.startsWith('/#')) return location.pathname === '/' && location.hash === to.slice(1);
@@ -35,13 +37,13 @@ const PublicLayout = ({
   };
 
   const links = nav.map((item) => (
-    <a
+    <Link
       key={item.to}
-      href={item.to}
+      to={item.to}
       className={`${styles.navLink} ${isActive(item.to) ? styles.navLinkActive : ''}`}
     >
       {item.label}
-    </a>
+    </Link>
   ));
 
   const actions = authorized ? (

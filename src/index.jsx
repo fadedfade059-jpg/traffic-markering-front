@@ -11,7 +11,7 @@ import config from './config';
 import apiClient from './apiClient';
 import { recordLanding } from './shared/trafficSource.mjs';
 import { capturePromoLanding } from './shared/promo.mjs';
-import TrafficConsent from './components/TrafficConsent/TrafficConsent';
+import TrafficConsent, { TrafficConsentSync } from './components/TrafficConsent/TrafficConsent';
 import './index.css';
 
 capturePromoLanding();
@@ -24,8 +24,9 @@ const render = () =>
     <React.StrictMode>
       <BrowserRouter>
         <SessionProvider>
-          <TrafficConsent />
+          <TrafficConsentSync />
           <MiniAppGate>
+            <TrafficConsent />
             <App />
           </MiniAppGate>
         </SessionProvider>
