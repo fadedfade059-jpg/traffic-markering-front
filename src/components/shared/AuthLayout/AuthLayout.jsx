@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../Logo/Logo';
+import TrafficConsent from '../../TrafficConsent/TrafficConsent';
 import styles from './AuthLayout.module.css';
 
 const AuthLayout = ({ title, caption, children, footer }) => (
@@ -15,6 +16,7 @@ const AuthLayout = ({ title, caption, children, footer }) => (
       <div className={styles.box}>
         <h1 className={styles.title}>{title}</h1>
         {caption && <p className={styles.caption}>{caption}</p>}
+        {children && <TrafficConsent inline />}
         {children}
         {footer && <div className={styles.footer}>{footer}</div>}
         <p className={styles.legal}>

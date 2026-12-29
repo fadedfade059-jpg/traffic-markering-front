@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import apiClient from '../../../apiClient';
 import { subscribeTraffic } from '../../../shared/trafficSource.mjs';
+import { createTelegramPoll } from '../../../shared/telegramPoll.mjs';
 import { applyAuth, rememberPendingTelegram, telegramAuthApi } from '../../../shared/telegramAuth';
 import { errorMessage } from '../../../shared/auth';
 import ui from '../../../shared/ui.module.css';
@@ -23,25 +24,28 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
   const [unavailable, setUnavailable] = useState(false);
   const [generation, setGeneration] = useState(0);
   // Роль можно выбрать позже в боте. При согласии пересоздаём ссылку до перехода в Telegram.
-  const currentVisit = useSyncExternalStore(subscribeTraffic, apiClient.registrationEventId);
-  const trafficEventId = waiting ? attempt?.trafficEventId : currentVisit;
+  const choice = useSyncExternalStore(subscribeTraffic, apiClient.registrationChoice);
+  const preparedChoice = waiting ? attempt?.choice : choice;
+  const expiry = useRef();
   const handlers = useRef({ onDone, onNeedEmail });
   handlers.current = { onDone, onNeedEmail };
 
   // Новая попытка: при открытии, при смене роли и когда старая истекла
   useEffect(() => {
     let cancelled = false;
-    let timer;
     setAttempt(null);
     setWaiting(false);
-    telegramAuthApi
-      .start({ role: role || undefined, referralCode: referralCode || undefined, trafficEventId })
+    apiClient.registrationTraffic()
+      .then(({ trafficEventId }) => {
+        if (cancelled || preparedChoice !== apiClient.registrationChoice()) return;
+        return telegramAuthApi.start({ role: role || undefined, referralCode: referralCode || undefined, trafficEventId });
+      })
       .then((data) => {
-        if (cancelled) return;
+        if (cancelled || !data) return;
         setUnavailable(false);
-        setAttempt({ ...data, trafficEventId });
+        setAttempt({ ...data, choice: preparedChoice });
         const left = new Date(data.expiresAt).getTime() - Date.now() - 30 * 1000;
-        timer = setTimeout(() => setGeneration((n) => n + 1), Math.max(left, 30 * 1000));
+        expiry.current = setTimeout(() => setGeneration((n) => n + 1), Math.max(left, 30 * 1000));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -49,19 +53,18 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
           setUnavailable(true);
         } else {
           setMessage(errorMessage(err, 'Не удалось подготовить вход через Telegram'));
-          timer = setTimeout(() => setGeneration((n) => n + 1), 15 * 1000);
+          expiry.current = setTimeout(() => setGeneration((n) => n + 1), 15 * 1000);
         }
       });
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      clearTimeout(expiry.current);
     };
-  }, [role, referralCode, generation, trafficEventId]);
+  }, [role, referralCode, generation, preparedChoice]);
 
-  const check = useCallback(async () => {
-    if (!attempt) return;
-    try {
-      const result = await telegramAuthApi.poll(attempt.secret);
+  const check = useMemo(() => attempt && createTelegramPoll(
+    async () => telegramAuthApi.poll(attempt.secret, await apiClient.registrationTraffic()),
+    (result) => {
       if (result.status === 'DONE') {
         setWaiting(false);
         applyAuth(result.auth);
@@ -82,13 +85,11 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
         setMessage('Ссылка устарела — нажмите кнопку ещё раз.');
         setGeneration((n) => n + 1);
       }
-    } catch {
-      // сеть моргнула — спросим ещё раз
-    }
-  }, [attempt]);
+    },
+  ), [attempt]);
 
   useEffect(() => {
-    if (!waiting) return undefined;
+    if (!waiting || !check) return undefined;
     const timer = setInterval(check, POLL_MS);
     window.addEventListener('focus', check);
     return () => {
@@ -97,17 +98,23 @@ const TelegramLoginButton = ({ role, referralCode, label = 'Войти чере�
     };
   }, [waiting, check]);
 
+  useEffect(() => {
+    // Уже открытая ссылка должна по-прежнему вести к той же попытке.
+    if (waiting && check) check();
+  }, [waiting, check, choice]);
+
   if (unavailable) return null;
 
   return (
     <div className={styles.box}>
-      {attempt ? (
+      {attempt && attempt.choice === preparedChoice ? (
         <a
           className={`${ui.btnSecondary} ${ui.btnLarge} ${ui.btnBlock} ${styles.button}`}
           href={attempt.url}
           target="_blank"
           rel="noreferrer"
           onClick={() => {
+            clearTimeout(expiry.current);
             setMessage('');
             setWaiting(true);
           }}

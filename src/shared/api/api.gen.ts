@@ -1769,6 +1769,10 @@ export interface CampaignTopicDTO {
 
 /** Обмен кода из письма на JWT */
 export interface VerifyCodeDTO {
+  /** Для первой регистрации, после согласия на привязку источника */
+  trafficEventId?: string;
+  /** Явный отказ от привязки */
+  trafficDeclined?: boolean;
   /**
    * Почта, на которую приходил код
    * @example "demo-creator@traffic.ru"
@@ -1849,6 +1853,12 @@ export interface TelegramAuthStartDTO {
   expiresAt?: string;
 }
 
+export interface TelegramAuthPollRequestDTO extends TelegramAuthSecretDTO {
+  /** Для незавершённой попытки входа с сайта */
+  trafficEventId?: string;
+  trafficDeclined?: boolean;
+}
+
 export interface TelegramAuthSecretDTO {
   /**
    * @minLength 0
@@ -1878,6 +1888,8 @@ export interface RequestCodeDTO {
 
 /** Запрос на регистрацию */
 export interface RegisterRequestDTO {
+  /** Явный отказ от привязки */
+  trafficDeclined?: boolean;
   /**
    * Почта, она же логин
    * @minLength 0
@@ -4918,7 +4930,7 @@ export class Api<
      * @summary Вход через Telegram: результат
      * @request POST:/api/auth/telegram/poll
      */
-    telegramPoll: (data: TelegramAuthSecretDTO, params: RequestParams = {}) =>
+    telegramPoll: (data: TelegramAuthPollRequestDTO, params: RequestParams = {}) =>
       this.request<TelegramAuthPollDTO, any>({
         path: `/api/auth/telegram/poll`,
         method: "POST",

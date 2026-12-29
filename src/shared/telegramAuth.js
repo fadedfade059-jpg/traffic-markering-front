@@ -8,7 +8,7 @@ const PENDING_KEY = 'tg_auth_pending';
 
 export const telegramAuthApi = {
   start: (body = {}) => http.post('/api/auth/telegram/start', body).then((r) => r.data),
-  poll: (secret) => http.post('/api/auth/telegram/poll', { secret }).then((r) => r.data),
+  poll: (secret, traffic = {}) => http.post('/api/auth/telegram/poll', { secret, ...traffic }).then((r) => r.data),
   attach: (secret) => http.post('/api/auth/telegram/attach', { secret }).then((r) => r.data),
   addEmail: (email, code) => http.post('/api/auth/email', { email, code }).then((r) => r.data),
 };

@@ -166,7 +166,7 @@ const Register = () => {
         name: formState.name.trim(),
         role: formState.role,
         referralCode: referralCode || undefined,
-        trafficEventId: apiClient.registrationEventId(),
+        ...await apiClient.registrationTraffic(),
       });
       setFormState((prev) => ({ ...prev, code: '' }));
       cooldown.start();
