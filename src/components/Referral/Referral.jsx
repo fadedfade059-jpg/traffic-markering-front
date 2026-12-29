@@ -152,6 +152,7 @@ function ReferralPage({ api, buildLink }) {
   const [attempt, retry] = useState(0);
   const [view, setView] = useState(null);
   const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -166,6 +167,42 @@ function ReferralPage({ api, buildLink }) {
       mounted.current = false;
     };
   }, [api, buildLink, attempt]);
+
+  // Приглашённый может подтвердить регистрацию, пока партнёр делится ссылкой в другой вкладке.
+  const activeCode = view?.partner.code;
+  useEffect(() => {
+    if (!activeCode) return undefined;
+    let alive = true;
+    let loading = false;
+    const refresh = async () => {
+      if (loading || document.visibilityState !== 'visible') return;
+      loading = true;
+      try {
+        const { data } = await api.myPartner();
+        if (!alive) return;
+        const next = partnerView(data, buildLink);
+        if (next.partner.code !== activeCode) {
+          setStale(true);
+          return;
+        }
+        setView(next);
+        setStale(false);
+      } catch {
+        if (alive) setStale(true);
+      } finally {
+        loading = false;
+      }
+    };
+    const timer = setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [api, buildLink, activeCode]);
 
   const createLink = async () => {
     const { data } = await api.activatePartner();
@@ -195,6 +232,7 @@ function ReferralPage({ api, buildLink }) {
   }
   return (
     <div className={ui.page}>
+      {stale && <p className={ui.hint} role="status">Не удалось обновить статистику. Показаны последние загруженные данные.</p>}
       <Dashboard partner={view.partner} url={view.url} createLink={createLink} />
     </div>
   );
